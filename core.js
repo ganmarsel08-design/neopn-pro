@@ -6,7 +6,12 @@ const IONS=['Ca','Na','K','Mg','P'];
 const EPS=1e-8;
 function calculate(d){
  const errors=[], warnings=[], blocks=[];
- const n=(v,label,min=0,max=Infinity)=>{if((typeof v!=='number'&&typeof v!=='string')||String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<min||Number(v)>max){errors.push(label+': некорректное или отсутствующее значение');return NaN}return Number(v)};
+ const invalid=label=>({version:VERSION,errors:[label],warnings,blocks,clinicalReady:false});
+ const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ if(!record(d))return invalid('Некорректный объект расчёта.');
+ if(!Array.isArray(d.infusions)||!d.infusions.every(record))return invalid('Инфузии: требуется явный массив корректных записей.');
+ if(!Array.isArray(d.electrolytes)||!d.electrolytes.every(record))return invalid('Электролиты: требуется массив корректных записей.');
+ const n=(v,label,min=0,max=Infinity)=>{if((typeof v!=='number'&&typeof v!=='string')||(typeof v==='string'&&!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v.trim()))||!Number.isFinite(Number(v))||Number(v)<min||Number(v)>max){errors.push(label+': некорректное или отсутствующее значение');return NaN}return Number(v)};
  const w=n(d.weight,'Масса, г',1)/1000, day=n(d.day,'Возраст, полных суток',0), fluid=n(d.fluid,'Жидкость',EPS), enteral=n(d.enteral,'Энтеральный объём'), other=n(d.other,'Прочая жидкость без глюкозы'), h=n(d.hours,'Время основного раствора',EPS,24), lh=n(d.lipidHours,'Время липидов',EPS,24), g=n(d.glucose,'Концентрация глюкозы',EPS,100), target=n(d.gir,'Целевой среднесуточный GIR'), aa=n(d.aa,'Аминокислоты в/в'), ac=n(d.aaConc,'Концентрация аминокислот',EPS,100), ld=n(d.lipid,'Липиды в/в');
  if(!Number.isInteger(day))errors.push('Возраст: целое число полных суток.');
  const policy=d.policy??'all';if(!['all','kz_trophic'].includes(policy))errors.push('Неизвестный режим водного баланса.');
@@ -42,7 +47,7 @@ function calculate(d){
  warnings.push('Электролиты из лекарственных растворителей и сопутствующие ионы солей не учтены. Не считать результат полным электролитным балансом.');
  warnings.push('Верхняя оценка GIR предполагает одновременное введение всех глюкозосодержащих инфузий; расписание не задано.');
  warnings.push('Энергия рассчитана только по известным в/в макронутриентам (3,4 ккал/г глюкозы, 4 ккал/г АК, 2 ккал/мл SMOFlipid); не полный калораж и не формула КП РК.');
- const vals=[total,actual,gv,main,gir,mainGIR,peakUpper,lipRate,aaV,lipV,medV,elecV,grams,medG];
+ const vals=[total,actual,gv,main,gir,mainGIR,peakUpper,lipRate,aaV,lipV,medV,elecV,grams,medG,actual/w,main/h,lipRate/w,(grams+medG)*3.4+aa*w*4+lipV*2,...items.flatMap(e=>[e.volume,e.mmol]),...meds.flatMap(m=>[m.volume,m.grams,m.activeGIR])];
  if(vals.some(v=>!Number.isFinite(v)))return {version:VERSION,errors:['Числовое переполнение.'],warnings,blocks,clinicalReady:false};
  return {version:VERSION,errors,warnings,blocks,clinicalReady:false,total,actual,actualKg:actual/w,trophicExcluded,countedEnteral,enteral,other,aaV,lipV,medV,elecV,gv,main,mainRate:main/h,lipRate,lipRateKg:lipRate/w,grams:grams+medG,mainGrams:grams,medG,gir,mainGIR,peakUpper,mainConc,requiredConc,aa,ld,w,h,lh,day,ga,items,meds,balance:total-budgetActual,kcal:(grams+medG)*3.4+aa*w*4+lipV*2};
 }
