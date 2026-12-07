@@ -1,0 +1,19 @@
+name: NeoPN synthetic checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test.js
+      - name: Verify generated HTML matches source
+        run: |
+          node -e "const fs=require('node:fs'); const ui=fs.readFileSync('ui.html','utf8'); const core=fs.readFileSync('core.js','utf8'); const out=fs.readFileSync('NeoPN_Pro_v0.2.html','utf8'); if(ui.split('/*CORE*/').length!==2 || ui.replace('/*CORE*/',()=>core)!==out) process.exit(1)"
