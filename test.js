@@ -28,4 +28,10 @@ test('zero duration nonzero infusion rejected',()=>assert.ok(calculate({...d,inf
 test('ELBW 513g example, 0.5mL/h',()=>{let r=calculate({...d,weight:513,fluid:100});close(r.medV,12);close(r.actual,51.3);close(r.balance,0)});
 test('phase I reference boundaries',()=>{assert.deepEqual(phaseIFluid({birthWeight:999,ga:26,dayOfLife:1}),[80,100]);assert.deepEqual(phaseIFluid({birthWeight:1000,ga:26,dayOfLife:1}),[70,90]);assert.deepEqual(phaseIFluid({birthWeight:1500,ga:26,dayOfLife:1}),[70,90]);assert.deepEqual(phaseIFluid({birthWeight:1501,ga:26,dayOfLife:1}),[60,80]);assert.equal(phaseIFluid({birthWeight:800,ga:26,dayOfLife:6}),null)});
 test('1000 deterministic fluid scenarios',()=>{let ok=0;for(let j=0;j<1000;j++){let r=calculate({...d,weight:400+j*2,enteral:j%25,fluid:60+j%100,policy:j%2?'all':'kz_trophic'});if(!r.errors.length){close(r.balance,0);close(r.actual,r.total+r.trophicExcluded);assert.ok(r.gv>=0);ok++}else{assert.equal(r.main,undefined)}}assert.ok(ok>500)});
+test('malformed root fails closed',()=>{for(const x of [null,undefined,[],42])assert.ok(calculate(x).errors.length)});
+test('missing or malformed infusion list fails closed',()=>{for(const x of [undefined,null,{},[null],[42]]){let r=calculate({...d,infusions:x});assert.ok(r.errors.length);assert.equal(r.main,undefined)}});
+test('malformed electrolyte rows fail closed',()=>{for(const x of [null,[null],{},[42]])assert.ok(calculate({...d,electrolytes:x}).errors.length)});
+test('explicit empty infusion list accepted',()=>{let r=calculate({...d,infusions:[]});assert.equal(r.errors.length,0);close(r.medV,0)});
+test('nondecimal strings rejected',()=>{for(const x of ['0x320','8e2','0b100','Infinity'])assert.ok(calculate({...d,weight:x}).errors.length)});
+test('decimal strings accepted',()=>close(calculate({...d,weight:'800.0'}).total,80));
 console.log(`${count} tests passed`);
