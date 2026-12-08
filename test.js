@@ -43,4 +43,9 @@ test('timeline partial overlap',()=>{const r=girTimeline(1,[infusion(0,12),infus
 test('timeline invalid schedule',()=>{for(const x of [{rate:3,glucose:10,hours:12},infusion(20,5),infusion(0,0),infusion(-1,2),null])assert.equal(girTimeline(1,[x]),null);assert.equal(girTimeline(0,[]),null)});
 test('timeline empty schedule',()=>{const r=girTimeline(1,[]);close(r.peak,0);close(r.average,0)});
 
+test('core scheduled sequential GIR',()=>{const r=calculate({...d,hours:12,mainStart:0,infusions:[{rate:.5,hours:12,glucose:5,start:12}]});assert.equal(r.errors.length,0);close(r.peakActual,Math.max(r.mainGIR,.5*50/(.8*60)));close(r.girTimeline.average,r.gir);assert.ok(r.peakActual<r.peakUpper);assert.equal(r.clinicalReady,false)});
+test('core scheduled overlapping GIR',()=>{const r=calculate({...d,hours:12,mainStart:0,infusions:[{rate:.5,hours:12,glucose:5,start:6}]});close(r.peakActual,r.peakUpper);close(r.girTimeline.average,r.gir)});
+test('core incomplete or invalid schedule rejected',()=>{for(const start of [undefined,null,'',13]){const r=calculate({...d,hours:12,mainStart:0,infusions:[{rate:.5,hours:12,glucose:5,start}]});assert.ok(r.errors.length);assert.equal(r.main,undefined)}});
+test('legacy core does not claim actual peak',()=>{const r=calculate(d);assert.equal(r.peakActual,null);assert.equal(r.girTimeline,null)});
+
 console.log(`${count} tests passed`);
