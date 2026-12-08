@@ -4,6 +4,35 @@
 const VERSION='0.2.0';
 const IONS=['Ca','Na','K','Mg','P'];
 const EPS=1e-8;
+function girTimeline(weightKg, infusions) {
+  if (!Number.isFinite(weightKg) || weightKg <= 0 || !Array.isArray(infusions)) return null;
+  const points = new Set([0, 24]), rows = [];
+  for (const row of infusions) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    const {rate, glucose, start, hours} = row;
+    if (![rate, glucose, start, hours].every(Number.isFinite) ||
+        rate < 0 || glucose < 0 || glucose > 100 || start < 0 ||
+        hours < 0 || start + hours > 24 || (rate > 0 && hours === 0)) return null;
+    const end = start + hours;
+    if (hours > 0 && end <= start) return null;
+    const gir = rate * glucose * 10 / (weightKg * 60);
+    if (!Number.isFinite(gir)) return null;
+    points.add(start); points.add(end);
+    rows.push({start, end, gir});
+  }
+  const times = [...points].sort((a,b)=>a-b), segments = [];
+  let peak = 0, area = 0;
+  for (let i=1; i<times.length; i++) {
+    const start=times[i-1], end=times[i];
+    const gir=rows.reduce((sum,r)=>sum+(r.start<=start && r.end>=end ? r.gir : 0),0);
+    area += gir*(end-start);
+    peak = Math.max(peak,gir);
+    segments.push({start,end,gir});
+  }
+  if (!Number.isFinite(area) || !Number.isFinite(peak)) return null;
+  return {peak, average:area/24, segments};
+}
+
 function calculate(d){
  const errors=[], warnings=[], blocks=[];
  const invalid=label=>({version:VERSION,errors:[label],warnings,blocks,clinicalReady:false});
@@ -28,6 +57,15 @@ function calculate(d){
  if(!Number.isFinite(glucoseV)||glucoseV< -EPS)return {version:VERSION,errors:['Недостаточно жидкости: фиксированные объёмы превышают бюджет.'],warnings,blocks,clinicalReady:false,total,fixed,deficit:fixed-total};
  const gv=Math.max(0,glucoseV), main=gv+aaV+elecV, grams=gv*g/100, gir=(grams+medG)*1000/(w*1440), mainGIR=grams*1000/(w*h*60), lipRate=lipV/lh, requiredGrams=target*w*1.44-medG, requiredConc=gv>0&&requiredGrams>=0?requiredGrams*100/gv:null;
  const peakUpper=mainGIR+meds.reduce((s,m)=>s+m.activeGIR,0);
+ // Optional explicit schedule; legacy callers retain only the conservative upper bound.
+ const scheduled=d.mainStart!==undefined||d.infusions.some(m=>m.start!==undefined);
+ let timeline=null;
+ if(scheduled){
+   const start=n(d.mainStart,'Начало основного раствора',0,24);
+   const schedule=meds.map((m,i)=>({rate:m.rate,glucose:m.conc,hours:m.hours,start:n(d.infusions[i].start,'Начало инфузии '+(i+1),0,24)}));
+   timeline=girTimeline(w,[{rate:gv/h,glucose:g,start,hours:h},...schedule]);
+   if(errors.length||!timeline)return invalid('Некорректное или неполное расписание GIR.');
+ }
  const actual=enteral+other+medV+lipV+main, budgetActual=actual-trophicExcluded;
  const get=i=>items.find(e=>e.name===i).dose;
  if(trophicExcluded>0)warnings.push('Явно выбран режим КП РК: трофический объём исключён из расчётного бюджета, но включён в фактическое поступление.');
@@ -45,11 +83,11 @@ function calculate(d){
  // Do not imply validated osmolality: sodium/phosphate carriers and formulation unknown.
  if(main>0)blocks.push('Осмолярность и совместимость конкретной смеси не валидированы.');
  warnings.push('Электролиты из лекарственных растворителей и сопутствующие ионы солей не учтены. Не считать результат полным электролитным балансом.');
- warnings.push('Верхняя оценка GIR предполагает одновременное введение всех глюкозосодержащих инфузий; расписание не задано.');
+ if(!timeline)warnings.push('Верхняя оценка GIR предполагает одновременное введение всех глюкозосодержащих инфузий; расписание не задано.');
  warnings.push('Энергия рассчитана только по известным в/в макронутриентам (3,4 ккал/г глюкозы, 4 ккал/г АК, 2 ккал/мл SMOFlipid); не полный калораж и не формула КП РК.');
  const vals=[total,actual,gv,main,gir,mainGIR,peakUpper,lipRate,aaV,lipV,medV,elecV,grams,medG,actual/w,main/h,lipRate/w,(grams+medG)*3.4+aa*w*4+lipV*2,...items.flatMap(e=>[e.volume,e.mmol]),...meds.flatMap(m=>[m.volume,m.grams,m.activeGIR])];
  if(vals.some(v=>!Number.isFinite(v)))return {version:VERSION,errors:['Числовое переполнение.'],warnings,blocks,clinicalReady:false};
- return {version:VERSION,errors,warnings,blocks,clinicalReady:false,total,actual,actualKg:actual/w,trophicExcluded,countedEnteral,enteral,other,aaV,lipV,medV,elecV,gv,main,mainRate:main/h,lipRate,lipRateKg:lipRate/w,grams:grams+medG,mainGrams:grams,medG,gir,mainGIR,peakUpper,mainConc,requiredConc,aa,ld,w,h,lh,day,ga,items,meds,balance:total-budgetActual,kcal:(grams+medG)*3.4+aa*w*4+lipV*2};
+ return {version:VERSION,errors,warnings,blocks,clinicalReady:false,total,actual,actualKg:actual/w,trophicExcluded,countedEnteral,enteral,other,aaV,lipV,medV,elecV,gv,main,mainRate:main/h,lipRate,lipRateKg:lipRate/w,grams:grams+medG,mainGrams:grams,medG,gir,mainGIR,peakUpper,peakActual:timeline?timeline.peak:null,girTimeline:timeline,mainConc,requiredConc,aa,ld,w,h,lh,day,ga,items,meds,balance:total-budgetActual,kcal:(grams+medG)*3.4+aa*w*4+lipV*2};
 }
 // Verified transcription of only the phase-I fluid table (KZ 185, table 3).
 // Read-only reference, no default doses; phase and birth weight must be explicit.
