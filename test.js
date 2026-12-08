@@ -48,4 +48,5 @@ test('core scheduled overlapping GIR',()=>{const r=calculate({...d,hours:12,main
 test('core incomplete or invalid schedule rejected',()=>{for(const start of [undefined,null,'',13]){const r=calculate({...d,hours:12,mainStart:0,infusions:[{rate:.5,hours:12,glucose:5,start}]});assert.ok(r.errors.length);assert.equal(r.main,undefined)}});
 test('legacy core does not claim actual peak',()=>{const r=calculate(d);assert.equal(r.peakActual,null);assert.equal(r.girTimeline,null)});
 
+test('independent 513g three-carrier timeline oracle',()=>{const r=girTimeline(.513,[{rate:1.2,glucose:10,start:0,hours:8},{rate:.6,glucose:5,start:4,hours:8},{rate:.3,glucose:20,start:6,hours:2}]);const expected=[120,150,210,30,0].map(mg=>mg/(.513*60));assert.deepEqual(r.segments.map(s=>[s.start,s.end]),[[0,4],[4,6],[6,8],[8,12],[12,24]]);r.segments.forEach((s,i)=>close(s.gir,expected[i]));close(r.peak,210/(.513*60));close(r.average,(960+240+120)/(.513*1440));});
 console.log(`${count} tests passed`);
