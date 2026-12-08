@@ -34,4 +34,13 @@ test('malformed electrolyte rows fail closed',()=>{for(const x of [null,[null],{
 test('explicit empty infusion list accepted',()=>{let r=calculate({...d,infusions:[]});assert.equal(r.errors.length,0);close(r.medV,0)});
 test('nondecimal strings rejected',()=>{for(const x of ['0x320','8e2','0b100','Infinity'])assert.ok(calculate({...d,weight:x}).errors.length)});
 test('decimal strings accepted',()=>close(calculate({...d,weight:'800.0'}).total,80));
+
+const {girTimeline}=require('./gir-timeline');
+const infusion=(start,hours)=>({start,hours,rate:3,glucose:10});
+test('timeline sequential',()=>{const r=girTimeline(1,[infusion(0,12),infusion(12,12)]);close(r.peak,5);close(r.average,5)});
+test('timeline simultaneous',()=>{const r=girTimeline(1,[infusion(0,12),infusion(0,12)]);close(r.peak,10);close(r.average,5)});
+test('timeline partial overlap',()=>{const r=girTimeline(1,[infusion(0,12),infusion(6,12)]);close(r.peak,10);close(r.average,5);assert.deepEqual(r.segments.map(x=>x.gir),[5,10,5,0])});
+test('timeline invalid schedule',()=>{for(const x of [{rate:3,glucose:10,hours:12},infusion(20,5),infusion(0,0),infusion(-1,2),null])assert.equal(girTimeline(1,[x]),null);assert.equal(girTimeline(0,[]),null)});
+test('timeline empty schedule',()=>{const r=girTimeline(1,[]);close(r.peak,0);close(r.average,0)});
+
 console.log(`${count} tests passed`);
