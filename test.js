@@ -461,5 +461,20 @@ test('R23: вкладка «Правила» говорит «≥» для ос�
   const ui = require('node:fs').readFileSync(__dirname + '/ui.html', 'utf8');
   assert.doesNotMatch(ui, /осмолярность &gt; \$\{RULES\.peripheral\.osmMax\}/); assert.match(ui, /осмолярность ≥ \$\{RULES\.peripheral\.osmMax\}/);
 });
+// ---- Рецензия ChatGPT по SHA 0b30018: R24 ----
+test('R24: каждое напечатанное кормление сравнивается с расчётным (контрпример 0,0314 мл), сумма точна', () => {
+  const sl = (c) => ['AI', 'AO'].flatMap((col) => [18, 19, 20, 21].map((rw) => num(c[col + rw] || 0)));
+  let checked = 0, blocked = 0;
+  for (let k = 1; k <= 3000; k++) {
+    const ent = k / 10000 * 3 + 0.0001 * (k % 7), x = { ...demo, enteralMl: ent }, r = calculate(x), pc = printCells(x, r);
+    if (r.error) continue;
+    if (!printAllowed(r, pc)) { blocked++; continue; }
+    const v = sl(pc.cells), per = r.feedSlots.filter((q) => q.ml > 0).map((q) => q.ml);
+    assert.equal(Math.round(v.reduce((s, q) => s + q, 0) * 1e6), Math.round(num(pc.cells.BD20) * 1e6), 'сумма при ' + ent);
+    v.filter((q) => q > 0).forEach((q, i) => assert.ok(Math.abs(q - per[i]) / per[i] <= RULES.print.relTol + 1e-9, `${ent}: ${q} против ${per[i]}`)); checked++;
+  }
+  assert.ok(checked > 1000, 'проверено ' + checked);
+  const x = { ...demo, enteralMl: 0.0314 }, pc = printCells(x, calculate(x)); assert.ok(pc.cells.AI18 === undefined || num(pc.cells.AI18) > 0);
+});
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);
