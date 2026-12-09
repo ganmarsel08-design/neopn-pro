@@ -15,5 +15,4 @@ jobs:
           node-version: '22'
       - run: node test.js
       - name: Verify generated HTML matches source
-        run: |
-          node -e "const fs=require('node:fs'); const ui=fs.readFileSync('ui.html','utf8'); const core=fs.readFileSync('core.js','utf8'); const out=fs.readFileSync('NeoPN_Pro_v0.2.html','utf8'); if(ui.split('/*CORE*/').length!==2 || ui.replace('/*CORE*/',()=>core)!==out) process.exit(1)"
+        run: node build.js --check
