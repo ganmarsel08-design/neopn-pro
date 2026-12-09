@@ -562,5 +562,55 @@ test('реестр: концентрации подтверждены переч
   const r = calculate({ ...base }); assert.equal(r.clinicalReady, false); assert.ok(r.unverified.includes('NaCl 10%'));
   assert.ok(!JSON.stringify(r).includes('Виталипид'));
 });
+
+// ── Справочник препаратов (drugs.js)
+const { DRUGS, DRUG_SRC, drugDose, drugInfusion } = require('./drugs');
+const D = (id) => DRUGS.find((d) => d.id === id);
+test('препараты: гентамицин 5 мг/кг при 1,2 кг = 6 мг = 0,15 мл (40 мг/мл)', () => {
+  const r = drugDose({ v: [5, 5], u: 'мг/кг' }, D('genta').conc, 1.2); close(r.amount[0], 6); assert.equal(r.unit, 'мг'); close(r.ml[0][0], 0.15, 1e-9);
+});
+test('препараты: без массы доза на кг не считается; фиксированная (витамин K 1 мг) считается', () => {
+  assert.equal(drugDose({ v: [5, 5], u: 'мг/кг' }, D('genta').conc, 0), null);
+  const r = drugDose({ v: [1, 1], u: 'мг' }, D('vitk').conc, 0); close(r.amount[0], 1); close(r.ml[0][0], 0.1, 1e-9);
+});
+test('препараты: мкг/кг в мл (дексаметазон 75 мкг/кг, 2 кг = 0,15 мг = 0,0375 мл)', () => {
+  const r = drugDose({ v: [75, 75], u: 'мкг/кг' }, D('dexa').conc, 2); close(r.amount[0], 150); assert.equal(r.unit, 'мкг'); close(r.ml[0][0], 0.0375, 1e-9);
+});
+test('препараты: ммоль (кальций 0,15 ммоль/кг × 1 кг = 0,68 мл 10%), г (ИВИГ 1 г/кг × 2 кг = 20 мл)', () => {
+  close(drugDose({ v: [0.15, 0.15], u: 'ммоль/кг' }, D('cagl').conc, 1).ml[0][0], 0.15 / 0.22, 1e-9);
+  close(drugDose({ v: [1, 1], u: 'г/кг' }, D('ivig').conc, 2).ml[0][0], 20, 1e-9);
+  close(drugDose({ v: [0.1, 0.1], u: 'ммоль/кг' }, D('mg').conc, 1).ml[0][0], 0.1 / 1.01, 1e-9);
+});
+test('препараты: две концентрации адреналина — 0,01 мг/кг × 3 кг = 0,03 мл (1 мг/мл) и 0,3 мл (0,1 мг/мл)', () => {
+  const r = drugDose({ v: [0.01, 0.03], u: 'мг/кг' }, D('adr').conc, 3); close(r.ml[0][0], 0.03, 1e-9); close(r.ml[1][0], 0.3, 1e-9); close(r.ml[1][1], 0.9, 1e-9);
+});
+test('препараты: мл/кг не пересчитывается в объём формы (NaCl 10–20 мл/кг)', () => {
+  const r = drugDose({ v: [10, 20], u: 'мл/кг' }, [], 1.5); assert.deepEqual(r.amount, [15, 30]); assert.deepEqual(r.ml, []);
+});
+test('препараты: инфузии как в ANMF — допамин 30 мг/кг до 50 мл (0,75 мл/кг 4%), добутамин 2,4 мл/кг, адреналин 0,15 мг/кг, милринон 1 мл/кг', () => {
+  let r = drugInfusion(D('dopa').inf, 1); close(r.mg, 30); close(r.stockMl, 0.75); assert.equal(r.total, 50);
+  assert.deepEqual(r.rates.find((x) => x[0] === 5), [5, 0.5]);
+  close(drugInfusion(D('dobu').inf, 1).stockMl, 2.4); close(drugInfusion(D('adr').inf, 1).mg, 0.15);
+  close(drugInfusion(D('mil').inf, 1).stockMl, 1, 1e-9); close(drugInfusion(D('pge').inf, 2).stockMl, 3, 1e-9);
+  assert.equal(drugInfusion(D('dopa').inf, 0), null);
+});
+test('препараты: у каждого источник из списка, группа и форма; дозы с единицей', () => {
+  const ids = new Set();
+  for (const d of DRUGS) {
+    assert.ok(d.id && d.g && d.n && d.f, d.id); assert.ok(!ids.has(d.id), 'дубль ' + d.id); ids.add(d.id);
+    for (const [s, t] of [...d.kz, ...d.intl]) { assert.ok(DRUG_SRC[s], d.id + ': нет источника ' + s); assert.ok(t.length > 5); }
+    for (const x of d.dose || []) { assert.ok(Array.isArray(x.v) && x.v.length === 2 && x.u && x.l, d.id); }
+    if (d.inf) assert.ok(DRUG_SRC[d.inf.src] && d.inf.per1 > 0 && d.inf.stock > 0, d.id);
+  }
+  for (const [, u] of Object.values(DRUG_SRC)) assert.match(u, /^https:\/\//);
+});
+test('препараты: Мидримакс помечен как вдвое крепче неонатальных капель, метоклопрамид — противопоказан до 1 года', () => {
+  assert.match(D('mydr').diff, /5%/); assert.match(D('metoc').intl[0][1], /до 1 года/);
+});
+test('препараты: вкладка «Препараты» есть в интерфейсе и drugs.js входит в сборку', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
+  assert.ok(html.includes('id="tab-drugs"') && html.includes('id="view-drugs"')); assert.ok(b.includes("'drugs.js'"));
+});
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);
