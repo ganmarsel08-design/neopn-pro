@@ -232,7 +232,7 @@ test('R29: расхождения с инструкциями РК внесен�
 test('R26 доп.: обе оценки осмолярности и неподтверждённый доступ попадают в плашку печати', () => {
   const r = calculate({ weightG: 1000, dol: 4, ga: 28, birthWeightG: 1000, total: 60, enteralMl: 0, access: 'peripheral', mg: 0.5, na: 2, k: 1 });
   const w = r.printWarnings.join(' '); assert.ok(w.includes('Периферический доступ не подтверждён') && w.includes('2030') && w.includes('4065'));
-  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ui.html'), 'utf8'); assert.ok(/printWarnings[^\n]*class="rp"/.test(html) && !html.includes('ИССЛЕДОВАТЕЛЬСКАЯ ПЕЧАТЬ'));   // предупреждения печати остаются, общая плашка «исследовательская печать» убрана по решению врача 09.12.2026
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ui.html'), 'utf8'); assert.ok(/printWarnings[^\n]*class="rp"/.test(html) && !html.includes('ИССЛЕДОВАТЕЛЬСКАЯ ПЕЧАТЬ') && html.includes('Осмолярность основного раствора:.*$'));   // строка про осмолярность в печать не выводится (решение врача 09.12.2026)   // предупреждения печати остаются, общая плашка «исследовательская печать» убрана по решению врача 09.12.2026
   assert.deepEqual(calculate(base).printWarnings, []);
 });
 test('R27 доп.: энтеральный объём без молока помечает энтеральные показатели неполными', () => {
