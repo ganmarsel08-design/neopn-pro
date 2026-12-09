@@ -190,4 +190,36 @@ test('clinicalReady всегда false: ни успешный расчёт, ни
   for (const x of [base, { ...base, ca: 0 }, { ...base, weightG: 0 }, { ...base, total: 20, enteralMl: 0 }, {}]) assert.equal(calculate(x).clinicalReady, false);
   assert.equal(calculate(base).ready, true);          // ready — только «нет блокировок», это не клиническая готовность
 });
+
+// Лист назначений = копия листа PRINT Excel; мониторинг без writing-mode (iPhone).
+const { printCells } = require('./print-fill');
+const { PRINT_GRID_HTML } = require('./print-grid');
+const { MON_GRID_HTML } = require('./monitor-grid');
+const demo = { date: '2026-12-09', name: 'Тестовая', card: 'Э-403', bd: '2026-12-08', ga: 30, bw: 1600, weight: 1530, weightG: 1530, birthWeightG: 1600, dol: 2, total: 150, enteralMl: 46, milk: 'Гр.молоко', access: 'central' };
+const num = (s) => Number(String(s).replace(',', '.'));
+test('лист назначений: каждое значение попадает в существующую формульную ячейку PRINT', () => {
+  const heavy = { ...demo, dol: 5, na: 3, k: 2, mg: 0.3, glu40: true, infusions: [{ name: 'a', rate: 1, hours: 2, glucose: 5, mg: 0.1 }, { name: 'b', rate: 1, hours: 2, na: 0.1 }, { name: 'c', rate: 1, hours: 2 }] };
+  for (const x of [demo, heavy]) { const r = calculate(x); assert.equal(r.error, undefined); const { cells } = printCells(x, r);
+  const coords = new Set([...PRINT_GRID_HTML.matchAll(/data-c="([A-Z]+\d+)"/g)].map((m) => m[1]));
+  assert.ok(coords.size > 300);
+  for (const k of Object.keys(cells)) assert.ok(coords.has(k), 'нет формульной ячейки ' + k);
+  for (const v of Object.values(cells)) assert.doesNotMatch(v, /NaN|undefined|Infinity|null/); }
+});
+test('лист назначений: «Получено» = назначенный объём, на кг = мл/кг; СУГ и осмолярность из расчёта', () => {
+  const r = calculate(demo), { cells: c } = printCells(demo, r);
+  assert.equal(num(c.AP13), Math.round(r.perDay)); assert.equal(num(c.AP15), 150);
+  close(num(c.BD33), r.gir, 0.006); assert.equal(num(c.BD35), Math.round(r.osm));
+  assert.equal(c.AG8, 'Вода и электролиты'); assert.equal(c.AG9, 'Aminoveni'); assert.equal(c.AG10, 'Smoflipidi 20%');
+  assert.equal(c.AI24, 'центральная линия'); assert.equal(c.AG18, '9:00'); assert.equal(c.AM19, '0:00'); close(num(c.AI18), 46 / 8, 0.006);
+  close(num(c.AW37), r.ml.fat, 0.06); close(num(c.BJ25), r.mainMl, 0.06);
+});
+test('лист назначений: больше трёх инфузий не помещаются — overflow', () => {
+  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5 };
+  assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one] })).overflow, false);
+  assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one] })).overflow, true);
+});
+test('мониторинг и лист: повёрнутый текст без writing-mode (на iPhone был зеркальным)', () => {
+  for (const g of [MON_GRID_HTML, PRINT_GRID_HTML]) { assert.doesNotMatch(g, /writing-mode/); assert.match(g, /class="rot"[^>]*><span class="rv">/); }
+  assert.match(MON_GRID_HTML, /<span class="rv">10:00<\/span>/);
+});
 console.log(`${count} tests passed`);

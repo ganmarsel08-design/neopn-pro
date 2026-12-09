@@ -26,7 +26,7 @@ def val(c):
     v = c.value
     if isinstance(v, datetime.time): return f'{v.hour}:{v.minute:02d}'
     return '' if v is None else str(v)
-out = ['<table class="xm"><colgroup>' + ''.join(f'<col style="width:{px(w.get(i, dflt))}px">' for i in range(1, C + 1)) + '</colgroup>']
+out = [f'<table class="xm" style="width:{sum(px(w.get(i, dflt)) for i in range(1, C + 1))}px"><colgroup>' + ''.join(f'<col style="width:{px(w.get(i, dflt))}px">' for i in range(1, C + 1)) + '</colgroup>']
 for r in range(1, R + 1):
     h = ws.row_dimensions[r].height or 15
     out.append(f'<tr style="height:{round(h*1.333)}px">')
@@ -40,7 +40,6 @@ for r in range(1, R + 1):
         st += f'font-size:{round(sz*1.2,1)}px;'
         if f.b: st += 'font-weight:700;'
         rot = cell.alignment.textRotation
-        if rot == 90: st += 'writing-mode:vertical-rl;transform:rotate(180deg);'
         ha = cell.alignment.horizontal
         if ha == 'center' or rot == 90: st += 'text-align:center;'
         cls = ''
@@ -50,8 +49,10 @@ for r in range(1, R + 1):
         a = ''
         if c == 2 and r >= 2: st = st.replace('border-right:1px solid #000;','') + 'border-right:1px solid #000;white-space:nowrap;overflow:visible;'
         if sp != (1, 1): a = (f' rowspan="{sp[0]}"' if sp[0] > 1 else '') + (f' colspan="{sp[1]}"' if sp[1] > 1 else '')
-        out.append(f'<td{a}{cls} style="{st}">{html.escape((val(ws.cell(1, 4)) if r == 1 else label(r)) if c == 2 else val(cell))}</td>')
+        t = html.escape((val(ws.cell(1, 4)) if r == 1 else label(r)) if c == 2 else val(cell))
+        if rot == 90 and t: t = f'<span class="rv">{t}</span>'; cls = (cls + ' rot') if not cls else ' class="dg rot"'; cls = ' class="rot"' if cls.strip() == 'rot' else cls
+        out.append(f'<td{a}{cls} style="{st}">{t}</td>')
     out.append('</tr>')
 out.append('</table>')
-open('monitor-grid.js', 'w', encoding='utf-8').write("'use strict';\n// Сгенерировано tools/make_monitor.py из шаблона Excel отделения. Не править вручную.\nconst MON_GRID_HTML = " + __import__('json').dumps(''.join(out), ensure_ascii=False) + ";\n")
+open('monitor-grid.js', 'w', encoding='utf-8').write("'use strict';\n// Сгенерировано tools/make_monitor.py из шаблона Excel отделения. Не править вручную.\nconst MON_GRID_HTML = " + __import__('json').dumps(''.join(out), ensure_ascii=False) + ";\nif (typeof module !== 'undefined') module.exports = { MON_GRID_HTML };\n")
 print('ok', len(''.join(out)))
