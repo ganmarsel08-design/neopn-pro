@@ -25,9 +25,10 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .dg-st{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.dg-st span{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #dde3e9;background:#f6f8fa;color:#5b6f80}.dg-st .ok{background:#eaf6ee;border-color:#cfe8d7;color:#2f6b4a}.dg-st .wait{background:#f1f6fb;border-color:#d6e4f1;color:#335f8a}.dg-st .no{color:#8a97a3}.dg-st .ag{background:#fff8e8;border-color:#f1e0b5;color:#6b5217}
 .dg-agree{background:#fff8e8;border:1px solid #f1e0b5;color:#6b5217;border-radius:10px;padding:8px 12px 8px 26px;font-size:13px;margin:0 0 10px}.dg-agree li{margin:2px 0}
 .dg-calc td.dg-blk{color:#8a6d1f;font-size:12px;white-space:normal}.dg-blkmsg{margin:8px 0 0;padding:7px 10px;background:#fff8e8;border:1px solid #f1e0b5;border-radius:8px;color:#6b5217;font-size:12.5px}
-@media(max-width:760px){.dg-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dg-chips button{flex:none}.dg-wrap{grid-template-columns:1fr}.dg-list{max-height:40vh!important}.dg-two{grid-template-columns:1fr}}
+#view-ino .dg-card{margin-bottom:12px}.ino-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ino-h h2{margin:0}.ino-f{color:#5b6f80;font-size:13px;margin:2px 0 8px}.ino-p{background:#f1f6fb;border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}.ino-in{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}.ino-in label{font-size:12px;color:#6b7a87}.ino-in input{display:block;width:120px;margin-top:2px;padding:8px 10px;border:1px solid #d5dde5;border-radius:10px;font:inherit;font-size:15px}.ino-t{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ino-t td.bad{color:#a12d2d;font-weight:600}.ino-t td.mid{color:#8a6d1f}.ino-t td.low{color:#8a97a3}.dg-bad{background:#fdeeee;border:1px solid #f0c9c9;color:#8a2a2a;border-radius:8px;padding:5px 9px;font-size:12.5px;margin-top:4px}.dg-lc{background:#fbf6ec}.dg-lc h3{color:#8a6d1f}.dg-three{grid-template-columns:1fr 1fr 1fr!important}details.dg-intl{margin-top:12px}details.dg-intl summary{cursor:pointer;color:#5b6f80;font-size:13px}.dg-go{border:1px solid #2f6f7e;background:#fff;color:#2f6f7e;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;margin-top:6px}
+@media(max-width:760px){.ino-t{grid-template-columns:1fr}.dg-three{grid-template-columns:1fr!important}.dg-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dg-chips button{flex:none}.dg-wrap{grid-template-columns:1fr}.dg-list{max-height:40vh!important}.dg-two{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>NeoPN Pro<small id="ver"></small></h1><nav class="noprint"><button id="tab-calc" class="on">Расчёт и лист назначений</button><button id="tab-mon">Мониторинг</button><button id="tab-drugs">Препараты</button><button id="tab-rules">Правила и источники</button><button id="print">Печать</button></nav></header>
+<header><h1>NeoPN Pro<small id="ver"></small></h1><nav class="noprint"><button id="tab-calc" class="on">Расчёт и лист назначений</button><button id="tab-mon">Мониторинг</button><button id="tab-drugs">Препараты</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-rules">Правила и источники</button><button id="print">Печать</button></nav></header>
 <main>
 <div class="card noprint" id="inputs">
 <div class="grid" id="g1"></div>
@@ -41,6 +42,7 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 <div id="msgs"></div></div>
 <div id="view-calc"><div class="sheet" id="sheet"></div></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
+<div id="view-ino" class="noprint" hidden><div class="dg-res"><b>Инотропная поддержка ОРИТН.</b> Локальная схема отделения, статус <b>department/pending_validation</b>: формулы введены со слов врача ОРИТН и не изменялись; клинически не валидирована (clinicalReady: false). Вклад в жидкость и СУГ показан справочно и в расчёт ПП не передаётся.</div><div class="dg-top"><label class="dg-w">Масса, г<input id="iw" inputmode="numeric" autocomplete="off"></label><div class="dg-w" id="iwsrc" style="align-self:center"></div></div><div id="ino"></div></div>
 <div id="view-drugs" class="noprint" hidden><div class="dg-res"><b>Исследовательский справочник.</b> Дозы взяты из источников и ещё не проверены независимо; не для назначения. Масса не подставляется сама, объём в мл не считается, если концентрация ампулы не подтверждена.</div><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
 <div id="view-rules" hidden><div class="card" id="rulesbox"></div></div>
 <div class="foot noprint">Расчёт — вспомогательный инструмент врача; назначение, дозы и состав проверяет и подтверждает врач. Данные в учебных примерах выдуманные.</div>
@@ -858,6 +860,103 @@ function drugStatus(d) {
 const DRUG_REVIEW = { independent: false, status: 'Исследовательский справочник: дозы взяты из источников и ещё не проверены независимо; не для назначения.' };
 
 
+// «Инотропная поддержка ОРИТН»: фактическая локальная схема отделения приготовления инотропов и вазоактивных.
+// Формулы внесены со слов врача ОРИТН и НЕ изменялись разработчиком. Статус: department / pending_validation.
+// Расхождения (соль/основание, режим 0,5 мл/ч, сравнение с ANMF) вынесены в inoFindings() — на согласование врачу.
+// Расчёт идёт в единицах ампулы (как на упаковке); перевод соль → основание не делается.
+// Вклад в жидкость и СУГ только показывается; в расчёт ПП не передаётся (INO_FEED_TO_PN = false) до медицинской и фармацевтической валидации.
+
+const INO_FINAL_ML = 12;            // конечный объём шприца, мл
+const INO_MIN_PER_DAY = 1440;
+const INO_STATUS = 'department/pending_validation';
+const INO_CLINICAL_READY = false;   // как и в ядре ПП: не готово к клиническому применению
+const INO_FEED_TO_PN = false;
+const NA_MMOL_ML = 0.154;           // NaCl 0,9% = 154 ммоль/л Na и Cl
+const GLU5_MG_ML = 50;              // глюкоза 5% = 50 мг/мл
+
+// Формула: объём препарата, мл = масса, кг × mult × 1440 / stock; stock — мкг в 1 мл ампулы. Остальное до 12 мл — растворитель.
+// mult — доза, мкг/кг/мин, при расходе шприца 12 мл за 24 ч (0,5 мл/ч): вывод из формулы, подтвердить у врача (F3).
+const V = { medical: null, pharmaceutical: null };
+const INO = [
+  { id: 'adr', n: 'Адреналин 0,18%', formula: 'масса × 0,5 × 1440 / 1800', mult: 0.5, stock: 1800, stockText: '0,18% = 1,8 мг/мл = 1800 мкг/мл (как на ампуле)', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [0.05, 0.1, 0.2, 0.5, 1],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 0.05, hi: 1.0 }, { src: 'kzRds', who: 'РК', lo: 0.01, hi: 0.05 }, { src: 'kzNo', who: 'РК', lo: 0.02, hi: 0.3 }, { src: 'aAdrInf', who: 'межд.', lo: 0.05, hi: 1 }],
+    route: 'Центральный венозный доступ, отдельная линия (ANMF).' },
+  { id: 'dopa', n: 'Допамин 4%', formula: 'масса × 5 × 1440 / 40000', mult: 5, stock: 40000, stockText: '4% = 40 мг/мл = 40000 мкг/мл', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [2, 5, 10, 15, 20],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 2, hi: 10 }, { src: 'kzCchd', who: 'РК', lo: 2, hi: 20 }, { src: 'kzNo', who: 'РК', lo: 3, hi: 15 }, { src: 'aDopa', who: 'межд.', lo: 5, hi: 20 }],
+    route: 'Не болюсно, отдельная линия (ANMF).' },
+  { id: 'dobu', n: 'Добутамин 1,25%', formula: 'масса × 5 × 1440 / 12500', mult: 5, stock: 12500, stockText: '1,25% = 12,5 мг/мл = 12500 мкг/мл', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [2, 5, 10, 15, 20],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 2, hi: 20 }, { src: 'kzCchd', who: 'РК', lo: 5, hi: 15 }, { src: 'aDobu', who: 'межд.', lo: 5, hi: 20 }],
+    route: 'При низком ОПСС (септический шок) не препарат первого выбора (ANMF).' },
+  { id: 'nor', n: 'Карденор (норэпинефрин) 1 мг/мл', formula: 'масса × 0,5 × 1440 / 1000', mult: 0.5, stock: 1000, stockText: '1 мг/мл = 1000 мкг/мл (как на ампуле 4 мг/4 мл)', solvent: 'Глюкоза 5%', solventKey: 'glu5', status: INO_STATUS, validation: { ...V },
+    points: [0.05, 0.1, 0.2, 0.3, 0.5, 1],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 0.1, hi: 0.3 }, { src: 'kzNo', who: 'РК', lo: 0.02, hi: 0.3 }, { src: 'aNor', who: 'межд.', lo: 0.05, hi: 1 }],
+    route: 'Через центральный катетер, отдельная линия (ANMF).' },
+];
+
+// Подготовка шприца. При недопустимой массе чисел нет: {blocked}.
+function inoPrep(item, kg) {
+  const wp = weightProblem(kg);
+  if (wp) return { blocked: wp };
+  const amountUg = kg * item.mult * INO_MIN_PER_DAY, drugMl = amountUg / item.stock, solventMl = INO_FINAL_ML - drugMl;
+  if (solventMl < 0) return { blocked: 'объём препарата больше конечных 12 мл — проверьте массу' };
+  return { amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+}
+// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается.
+const inoDoseFromRate = (item, kg, rate) => rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60;
+const inoRateFromDose = (item, kg, dose) => dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60);
+
+// Работа шприца при скорости rate мл/ч: доза, длительность, суточный объём, Na/Cl/глюкоза из растворителя.
+function inoRun(item, kg, rate) {
+  const p = inoPrep(item, kg);
+  if (p.blocked) return { blocked: p.blocked };
+  if (!(rate > 0) || !isFinite(rate)) return { blocked: 'скорость должна быть больше 0 мл/ч' };
+  const dayMl = rate * 24, solventDayMl = dayMl * p.solventMl / INO_FINAL_ML, nacl = item.solventKey === 'nacl', glu = item.solventKey === 'glu5';
+  const na = nacl ? solventDayMl * NA_MMOL_ML : 0, glucoseMg = glu ? solventDayMl * GLU5_MG_ML : 0;
+  return { doseUgKgMin: inoDoseFromRate(item, kg, rate), hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
+    naMmol: na, clMmol: na, naMmolKg: na / kg, clMmolKg: na / kg, glucoseMg, glucoseMgKg: glucoseMg / kg, girMgKgMin: glucoseMg / kg / INO_MIN_PER_DAY };
+}
+
+// Проверка дозы по диапазонам источников (РК и международные). Только предупреждение, дозу не меняет.
+function inoDoseCheck(item, dose) {
+  const mx = (who) => Math.max(0, ...item.limits.filter((l) => !who || l.who === who).map((l) => l.hi));
+  const kzMax = mx('РК'), intlMax = mx('межд.'), all = Math.max(kzMax, intlMax), min = Math.min(...item.limits.map((l) => l.lo));
+  if (dose > all) return { level: 'above-all', msg: `выше максимума источников (${all} мкг/кг/мин)` };
+  if (dose > kzMax) return { level: 'above-kz', msg: `выше диапазона протокола РК (до ${kzMax}), в пределах международного (до ${intlMax})` };
+  if (dose > intlMax) return { level: 'above-intl', msg: `выше международного диапазона (до ${intlMax}), в пределах протокола РК` };
+  if (dose < min) return { level: 'below', msg: `ниже диапазонов источников (от ${min} мкг/кг/мин)` };
+  return { level: 'ok', msg: 'в диапазонах источников' };
+}
+
+// Обратная проверка формулы: из объёма препарата возвращаем множитель (доза при расходе 12 мл за 24 ч).
+function inoBackCheck(item, kg) {
+  const p = inoPrep(item, kg);
+  if (p.blocked) return { ok: false, blocked: p.blocked };
+  const got = p.drugMl * item.stock / (kg * INO_MIN_PER_DAY);
+  return { ok: Math.abs(got - item.mult) < 1e-9, got, expected: item.mult };
+}
+
+// Концентрация по массе: локальная схема против международного разведения на 50 мл (ANMF) — мкг/кг в 1 мл.
+function inoVsIntl(item) {
+  const local = item.mult * INO_MIN_PER_DAY / INO_FINAL_ML, intl = DRUGS.find((d) => d.id === item.id).inf.per1 * 60;
+  return { local, intl, ratio: local / intl };
+}
+
+// Что показать врачу на согласование. Схему разработчик не менял.
+function inoFindings() {
+  const r = Object.fromEntries(INO.map((x) => [x.id, inoVsIntl(x)])), f = (x) => String(Math.round(x * 1000) / 1000).replace('.', ',');
+  return [
+    { id: 'F1', drug: 'adr', factor: 1000 / 1800, text: 'Адреналин 0,18%: делитель 1800 — мкг вещества «как на ампуле» (0,18% = 1,8 мг/мл). По общеизвестному составу 0,18% — гидротартрат, около 1 мг/мл эпинефрина (основания). Если дозу по протоколам нужно понимать как основание, при схеме отделения фактическая доза основания ≈ ' + f(1000 / 1800) + ' от расчётной. Подтвердить по инструкции конкретного препарата (Адреналин, Makdril/Макридил); массу соли основанием не подменять.' },
+    { id: 'F2', drug: 'nor', factor: 0.5, text: 'Карденор: делитель 1000 (1 мг/мл), делитель 2000 не используется. Если 4 мг/4 мл на упаковке — мг тартрата, то основания в 1 мл вдвое меньше (ANMF: 8 мг тартрата = 4 мг основания), и фактическая доза основания ≈ 0,5 от расчётной. Определить по упаковке и инструкции; решение за врачом.' },
+    { id: 'F3', drug: 'all', text: 'Из формул следует режим: шприц 12 мл расходуется за 24 ч (0,5 мл/ч); при 0,5 мл/ч доза равна множителю формулы (0,5 мкг/кг/мин адреналин и Карденор, 5 мкг/кг/мин допамин и добутамин), а 1 мл/ч = удвоенный множитель. Подтвердить, что именно так принято в отделении.' },
+    { id: 'F4', drug: 'all', text: `Сравнение концентрации по массе с международным разведением на 50 мл (ANMF), мкг/кг в 1 мл: допамин ${f(r.dopa.local)} против ${f(r.dopa.intl)} (одинаково); добутамин ${f(r.dobu.local)} против ${f(r.dobu.intl)} (одинаково); адреналин ${f(r.adr.local)} против ${f(r.adr.intl)} (в ${f(r.adr.ratio)} раз концентрированнее); Карденор ${f(r.nor.local)} против ${f(r.nor.intl)} (в ${f(r.nor.ratio)} раз концентрированнее). У адреналина и Карденора на 1 мл/ч приходится 1 мкг/кг/мин, дозы 0,05–0,3 требуют скоростей 0,05–0,3 мл/ч — проверить точность шприцевого насоса. Для сведения врача.` },
+    { id: 'F5', drug: 'all', text: 'Допамин и добутамин: дозы протоколов выражены как действующее вещество (гидрохлорид, как на ампуле); различий соль/основание в источниках не нашлось. Натрий и хлор считаются только из растворителя; хлорид натрия и прочие вспомогательные вещества ампул не учитываются.' },
+  ];
+}
+
+
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
@@ -921,9 +1020,9 @@ function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Пра�
 <li>Нормы КП РК №185 (жидкость фазы I, белок, жиры ≤ ${RULES.kp185.fatMaxGKg} г/кг) показываются как подсказки и ничего не блокируют.</li>
 <li>NaCl 10%, MgSO₄ 25% и 2 ккал/мл у Смофлипида подтверждены врачом отделения 2026-12-09.</li></ul><h3>Препараты и источники чисел</h3><table style="border-collapse:collapse;font-size:12px">${Object.values(RULES.products).map(p=>`<tr><td style="border:1px solid #999;padding:3px 6px">${esc(p.name)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.value)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.source)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.status)}</td></tr>`).join('')}</table><p><i>С инструкциями конкретных препаратов ни одна позиция не сверена. ${esc(RULES.validation.text)}</i></p>`}
 rulesRender();
-const tabs={calc:['view-calc','tab-calc'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules'],drugs:['view-drugs','tab-drugs']};
-function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs';if(k==='drugs')drugsOpen();fit()}
-$('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');
+const tabs={calc:['view-calc','tab-calc'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino']};
+function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino';if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit()}
+$('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');
 $('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td><input></td>'+'<td><input type="number" step="any"></td>'.repeat(4)+'<td><input type="number" step="any" placeholder="0"></td>'.repeat(4)+'<td><input type="number" step="any" placeholder="—"></td>'.repeat(2);$('infs').tBodies[0].append(tr)};
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
@@ -948,6 +1047,8 @@ function drugSrc(list,cls,title){
   const body=list.length?list.map(([s,t])=>`<p>${esc(t)}</p><a href="${esc(DRUG_SRC[s][1])}" target="_blank" rel="noopener">${esc(DRUG_SRC[s][0])}</a>`).join('<div style="height:8px"></div>'):'<p class="dg-none">В найденных источниках дозы нет.</p>';
   return `<div class="dg-src ${cls}"><h3>${title}</h3>${body}</div>`;
 }
+function inoLocal(x,kg){const p=inoPrep(x,kg);
+  return `<div class="dg-src dg-lc"><h3>Локальная практика ОРИТН</h3><p>Формула: ${esc(x.formula)}; конечный объём 12 мл, растворитель — ${esc(x.solvent)}.</p><p>${p.blocked?esc(p.blocked):`Для ${dfmt(kg*1000)} г: препарат <b>${dfmt(p.drugMl)} мл</b> + ${esc(x.solvent)} ${dfmt(p.solventMl)} мл.`}</p><p class="dg-tag">${esc(x.status)}; вносил врач ОРИТН, не проверено</p></div>`}
 function drugCard(){
   const d=DRUGS.find(x=>x.id===drugSel);if(!d){$('dcard').innerHTML='';return}
   const kg=n($('dw').value)/1000,wp=weightProblem(kg),tag={kz:'РК','intl':'межд.','kz+intl':'РК и межд.'},st=drugStatus(d);
@@ -963,17 +1064,54 @@ function drugCard(){
     const blk=[...new Set((d.conc||[]).filter(c=>c.ok!==true).map(c=>`${c.l}: ${c.why||'концентрация не подтверждена'}`))];
     calc+=`<div class="dg-calc"><h3>Расчёт на ребёнка${kg>0&&!wp?' '+dfmt(kg*1000)+' г':''}</h3><table><tr><th>Доза</th><th>На ребёнка</th>${heads}</tr>${rows}</table>${blk.length?`<div class="dg-blkmsg"><b>Объём в мл заблокирован.</b> ${blk.map(esc).join('<br>')}</div>`:''}</div>`;
   }
+  const loc=INO.find(x=>x.id===d.id);
   if(d.inf){const r=drugInfusion(d,kg);
     let body;
     if(!r)body=`<p class="dg-hint">${esc(noW)}: разведение не считается.</p>`;
     else if(r.blocked)body=`<div class="dg-blkmsg"><b>Разведение не считается.</b> ${esc(r.blocked)}</div>`;
     else body=`<p style="margin:0 0 6px">Набрать <b>${dfmt(r.stockMl)} мл</b> (${dfmt(r.mg)} мг) и довести до 50 мл: <b>1 мл/ч = ${dfmt(d.inf.per1)} ${esc(d.inf.u)}</b> <span class="dg-tag">разведение как в ${esc(DRUG_SRC[d.inf.src][0].split(' v')[0])}</span></p><table><tr><th>Доза, ${esc(d.inf.u)}</th><th>Скорость</th></tr>${r.rates.map(([x,ml])=>`<tr><td class="n">${dfmt(x)}</td><td class="n">${dfmt(ml)} мл/ч</td></tr>`).join('')}</table>`;
-    calc+=`<div class="dg-calc"><h3>Инфузия (${esc(d.inf.u)})</h3>${body}</div>`;}
-  $('dcard').innerHTML=`<h2>${esc(d.n)}</h2><div class="sub">${d.tn&&d.tn!==d.n?esc(d.tn)+' · ':''}${esc(d.f)}</div>${chips}${agree}<div class="dg-two">${drugSrc(d.kz,'dg-kz','Протокол РК')}${drugSrc(d.intl,'dg-in','Международно')}</div>${calc}${d.note?`<div class="dg-note">${esc(d.note)}</div>`:''}<div class="dg-foot">Дозы приведены по источникам; сверка с инструкциями и решение отделения — за врачом.</div>`;
+    calc+=loc?`<div class="dg-calc"><h3>Инфузия</h3><p style="margin:0 0 6px">Основная схема — локальная, отделения: раздел «Инотропная поддержка ОРИТН» (расчёт на 12 мл).</p><button class="dg-go" data-go="ino">Открыть раздел</button><details class="dg-intl"><summary>Международное разведение на 50 мл (справочно, не заменяет локальную схему)</summary>${body}</details></div>`:`<div class="dg-calc"><h3>Инфузия (${esc(d.inf.u)})</h3><p class="dg-hint" style="margin:0 0 6px">Локальная схема отделения для этого препарата не внесена.</p>${body}</div>`;}
+  $('dcard').innerHTML=`<h2>${esc(d.n)}</h2><div class="sub">${d.tn&&d.tn!==d.n?esc(d.tn)+' · ':''}${esc(d.f)}</div>${chips}${agree}<div class="dg-two${loc?' dg-three':''}">${loc?inoLocal(loc,kg):''}${drugSrc(d.kz,'dg-kz','Протокол РК')}${drugSrc(d.intl,'dg-in','Международные рекомендации')}</div>${calc}${d.note?`<div class="dg-note">${esc(d.note)}</div>`:''}<div class="dg-foot">Дозы приведены по источникам; сверка с инструкциями и решение отделения — за врачом.</div>`;
 }
+$('dcard').addEventListener('click',e=>{if(e.target.closest('[data-go="ino"]'))show('ino')});
 $('dq').addEventListener('input',()=>{drugsList();drugCard()});$('dw').addEventListener('input',drugCard);
 $('dchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;drugGrp=b.dataset.g;drugsList();drugCard()});
 $('dlist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;drugSel=b.dataset.id;drugsList();drugCard()});
+
+// Инотропная поддержка ОРИТН: локальная схема (12 мл), статус department/pending_validation. Масса подставляется из расчёта ПП, можно поправить вручную.
+let inoEdited=false;const INO_RATES=[0.1,0.2,0.3,0.4,0.5,0.6,0.8,1,1.5,2];
+function syncInoW(){if(inoEdited)return;const w=n($('weight').value);$('iw').value=w>0?String(w):'';inoSrc()}
+function inoSrc(){const w=n($('weight').value);$('iwsrc').textContent=inoEdited?'масса введена вручную':(w>0?'масса из расчёта ПП ('+dfmt(w)+' г) — проверьте, что она актуальна':'в расчёте ПП массы нет — введите')}
+function inoInit(){
+  $('ino').innerHTML=INO.map(x=>`<div class="dg-card" id="ic-${x.id}"><div class="ino-h"><h2>${esc(x.n)}</h2><span class="dg-tag">${esc(x.status)}</span></div><div class="ino-f">Формула отделения: ${esc(x.formula)} · ${esc(x.stockText)} · растворитель: ${esc(x.solvent)}${x.id==='nor'?' · <b>отдельная позиция, делитель 1000</b>':''}</div><div class="ino-p" id="ip-${x.id}"></div><div class="ino-in"><label>Скорость, мл/ч<input id="ir-${x.id}" inputmode="decimal" autocomplete="off" placeholder="0,5"></label><label>Доза, мкг/кг/мин → мл/ч<input id="id-${x.id}" inputmode="decimal" autocomplete="off"></label></div><div id="io-${x.id}"></div><div class="dg-calc ino-t" id="it-${x.id}"></div><div class="dg-note">${esc(x.route)}</div></div>`).join('')+'<div class="dg-card" id="ino-tot"></div><div class="dg-card" id="ino-fnd"></div>';
+  $('ino').addEventListener('input',()=>inoRender());
+}
+function inoChip(c){return `<div class="${c.level==='ok'?'dg-st':c.level==='above-all'?'dg-bad':'dg-agree'}" style="${c.level==='ok'?'margin:4px 0 0':c.level==='below'?'background:#f3f5f7;border-color:#dde3e9;color:#5b6f80;list-style:none;padding:5px 9px':'list-style:none;padding:5px 9px;margin:4px 0 0'}">${c.level==='ok'?'<span class="ok">'+esc(c.msg)+'</span>':esc(c.msg)}</div>`}
+function inoRender(){
+  if(!$('ino').children.length)inoInit();
+  const kg=n($('iw').value)/1000;let tot={ml:0,mlKg:0,na:0,naKg:0,glu:0,gluKg:0,gir:0,any:false};
+  for(const x of INO){
+    const p=inoPrep(x,kg),r=n($('ir-'+x.id).value),dIn=n($('id-'+x.id).value);
+    if(p.blocked){$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
+    const b=inoBackCheck(x,kg);
+    $('ip-'+x.id).innerHTML=`Набрать <b>${dfmt(p.drugMl)} мл</b> препарата + <b>${esc(x.solvent)} ${dfmt(p.solventMl)} мл</b> = ${p.finalMl} мл.<br>Конечная концентрация: <b>${dfmt(p.concUgMl)} мкг/мл</b> (${dfmt(p.concUgMl/1000)} мг/мл); 1 мл/ч = <b>${dfmt(inoDoseFromRate(x,kg,1))} мкг/кг/мин</b>.<br><span class="dg-tag">Обратная проверка: ${dfmt(b.got)} мкг/кг/мин при расходе 12 мл за 24 ч (ожидается ${dfmt(b.expected)}) — ${b.ok?'сходится':'НЕ СХОДИТСЯ'}</span>`;
+    let out='';
+    if(r>0){const q=inoRun(x,kg,r);
+      if(q.blocked)out=`<div class="dg-bad">${esc(q.blocked)}</div>`;
+      else{const c=inoDoseCheck(x,q.doseUgKgMin);
+        out=`<p style="margin:6px 0"><b>${dfmt(r)} мл/ч = ${dfmt(q.doseUgKgMin)} мкг/кг/мин.</b> Шприц хватит на ${dfmt(q.hours)} ч; за сутки ${dfmt(q.dayMl)} мл (${dfmt(q.dayMlKg)} мл/кг)${x.solventKey==='nacl'?`; Na и Cl из NaCl 0,9%: по ${dfmt(q.naMmol)} ммоль (${dfmt(q.naMmolKg)} ммоль/кг)`:`; глюкоза из 5%: ${dfmt(q.glucoseMg)} мг (${dfmt(q.glucoseMgKg)} мг/кг, СУГ ${dfmt(q.girMgKgMin)} мг/кг/мин)`}.</p>${inoChip(c)}`;
+        tot.any=true;tot.ml+=q.dayMl;tot.mlKg+=q.dayMlKg;tot.na+=q.naMmol;tot.naKg+=q.naMmolKg;tot.glu+=q.glucoseMg;tot.gluKg+=q.glucoseMgKg;tot.gir+=q.girMgKgMin}}
+    if(dIn>0){const rr=inoRateFromDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr)} мл/ч.</b></p>${inoChip(c)}`}
+    $('io-'+x.id).innerHTML=out;
+    const cls=l=>l==='ok'?'':l==='above-all'?'bad':l==='below'?'low':'mid';
+    $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateFromDose(x,kg,v))}</td></tr>`).join('')}</table>`;
+  }
+  $('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.any&&kg>0&&!weightProblem(kg)?`<p style="margin:0">Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
+  $('ino-fnd').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Расхождения и вопросы для согласования с врачом (схема не изменена)</h3><ul class="dg-agree" style="margin:0">${inoFindings().map(f=>`<li><b>${f.id}.</b> ${esc(f.text)}</li>`).join('')}</ul>`;
+}
+inoInit();
+$('iw').addEventListener('input',()=>{inoEdited=$('iw').value.trim()!=='';if(!inoEdited)syncInoW();inoSrc();inoRender()});
+$('weight').addEventListener('input',()=>{syncInoW();if(!$('view-ino').hidden)inoRender()});
 
 // Кормление по часам: нажатие на «Энтерально» открывает сетку кормлений отделения; в каждой ячейке можно писать суммой («10+2,0»); сумма идёт в «Энтерально, мл/сут».
 (function(){

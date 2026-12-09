@@ -1,0 +1,99 @@
+'use strict';
+const { DRUGS, weightProblem } = require('./drugs');
+// «Инотропная поддержка ОРИТН»: фактическая локальная схема отделения приготовления инотропов и вазоактивных.
+// Формулы внесены со слов врача ОРИТН и НЕ изменялись разработчиком. Статус: department / pending_validation.
+// Расхождения (соль/основание, режим 0,5 мл/ч, сравнение с ANMF) вынесены в inoFindings() — на согласование врачу.
+// Расчёт идёт в единицах ампулы (как на упаковке); перевод соль → основание не делается.
+// Вклад в жидкость и СУГ только показывается; в расчёт ПП не передаётся (INO_FEED_TO_PN = false) до медицинской и фармацевтической валидации.
+
+const INO_FINAL_ML = 12;            // конечный объём шприца, мл
+const INO_MIN_PER_DAY = 1440;
+const INO_STATUS = 'department/pending_validation';
+const INO_CLINICAL_READY = false;   // как и в ядре ПП: не готово к клиническому применению
+const INO_FEED_TO_PN = false;
+const NA_MMOL_ML = 0.154;           // NaCl 0,9% = 154 ммоль/л Na и Cl
+const GLU5_MG_ML = 50;              // глюкоза 5% = 50 мг/мл
+
+// Формула: объём препарата, мл = масса, кг × mult × 1440 / stock; stock — мкг в 1 мл ампулы. Остальное до 12 мл — растворитель.
+// mult — доза, мкг/кг/мин, при расходе шприца 12 мл за 24 ч (0,5 мл/ч): вывод из формулы, подтвердить у врача (F3).
+const V = { medical: null, pharmaceutical: null };
+const INO = [
+  { id: 'adr', n: 'Адреналин 0,18%', formula: 'масса × 0,5 × 1440 / 1800', mult: 0.5, stock: 1800, stockText: '0,18% = 1,8 мг/мл = 1800 мкг/мл (как на ампуле)', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [0.05, 0.1, 0.2, 0.5, 1],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 0.05, hi: 1.0 }, { src: 'kzRds', who: 'РК', lo: 0.01, hi: 0.05 }, { src: 'kzNo', who: 'РК', lo: 0.02, hi: 0.3 }, { src: 'aAdrInf', who: 'межд.', lo: 0.05, hi: 1 }],
+    route: 'Центральный венозный доступ, отдельная линия (ANMF).' },
+  { id: 'dopa', n: 'Допамин 4%', formula: 'масса × 5 × 1440 / 40000', mult: 5, stock: 40000, stockText: '4% = 40 мг/мл = 40000 мкг/мл', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [2, 5, 10, 15, 20],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 2, hi: 10 }, { src: 'kzCchd', who: 'РК', lo: 2, hi: 20 }, { src: 'kzNo', who: 'РК', lo: 3, hi: 15 }, { src: 'aDopa', who: 'межд.', lo: 5, hi: 20 }],
+    route: 'Не болюсно, отдельная линия (ANMF).' },
+  { id: 'dobu', n: 'Добутамин 1,25%', formula: 'масса × 5 × 1440 / 12500', mult: 5, stock: 12500, stockText: '1,25% = 12,5 мг/мл = 12500 мкг/мл', solvent: 'NaCl 0,9%', solventKey: 'nacl', status: INO_STATUS, validation: { ...V },
+    points: [2, 5, 10, 15, 20],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 2, hi: 20 }, { src: 'kzCchd', who: 'РК', lo: 5, hi: 15 }, { src: 'aDobu', who: 'межд.', lo: 5, hi: 20 }],
+    route: 'При низком ОПСС (септический шок) не препарат первого выбора (ANMF).' },
+  { id: 'nor', n: 'Карденор (норэпинефрин) 1 мг/мл', formula: 'масса × 0,5 × 1440 / 1000', mult: 0.5, stock: 1000, stockText: '1 мг/мл = 1000 мкг/мл (как на ампуле 4 мг/4 мл)', solvent: 'Глюкоза 5%', solventKey: 'glu5', status: INO_STATUS, validation: { ...V },
+    points: [0.05, 0.1, 0.2, 0.3, 0.5, 1],
+    limits: [{ src: 'kzRds', who: 'РК', lo: 0.1, hi: 0.3 }, { src: 'kzNo', who: 'РК', lo: 0.02, hi: 0.3 }, { src: 'aNor', who: 'межд.', lo: 0.05, hi: 1 }],
+    route: 'Через центральный катетер, отдельная линия (ANMF).' },
+];
+
+// Подготовка шприца. При недопустимой массе чисел нет: {blocked}.
+function inoPrep(item, kg) {
+  const wp = weightProblem(kg);
+  if (wp) return { blocked: wp };
+  const amountUg = kg * item.mult * INO_MIN_PER_DAY, drugMl = amountUg / item.stock, solventMl = INO_FINAL_ML - drugMl;
+  if (solventMl < 0) return { blocked: 'объём препарата больше конечных 12 мл — проверьте массу' };
+  return { amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+}
+// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается.
+const inoDoseFromRate = (item, kg, rate) => rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60;
+const inoRateFromDose = (item, kg, dose) => dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60);
+
+// Работа шприца при скорости rate мл/ч: доза, длительность, суточный объём, Na/Cl/глюкоза из растворителя.
+function inoRun(item, kg, rate) {
+  const p = inoPrep(item, kg);
+  if (p.blocked) return { blocked: p.blocked };
+  if (!(rate > 0) || !isFinite(rate)) return { blocked: 'скорость должна быть больше 0 мл/ч' };
+  const dayMl = rate * 24, solventDayMl = dayMl * p.solventMl / INO_FINAL_ML, nacl = item.solventKey === 'nacl', glu = item.solventKey === 'glu5';
+  const na = nacl ? solventDayMl * NA_MMOL_ML : 0, glucoseMg = glu ? solventDayMl * GLU5_MG_ML : 0;
+  return { doseUgKgMin: inoDoseFromRate(item, kg, rate), hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
+    naMmol: na, clMmol: na, naMmolKg: na / kg, clMmolKg: na / kg, glucoseMg, glucoseMgKg: glucoseMg / kg, girMgKgMin: glucoseMg / kg / INO_MIN_PER_DAY };
+}
+
+// Проверка дозы по диапазонам источников (РК и международные). Только предупреждение, дозу не меняет.
+function inoDoseCheck(item, dose) {
+  const mx = (who) => Math.max(0, ...item.limits.filter((l) => !who || l.who === who).map((l) => l.hi));
+  const kzMax = mx('РК'), intlMax = mx('межд.'), all = Math.max(kzMax, intlMax), min = Math.min(...item.limits.map((l) => l.lo));
+  if (dose > all) return { level: 'above-all', msg: `выше максимума источников (${all} мкг/кг/мин)` };
+  if (dose > kzMax) return { level: 'above-kz', msg: `выше диапазона протокола РК (до ${kzMax}), в пределах международного (до ${intlMax})` };
+  if (dose > intlMax) return { level: 'above-intl', msg: `выше международного диапазона (до ${intlMax}), в пределах протокола РК` };
+  if (dose < min) return { level: 'below', msg: `ниже диапазонов источников (от ${min} мкг/кг/мин)` };
+  return { level: 'ok', msg: 'в диапазонах источников' };
+}
+
+// Обратная проверка формулы: из объёма препарата возвращаем множитель (доза при расходе 12 мл за 24 ч).
+function inoBackCheck(item, kg) {
+  const p = inoPrep(item, kg);
+  if (p.blocked) return { ok: false, blocked: p.blocked };
+  const got = p.drugMl * item.stock / (kg * INO_MIN_PER_DAY);
+  return { ok: Math.abs(got - item.mult) < 1e-9, got, expected: item.mult };
+}
+
+// Концентрация по массе: локальная схема против международного разведения на 50 мл (ANMF) — мкг/кг в 1 мл.
+function inoVsIntl(item) {
+  const local = item.mult * INO_MIN_PER_DAY / INO_FINAL_ML, intl = DRUGS.find((d) => d.id === item.id).inf.per1 * 60;
+  return { local, intl, ratio: local / intl };
+}
+
+// Что показать врачу на согласование. Схему разработчик не менял.
+function inoFindings() {
+  const r = Object.fromEntries(INO.map((x) => [x.id, inoVsIntl(x)])), f = (x) => String(Math.round(x * 1000) / 1000).replace('.', ',');
+  return [
+    { id: 'F1', drug: 'adr', factor: 1000 / 1800, text: 'Адреналин 0,18%: делитель 1800 — мкг вещества «как на ампуле» (0,18% = 1,8 мг/мл). По общеизвестному составу 0,18% — гидротартрат, около 1 мг/мл эпинефрина (основания). Если дозу по протоколам нужно понимать как основание, при схеме отделения фактическая доза основания ≈ ' + f(1000 / 1800) + ' от расчётной. Подтвердить по инструкции конкретного препарата (Адреналин, Makdril/Макридил); массу соли основанием не подменять.' },
+    { id: 'F2', drug: 'nor', factor: 0.5, text: 'Карденор: делитель 1000 (1 мг/мл), делитель 2000 не используется. Если 4 мг/4 мл на упаковке — мг тартрата, то основания в 1 мл вдвое меньше (ANMF: 8 мг тартрата = 4 мг основания), и фактическая доза основания ≈ 0,5 от расчётной. Определить по упаковке и инструкции; решение за врачом.' },
+    { id: 'F3', drug: 'all', text: 'Из формул следует режим: шприц 12 мл расходуется за 24 ч (0,5 мл/ч); при 0,5 мл/ч доза равна множителю формулы (0,5 мкг/кг/мин адреналин и Карденор, 5 мкг/кг/мин допамин и добутамин), а 1 мл/ч = удвоенный множитель. Подтвердить, что именно так принято в отделении.' },
+    { id: 'F4', drug: 'all', text: `Сравнение концентрации по массе с международным разведением на 50 мл (ANMF), мкг/кг в 1 мл: допамин ${f(r.dopa.local)} против ${f(r.dopa.intl)} (одинаково); добутамин ${f(r.dobu.local)} против ${f(r.dobu.intl)} (одинаково); адреналин ${f(r.adr.local)} против ${f(r.adr.intl)} (в ${f(r.adr.ratio)} раз концентрированнее); Карденор ${f(r.nor.local)} против ${f(r.nor.intl)} (в ${f(r.nor.ratio)} раз концентрированнее). У адреналина и Карденора на 1 мл/ч приходится 1 мкг/кг/мин, дозы 0,05–0,3 требуют скоростей 0,05–0,3 мл/ч — проверить точность шприцевого насоса. Для сведения врача.` },
+    { id: 'F5', drug: 'all', text: 'Допамин и добутамин: дозы протоколов выражены как действующее вещество (гидрохлорид, как на ампуле); различий соль/основание в источниках не нашлось. Натрий и хлор считаются только из растворителя; хлорид натрия и прочие вспомогательные вещества ампул не учитываются.' },
+  ];
+}
+
+if (typeof module !== 'undefined') module.exports = { INO, INO_FINAL_ML, INO_STATUS, INO_CLINICAL_READY, INO_FEED_TO_PN, inoPrep, inoRun, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings };

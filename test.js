@@ -565,5 +565,6 @@ test('реестр: концентрации подтверждены переч
 
 // ── Справочник препаратов: тесты вынесены в test-drugs.js (его можно запускать отдельно)
 require('./test-drugs').run(test, close);
+require('./test-inotropes').run(test, close);
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);
