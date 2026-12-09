@@ -557,7 +557,7 @@ function render(){
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
  const okp=printAllowed(r,pc);$('print').disabled=!okp;document.body.classList.toggle('noprint-all',!okp);
- $('sheet').innerHTML=`${(()=>{const t=(r.printWarnings||[]).map((w)=>esc(w)).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________ · ${esc(RULES.validation.text)}</div>`;
+ $('sheet').innerHTML=`${(()=>{const t=(r.printWarnings||[]).map((w)=>esc(w)).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
  $('sheet').querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
  monRender();fit();
 }
