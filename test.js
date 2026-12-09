@@ -189,6 +189,43 @@ test('все медицинские константы лежат в rules.js: �
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'core.js'), 'utf8');
   for (const bad of ['1.711', '0.537', '4065', '9.3', '885', '12.5', '900', '[40, 60]']) assert.ok(!src.includes(bad), bad);
 });
+// ---- R25–R29 (ревью 4620e20) ----
+test('R25: молярные массы глюкозы и электролитов лежат в rules.js, значения прежние', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'core.js'), 'utf8');
+  for (const bad of ['39.098', '22.99', '40.078', '24.305', '35.45', '/ 180']) assert.ok(!src.includes(bad), bad);
+  assert.equal(RULES.sol.glucoseMolarMass, 180); assert.deepEqual(RULES.atomic, { k: 39.098, na: 22.99, ca: 40.078, mg: 24.305, cl: 35.45 });
+});
+test('R26: рабочее 2030 снимает порог 900, но доступ помечен неподтверждённым; чувствительный расчёт на 4065 сохранён', () => {
+  const r = calculate({ weightG: 1000, dol: 4, ga: 28, birthWeightG: 1000, total: 60, enteralMl: 0, access: 'peripheral', mg: 0.5, na: 2, k: 1 });
+  assert.equal(r.error, undefined); assert.ok(r.osm < 900 && r.osmHigh >= 900); assert.equal(r.peripheralUncertain, true);
+  assert.equal(r.blocks.some((b) => b.includes('центральный')), false);   // рабочее значение блок не ставит
+  assert.ok(r.notes.some((n) => n.includes('Периферический доступ не подтверждён')));
+  const c = calculate({ weightG: 1000, dol: 4, ga: 28, birthWeightG: 1000, total: 60, enteralMl: 0, access: 'central', mg: 0.5, na: 2, k: 1 });
+  assert.equal(c.peripheralUncertain, false);
+  const n = calculate({ weightG: 1000, dol: 4, ga: 28, birthWeightG: 1000, total: 60, enteralMl: 0, access: 'peripheral' });
+  assert.equal(n.peripheralUncertain, false);   // без Mg неопределённости нет
+});
+test('R27: nutrients помечает неполные показатели, если состав носителей неизвестен', () => {
+  const ok = calculate(base); assert.equal(ok.nutrients.incomplete.k, false); assert.equal(ok.nutrients.incomplete.kcal, false);
+  const d = calculate({ ...base, drugs: 5 });
+  for (const k of ['kcal', 'carb', 'k', 'na', 'ca', 'mg', 'cl']) assert.equal(d.nutrients.incomplete[k], true, k);
+  assert.ok(d.nutrients.incomplete.reasons.some((x) => x.includes('без состава')));
+  assert.equal(d.nutrients.incomplete.prot, false);
+});
+test('R28: у фосфата явно instructionVerified:false, блокировка Ca/P сохранена', () => {
+  assert.equal(RULES.products.p.concentration.instructionVerified, false);
+  const r = calculate({ ...base, p: 1 }); assert.ok(r.blocks.some((b) => b.includes('Фосфат')) && r.blocks.some((b) => b.includes('Ca + P')));
+});
+test('R29: расхождения с инструкциями РК внесены в реестр и показываются, схема не менялась', () => {
+  assert.equal(RULES.labelDiscrepancies.length, 3); assert.ok(RULES.labelNote.includes('фармацевт'));
+  assert.equal(RULES.scheme.ceil.aa, 4); assert.equal(RULES.scheme.ceil.fat, 3.5); assert.equal(RULES.fatRateMaxGKgH, 0.15);
+  const r = calculate({ ...base, dol: 8, ga: 28, fatHours: 24 });
+  assert.ok(r.deviations.some((d) => d.key === 'aaLabel'));      // 4 г/кг > 2,5 недоношенным
+  assert.ok(r.deviations.some((d) => d.key === 'fatLabel'));     // 3,5 > 3
+  assert.ok(r.deviations.some((d) => d.key === 'fatRateLabel'));   // 3,5/24 = 0,146 > 0,125 г/кг/ч
+  const slow = calculate({ ...base, dol: 2, fatHours: 24 }); assert.equal(slow.deviations.some((d) => d.key === 'fatRateLabel'), false);
+  const t = calculate({ ...base, dol: 8, ga: 39 }); assert.equal(t.deviations.some((d) => d.key === 'aaLabel'), false);
+});
 test('clinicalReady всегда false: ни успешный расчёт, ни ошибка, ни блокировка его не снимают', () => {
   for (const x of [base, { ...base, ca: 0 }, { ...base, weightG: 0 }, { ...base, total: 20, enteralMl: 0 }, {}]) assert.equal(calculate(x).clinicalReady, false);
   assert.equal(calculate(base).ready, true);          // ready — только «нет блокировок», это не клиническая готовность
