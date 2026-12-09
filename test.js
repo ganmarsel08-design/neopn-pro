@@ -19,15 +19,18 @@ test('дозы по суткам: 1-е 1,5, далее +0,5, потолки 4 и
 test('эталон 1 кг, 2-е сутки, молоко 8 мл: ручной расчёт', () => {
   const r = calculate(base);
   assert.equal(r.error, undefined);
-  close(r.ivMl, 92); close(r.ml.fat, 10); close(r.mainMl, 82); close(r.ml.ca, 2);
-  close(r.ml.aa, 18.96); close(r.ml.g10, 61.04); close(r.gG, 6.104, 0.001);
-  close(r.gir, 4.239, 0.001); close(r.conc, 7.444, 0.001); close(r.osm, 634.8, 0.5); close(r.kcalKg, 48.34, 0.01);
+  close(r.ivMl, 92); close(r.ml.fat, 8.6); close(r.mainMl, 83.4); close(r.ml.ca, 2);   // D1: жир 2,0 − 0,28 молока = 1,72 г = 8,6 мл
+  close(r.ml.aa, 18.96); close(r.ml.g10, 62.44); close(r.gG, 6.244, 0.001);
+  close(r.gir, 4.336, 0.001); close(r.conc, 7.487, 0.001); close(r.osm, 633.4, 0.5); close(r.kcalKg, 46.01, 0.01);
 });
-test('молоко: белок вычитается, жир молока не вычитается', () => {
+test('молоко: белок и жир молока вычитаются (D1)', () => {
   const r = calculate(base);
   close(r.aaG, 1.896, 0.001);                 // 2,0 − 1,3×0,08
-  close(r.fatG, 2.0, 0.001);                  // Смофлипид ровно по схеме
-  close(r.intake.fat, 2.0 + 3.5 * 0.08, 0.001);
+  close(r.fatG, 1.72, 0.001);                 // Смофлипид: схема 2,0 − жир молока 0,28
+  close(r.intake.fat, 2.0, 0.001);            // всего жиров ровно по схеме
+  assert.equal(calculate({ ...base, enteralMl: 0, milk: undefined }).fatG, 2.0);
+  assert.equal(calculate({ ...base, enteralMl: 80, milk: 'Гр.молоко', fat: 2 }).fatG, 0);   // молоко покрыло цель — Смофлипид 0
+  close(calculate({ ...base, mlFat: 5 }).fatG, 1.0, 1e-9);      // ручная доза в мл не уменьшается
 });
 test('белок почти покрыт молоком (<0,5 г/кг) — не назначается', () => {
   const r = calculate({ ...base, dol: 1, aa: 1.5, enteralMl: 100, total: 150, milk: 'Nutrilon Пре 0' });
@@ -287,7 +290,7 @@ test('R02 глюкоза 40% не используется без разреше
 });
 test('R03 скорость жиров > 0,15 г/кг/ч блокирует лист; суточная доза схемы не меняется', () => {
   const r = calculate({ ...base, fatHours: 1 });
-  assert.equal(r.ready, false); assert.ok(r.blocks.some((t) => t.includes('жиров'))); assert.equal(r.fatKg, fatByDay(2));
+  assert.equal(r.ready, false); assert.ok(r.blocks.some((t) => t.includes('жиров'))); assert.equal(r.fatKg, fatByDay(2) - 0.28);
   assert.equal(calculate({ ...base, fatHours: 24 }).ready, true);
 });
 test('R04 периферический доступ: осмолярность ≥900 блокирует', () => {
@@ -381,7 +384,7 @@ test('мониторинг и лист: повёрнутый текст без w
 // ---- Рецензия ChatGPT по SHA 3a66473: R08–R13 ----
 test('R08: недостижимая целевая СУГ (12 на глюкозе 10%) блокирует печать, пока врач не подтвердит расхождение', () => {
   const r = calculate({ ...base, gir: 12 });
-  assert.equal(r.error, undefined); close(r.gir, 4.239, 0.001);
+  assert.equal(r.error, undefined); close(r.gir, 4.336, 0.001);
   assert.ok(r.blocks.some((s) => s.includes('СУГ')), 'нет блокировки'); assert.equal(r.researchPrintReady, false);
   const a = calculate({ ...base, gir: 12, girAccept: true });
   assert.ok(!a.blocks.some((s) => s.includes('СУГ'))); assert.ok(a.notes.some((s) => s.includes('подтвердил')));
@@ -481,7 +484,7 @@ test('R18: сумма напечатанных кормлений точно р�
 });
 test('R19: подтверждённое расхождение СУГ переносится в результат: целевая, фактическая', () => {
   const r = calculate({ ...base, gir: 12, girAccept: true });
-  assert.equal(r.girConfirmed.target, 12); close(r.girConfirmed.actual, 4.239, 0.001); assert.equal(calculate({ ...base, gir: 12 }).girConfirmed, null);
+  assert.equal(r.girConfirmed.target, 12); close(r.girConfirmed.actual, 4.336, 0.001); assert.equal(calculate({ ...base, gir: 12 }).girConfirmed, null);
 });
 
 // ---- Рецензия ChatGPT по SHA 21166fb: R20–R23 ----
@@ -530,15 +533,15 @@ test('R24: каждое напечатанное кормление сравни
   assert.ok(checked > 1000, 'проверено ' + checked);
   const x = { ...demo, enteralMl: 0.0314 }, pc = printCells(x, calculate(x)); assert.ok(pc.cells.AI18 === undefined || num(pc.cells.AI18) > 0);
 });
-test('раздельный учёт: энтерально + парентерально = всего, ничего не вычитается', () => {
+test('раздельный учёт: энтерально + парентерально = всего', () => {
   const x = { ...base, weightG: 1000, dol: 5, total: 140, enteralMl: 50, milk: 'PRE NAN', aa: 3, fat: 2, ca: 2, na: 3, k: 2, mg: 0.3, gir: 5 }, r = calculate(x), n = r.nutrients;
   assert.equal(r.error, undefined);
   close(n.enteral.k, 96 * 0.5 / 39.098, 1e-9); close(n.enteral.na, 34 * 0.5 / 22.99, 1e-9); close(n.enteral.ca, 99 * 0.5 / 40.078, 1e-9); close(n.enteral.mg, 8.3 * 0.5 / 24.305, 1e-9); close(n.enteral.cl, 51 * 0.5 / 35.45, 1e-9);
   close(n.enteral.prot, 2.3 * 0.5, 1e-9); close(n.enteral.fat, 4.2 * 0.5, 1e-9); close(n.enteral.kcal, 40, 1e-9);
-  close(n.parenteral.k, 2, 1e-9); close(n.parenteral.na, 3, 1e-9); close(n.parenteral.mg, 0.3, 1e-9); close(n.parenteral.cl, 5, 1e-9); close(n.parenteral.ca, 2 * 0.2321, 1e-9); close(n.parenteral.fat, 2, 1e-9);
+  close(n.parenteral.k, 2, 1e-9); close(n.parenteral.na, 3, 1e-9); close(n.parenteral.mg, 0.3, 1e-9); close(n.parenteral.cl, 5, 1e-9); close(n.parenteral.ca, 2 * 0.2321, 1e-9); close(n.parenteral.fat, 0, 1e-9);   // D1: Смофлипид = цель 2 − жир молока 2,1 = 0 (не ниже нуля)
   for (const k of Object.keys(n.enteral)) close(n.total[k], n.enteral[k] + n.parenteral[k], 1e-9);
   const y = calculate({ ...x, enteralMl: 0, milk: undefined });
-  close(y.ml.ca, r.ml.ca, 1e-9); close(y.ml.k, r.ml.k, 1e-9); close(y.ml.fat, r.ml.fat, 1e-9);   // дозы растворов не зависят от молока
+  close(y.ml.ca, r.ml.ca, 1e-9); close(y.ml.k, r.ml.k, 1e-9);   // дозы электролитов не зависят от молока (D2); жир зависит (D1)
   for (const k of Object.keys(y.nutrients.enteral)) assert.equal(y.nutrients.enteral[k], 0);
   close(n.perKg.k, n.total.k / 1, 1e-9);
 });

@@ -230,11 +230,13 @@ function calculate(o) {
   const entN = { kcal: m ? m[1] * q : 0, prot: m ? m[2] * q : 0, fat: m ? m[3] * q : 0, carb: m ? m[4] * q : 0 };
   if (ent > 0 && feedOff % SC.feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${SC.feedEveryH} ч): выберите время из сетки.`);
   if (ent > 0 && !m) blocks.push('Энтеральный объём указан, но не выбрано молоко или смесь: белок молока нельзя вычесть.');
-  // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме, молоко не вычитается.
+  // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме за вычетом жира молока (D1).
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg - entN.prot;
   let aaG0 = Math.max(0, aaRest), aaSkipped = false;
   if (aaKg && aaRest < SC.minAaParenteral * kg && mlIn.aa === undefined) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
-  const fatG0 = mlIn.fat !== undefined ? mlIn.fat * S.fat : (fatIn ?? fatByDay(dol)) * kg, fatKg = fatG0 / kg;
+  // D1 (решение врача 2026-12-09): жир молока вычитается из дозы Смофлипида — max(0, цель − жир молока), как в Excel. Ручная доза в мл не уменьшается.
+  const fatTarget = (fatIn ?? fatByDay(dol)) * kg, fatG0 = mlIn.fat !== undefined ? mlIn.fat * S.fat : Math.max(0, fatTarget - entN.fat), fatKg = fatG0 / kg;
+  if (mlIn.fat === undefined && entN.fat > 0 && fatTarget > 0) notes.push(fatG0 === 0 ? 'Смофлипид не назначен: цель по жирам покрыта энтеральным питанием.' : `Доза Смофлипида уменьшена на жир молока: цель ${f1(fatTarget / kg)} г/кг, энтерально ${f1(entN.fat / kg)} г/кг.`);
   ml.fat = fatG0 / S.fat;
   const fatRate = fatG0 / kg / fatH;
   if (fatRate > RULES.fatRateMaxGKgH + EPS) blocks.push(`Скорость введения жиров ${String(Math.round(fatRate * 1000) / 1000).replace('.', ',')} г/кг/ч — больше ${String(RULES.fatRateMaxGKgH).replace('.', ',')} г/кг/ч: увеличьте время инфузии жиров.`);
