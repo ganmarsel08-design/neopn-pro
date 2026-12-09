@@ -21,6 +21,10 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .dg-card{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:16px 18px;line-height:1.45;color:#1d2b36}.dg-card h2{margin:0;font-size:20px;font-weight:600}.dg-card .sub{color:#6b7a87;font-size:13px;margin:2px 0 12px}.dg-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dg-src{border-radius:10px;padding:10px 12px;font-size:13.5px}.dg-src h3{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}.dg-src p{margin:0 0 6px}.dg-src a{color:#5b6f80;font-size:12px}.dg-kz{background:#f1f6fb}.dg-kz h3{color:#335f8a}.dg-in{background:#f1f8f3}.dg-in h3{color:#2f6b4a}.dg-none{color:#8a97a3;font-style:italic}
 .dg-diff{background:#fff8e8;border:1px solid #f1e0b5;color:#6b5217;border-radius:10px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.dg-note{color:#5b6f80;font-size:13px;margin-top:10px}
 .dg-calc{margin-top:14px}.dg-calc h3{font-size:13px;margin:0 0 6px;color:#3d4f5e;font-weight:600}.dg-calc table{border-collapse:collapse;width:100%;font-size:14px}.dg-calc td,.dg-calc th{padding:6px 8px;border-bottom:1px solid #eef2f5;text-align:left}.dg-calc th{font-weight:500;color:#7a8894;font-size:12px}.dg-calc td.n{font-variant-numeric:tabular-nums;white-space:nowrap}.dg-tag{font-size:11px;color:#7a8894;white-space:nowrap}.dg-hint{color:#8a97a3;font-size:13px}.dg-foot{margin-top:14px;font-size:12px;color:#8a97a3}
+#view-drugs .dg-res{background:#f3f5f7;border:1px solid #dde3e9;color:#4a5a67;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;line-height:1.4}
+.dg-st{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.dg-st span{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #dde3e9;background:#f6f8fa;color:#5b6f80}.dg-st .ok{background:#eaf6ee;border-color:#cfe8d7;color:#2f6b4a}.dg-st .wait{background:#f1f6fb;border-color:#d6e4f1;color:#335f8a}.dg-st .no{color:#8a97a3}.dg-st .ag{background:#fff8e8;border-color:#f1e0b5;color:#6b5217}
+.dg-agree{background:#fff8e8;border:1px solid #f1e0b5;color:#6b5217;border-radius:10px;padding:8px 12px 8px 26px;font-size:13px;margin:0 0 10px}.dg-agree li{margin:2px 0}
+.dg-calc td.dg-blk{color:#8a6d1f;font-size:12px;white-space:normal}.dg-blkmsg{margin:8px 0 0;padding:7px 10px;background:#fff8e8;border:1px solid #f1e0b5;border-radius:8px;color:#6b5217;font-size:12.5px}
 @media(max-width:760px){.dg-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dg-chips button{flex:none}.dg-wrap{grid-template-columns:1fr}.dg-list{max-height:40vh!important}.dg-two{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>NeoPN Pro<small id="ver"></small></h1><nav class="noprint"><button id="tab-calc" class="on">Расчёт и лист назначений</button><button id="tab-mon">Мониторинг</button><button id="tab-drugs">Препараты</button><button id="tab-rules">Правила и источники</button><button id="print">Печать</button></nav></header>
@@ -37,7 +41,7 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 <div id="msgs"></div></div>
 <div id="view-calc"><div class="sheet" id="sheet"></div></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
-<div id="view-drugs" class="noprint" hidden><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
+<div id="view-drugs" class="noprint" hidden><div class="dg-res"><b>Исследовательский справочник.</b> Дозы взяты из источников и ещё не проверены независимо; не для назначения. Масса не подставляется сама, объём в мл не считается, если концентрация ампулы не подтверждена.</div><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
 <div id="view-rules" hidden><div class="card" id="rulesbox"></div></div>
 <div class="foot noprint">Расчёт — вспомогательный инструмент врача; назначение, дозы и состав проверяет и подтверждает врач. Данные в учебных примерах выдуманные.</div>
 </main>
@@ -120,7 +124,7 @@ render();
 let drugSel=null,drugGrp='';
 const dfmt=x=>Number(x).toLocaleString('ru-RU',{maximumSignificantDigits:3});
 const drng=a=>a[0]===a[1]?dfmt(a[0]):dfmt(a[0])+'–'+dfmt(a[1]);
-function drugsOpen(){if(!$('dw').value&&n($('weight').value)>0)$('dw').value=$('weight').value;drugsList();drugCard()}
+function drugsOpen(){drugsList();drugCard()}
 function drugsList(){
   const q=$('dq').value.trim().toLowerCase(),groups=[...new Set(DRUGS.map(d=>d.g))];
   $('dchips').innerHTML=['',...groups].map(g=>`<button data-g="${esc(g)}" class="${g===drugGrp?'on':''}">${g?esc(g):'Все'}</button>`).join('');
@@ -135,17 +139,26 @@ function drugSrc(list,cls,title){
 }
 function drugCard(){
   const d=DRUGS.find(x=>x.id===drugSel);if(!d){$('dcard').innerHTML='';return}
-  const kg=n($('dw').value)/1000,tag={kz:'РК','intl':'межд.','kz+intl':'РК и межд.'};
+  const kg=n($('dw').value)/1000,wp=weightProblem(kg),tag={kz:'РК','intl':'межд.','kz+intl':'РК и межд.'},st=drugStatus(d);
+  const noW=wp==='нет массы'?'введите массу':wp;
+  const chip=(v,txt)=>`<span class="${v==='checked'?'ok':v==='pending'?'wait':'no'}">${txt[v]}</span>`;
+  const chips=`<div class="dg-st">${chip(st.kz,{checked:'РК: проверено',pending:'РК: ждёт проверки',nodata:'РК: дозы нет'})}${chip(st.intl,{checked:'Международно: проверено',pending:'Международно: ждёт проверки',nodata:'Международно: дозы нет'})}${chip(st.label,{checked:'Инструкция препарата: подтверждено',pending:'Инструкция препарата: не сверена'})}${st.agree.length?'<span class="ag">Требует согласования</span>':''}${st.unchecked?'<span class="no">Не проверено независимо</span>':''}</div>`;
+  const agree=st.agree.length?`<ul class="dg-agree">${st.agree.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
   let calc='';
   if(d.dose&&d.dose.length){
     const heads=(d.conc||[]).map(c=>`<th>мл (${esc(c.l)})</th>`).join('');
-    const rows=d.dose.map(x=>{const r=drugDose(x,d.conc,kg);if(!r)return `<tr><td>${esc(x.l)}</td><td class="dg-hint" colspan="${2+(d.conc||[]).length}">введите массу</td></tr>`;
-      return `<tr><td>${esc(x.l)} <span class="dg-tag">${tag[x.s]||''}</span></td><td class="n">${drng(r.amount)} ${esc(r.unit)}</td>${r.ml.map(m=>`<td class="n">${m?drng(m)+' мл':'—'}</td>`).join('')}</tr>`}).join('');
-    calc+=`<div class="dg-calc"><h3>Расчёт на ребёнка${kg>0?' '+dfmt(kg*1000)+' г':''}</h3><table><tr><th>Доза</th><th>На ребёнка</th>${heads}</tr>${rows}</table></div>`;
+    const rows=d.dose.map(x=>{const r=drugDose(x,d.conc,kg);if(!r)return `<tr><td>${esc(x.l)}</td><td class="dg-hint" colspan="${2+(d.conc||[]).length}">${esc(noW)}</td></tr>`;
+      return `<tr><td>${esc(x.l)} <span class="dg-tag">${tag[x.s]||''}</span></td><td class="n">${drng(r.amount)} ${esc(r.unit)}</td>${r.ml.map((m,i)=>`<td class="n${r.block[i]?' dg-blk':''}">${m?drng(m)+' мл':r.block[i]?'не считается':'—'}</td>`).join('')}</tr>`}).join('');
+    const blk=[...new Set((d.conc||[]).filter(c=>c.ok!==true).map(c=>`${c.l}: ${c.why||'концентрация не подтверждена'}`))];
+    calc+=`<div class="dg-calc"><h3>Расчёт на ребёнка${kg>0&&!wp?' '+dfmt(kg*1000)+' г':''}</h3><table><tr><th>Доза</th><th>На ребёнка</th>${heads}</tr>${rows}</table>${blk.length?`<div class="dg-blkmsg"><b>Объём в мл заблокирован.</b> ${blk.map(esc).join('<br>')}</div>`:''}</div>`;
   }
-  if(d.inf){const r=drugInfusion(d.inf,kg);
-    calc+=`<div class="dg-calc"><h3>Инфузия (${esc(d.inf.u)})</h3>`+(r?`<p style="margin:0 0 6px">Набрать <b>${dfmt(r.stockMl)} мл</b> (${dfmt(r.mg)} мг) и довести до 50 мл: <b>1 мл/ч = ${dfmt(d.inf.per1)} ${esc(d.inf.u)}</b> <span class="dg-tag">разведение как в ${esc(DRUG_SRC[d.inf.src][0].split(' v')[0])}</span></p><table><tr><th>Доза, ${esc(d.inf.u)}</th><th>Скорость</th></tr>${r.rates.map(([x,ml])=>`<tr><td class="n">${dfmt(x)}</td><td class="n">${dfmt(ml)} мл/ч</td></tr>`).join('')}</table>`:'<p class="dg-hint">Введите массу, чтобы посчитать разведение.</p>')+'</div>';}
-  $('dcard').innerHTML=`<h2>${esc(d.n)}</h2><div class="sub">${d.tn&&d.tn!==d.n?esc(d.tn)+' · ':''}${esc(d.f)}</div>${d.diff?`<div class="dg-diff">${esc(d.diff)}</div>`:''}<div class="dg-two">${drugSrc(d.kz,'dg-kz','Протокол РК')}${drugSrc(d.intl,'dg-in','Международно')}</div>${calc}${d.note?`<div class="dg-note">${esc(d.note)}</div>`:''}<div class="dg-foot">Дозы приведены по источникам; сверка с инструкциями и решение отделения — за врачом.</div>`;
+  if(d.inf){const r=drugInfusion(d,kg);
+    let body;
+    if(!r)body=`<p class="dg-hint">${esc(noW)}: разведение не считается.</p>`;
+    else if(r.blocked)body=`<div class="dg-blkmsg"><b>Разведение не считается.</b> ${esc(r.blocked)}</div>`;
+    else body=`<p style="margin:0 0 6px">Набрать <b>${dfmt(r.stockMl)} мл</b> (${dfmt(r.mg)} мг) и довести до 50 мл: <b>1 мл/ч = ${dfmt(d.inf.per1)} ${esc(d.inf.u)}</b> <span class="dg-tag">разведение как в ${esc(DRUG_SRC[d.inf.src][0].split(' v')[0])}</span></p><table><tr><th>Доза, ${esc(d.inf.u)}</th><th>Скорость</th></tr>${r.rates.map(([x,ml])=>`<tr><td class="n">${dfmt(x)}</td><td class="n">${dfmt(ml)} мл/ч</td></tr>`).join('')}</table>`;
+    calc+=`<div class="dg-calc"><h3>Инфузия (${esc(d.inf.u)})</h3>${body}</div>`;}
+  $('dcard').innerHTML=`<h2>${esc(d.n)}</h2><div class="sub">${d.tn&&d.tn!==d.n?esc(d.tn)+' · ':''}${esc(d.f)}</div>${chips}${agree}<div class="dg-two">${drugSrc(d.kz,'dg-kz','Протокол РК')}${drugSrc(d.intl,'dg-in','Международно')}</div>${calc}${d.note?`<div class="dg-note">${esc(d.note)}</div>`:''}<div class="dg-foot">Дозы приведены по источникам; сверка с инструкциями и решение отделения — за врачом.</div>`;
 }
 $('dq').addEventListener('input',()=>{drugsList();drugCard()});$('dw').addEventListener('input',drugCard);
 $('dchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;drugGrp=b.dataset.g;drugsList();drugCard()});

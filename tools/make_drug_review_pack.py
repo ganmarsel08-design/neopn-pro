@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Собирает drug-review-pack.zip для независимой проверки справочника препаратов.
+Запуск:  python3 -I tools/make_drug_review_pack.py <перечень.docx> <папка_вывода>
+Данные берутся из drugs.js (через node), пакет собирается из текущих файлов репозитория."""
+import sys, os, re, json, csv, zipfile, hashlib, subprocess, shutil, io
+
+repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+docx, out = sys.argv[1], sys.argv[2]
+pack = os.path.join(out, 'drug-review-pack'); shutil.rmtree(pack, ignore_errors=True)
+os.makedirs(os.path.join(pack, 'data'))
+
+js = r'''
+const { DRUGS, DRUG_SRC, drugStatus, drugDose, drugInfusion } = require(process.argv[1] + '/drugs.js');
+const o = DRUGS.map((d) => {
+  const st = drugStatus(d), inf = d.inf ? drugInfusion(d, 1) : null;
+  return { id: d.id, g: d.g, n: d.n, tn: d.tn, f: d.f, nkz: d.kz.length, nintl: d.intl.length, ndose: (d.dose || []).length, st,
+    conc: (d.conc || []).map((c) => ({ l: c.l, ok: c.ok, why: c.why || '' })), inf: d.inf ? { blocked: !!(inf && inf.blocked), src: d.inf.src } : null,
+    src: [...d.kz.map((x) => ['kz', x[0]]), ...d.intl.map((x) => ['intl', x[0]])] };
+});
+console.log(JSON.stringify({ drugs: o, src: DRUG_SRC }));
+'''
+data = json.loads(subprocess.check_output(['node', '-e', js, repo]).decode())
+drugs, SRC = data['drugs'], data['src']
+assert len(drugs) == 39
+
+# ── перечень закупок: строки таблицы docx
+z = zipfile.ZipFile(docx); x = z.read('word/document.xml').decode()
+rows = []
+for r in re.findall(r'<w:tr[ >].*?</w:tr>', x, re.S):
+    cells = re.findall(r'<w:tc>.*?</w:tc>', r, re.S)
+    t = ' | '.join(''.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>', c)) for c in cells).strip()
+    if t: rows.append(t)
+MAP = [(r'иммунорел', 'ivig'), (r'маклав|линоклав', 'amoxclav'), (r'makdril|макридил', 'adr'), (r'^адреналин', 'adr'), (r'амикацин', 'amik'),
+  (r'амфолип', 'amphol'), (r'бефрон', 'ibupo'), (r'вазостенон', 'pge'), (r'ванкомицин', 'vanco'), (r'виталипид', 'vitalip'), (r'витамин е', 'vite'),
+  (r'ганцикловир', 'ganc'), (r'гентамицин', 'genta'), (r'^глюкоза.*10%', 'glu10'), (r'дексаметазон', 'dexa'), (r'добкард', 'dobu'), (r'^допамин', 'dopa'),
+  (r'интрафен', 'ibuiv'), (r'калия хлорид', 'kcl'), (r'кальция глюконат', 'cagl'), (r'карденор', 'nor'), (r'куросурф', 'curo'), (r'левофлоксацин', 'levo'),
+  (r'магния сульфат', 'mg'), (r'меропенем', 'mero'), (r'метроказ|^метронидазол', 'metro'), (r'мидримакс', 'mydr'), (r'микосан|флуконазол|флукоказ', 'fluc'),
+  (r'милринон', 'mil'), (r'^натрия хлорид', 'nacl'), (r'парацетамол', 'para'), (r'пиперациллин|ревотаз', 'piptaz'), (r'пульмикорт', 'bud'), (r'ранибизумаб', 'rani'),
+  (r'сурванта', 'surv'), (r'ферровит', 'iron'), (r'фитоменадион|амри-к', 'vitk'), (r'^фуросемид', 'furo'), (r'церукал|церулин', 'metoc'), (r'этамзилат', 'etam')]
+NOTCARD = [(r'аминовен', 'считает калькулятор ПП'), (r'смофлипид', 'считает калькулятор ПП'), (r'^глюкоза.*(5%|40%)', 'глюкозу 5% и 40% считает калькулятор ПП'),
+  (r'вода для инъекц', 'растворитель, не препарат'), (r'вигексол|визипак', 'контрастное средство'), (r'перекись|хлоргексидин|спирт этил', 'антисептик')]
+byid = {}; notcard = []
+for i, t in enumerate(rows, 1):
+    low = t.lower(); hit = next((d for p, d in MAP if re.search(p, low)), None)
+    if hit: byid.setdefault(hit, []).append((i, t))
+    else:
+        nc = next((why for p, why in NOTCARD if re.search(p, low)), None)
+        if nc: notcard.append((i, t, nc))
+missing = [d['id'] for d in drugs if d['id'] not in byid]
+assert not missing, 'нет строки перечня для: %s' % missing
+other = len(rows) - sum(len(v) for v in byid.values()) - len(notcard)
+shutil.copy(docx, os.path.join(pack, 'data', 'perechen-zakupok-oritn.docx'))
+with open(os.path.join(pack, 'data', 'perechen-oritn.md'), 'w', encoding='utf8') as f:
+    f.write('# Перечень закупок ОРИТН: какие строки вошли в справочник\n\nИсточник: `perechen-zakupok-oritn.docx` (строки приведены как в документе, с ценой; цена для проверки не нужна). В справочнике 39 карточек.\n\n')
+    f.write('## Строки перечня и карточки справочника (id в drugs.js)\n\n| id | Препарат | Строки перечня (как в документе) |\n|---|---|---|\n')
+    for d in drugs: f.write('| %s | %s | %s |\n' % (d['id'], d['n'], '<br>'.join('№%d: %s' % (i, t.replace('|', '/')) for i, t in byid[d['id']])))
+    f.write('\n## Лекарственные строки, не вошедшие в справочник\n\n| № | Строка | Причина |\n|---|---|---|\n')
+    for i, t, why in notcard: f.write('| %d | %s | %s |\n' % (i, t, why))
+    f.write('\nОстальные строки перечня (%d) — расходники, контуры, катетеры, датчики, шприцы, растворы для анализатора и т. п.; в справочник не входят.\n' % other)
+
+# ── матрица статусов
+LAB = {'checked': 'подтверждено', 'pending': 'не сверено'}; ST = {'checked': 'проверено', 'pending': 'ждёт проверки', 'nodata': 'дозы в источниках нет'}
+with open(os.path.join(pack, 'data', 'status-matrix.csv'), 'w', encoding='utf-8-sig', newline='') as f:
+    w = csv.writer(f, delimiter=';'); w.writerow(['id', 'группа', 'препарат', 'торговое имя', 'форма', 'строк РК', 'строк междунар.', 'строк dose (расчёт)',
+        'статус: протокол РК', 'статус: междунар. источник', 'статус: инструкция препарата', 'требует согласования', 'причины согласования',
+        'концентрации (подтверждено/всего)', 'объём в мл заблокирован', 'инфузия: разведение заблокировано', 'не проверено независимо'])
+    for d in drugs:
+        s = d['st']; ok = sum(1 for c in d['conc'] if c['ok']); n = len(d['conc'])
+        w.writerow([d['id'], d['g'], d['n'], d['tn'], d['f'], d['nkz'], d['nintl'], d['ndose'], ST[s['kz']], ST[s['intl']], LAB[s['label']],
+            'да' if s['agree'] else 'нет', ' / '.join(s['agree']), '%d/%d' % (ok, n) if n else 'нет концентраций',
+            ('да' if ok < n else 'нет') if n else 'нет концентраций', ('да' if d['inf']['blocked'] else 'нет') if d['inf'] else 'нет инфузии', 'да' if s['unchecked'] else 'нет'])
+
+# ── источники
+used = {}
+for d in drugs:
+    for kind, k in d['src']: used.setdefault(k, set()).add('%s (%s)' % (d['id'], kind))
+    if d['inf']: used.setdefault(d['inf']['src'], set()).add('%s (разведение)' % d['id'])
+with open(os.path.join(pack, 'data', 'sources.md'), 'w', encoding='utf8') as f:
+    f.write('# Использованные источники\n\nКлюч — как в `DRUG_SRC` (drugs.js). В колонке «Где используется»: id препарата и вид строки (kz — протокол РК, intl — международный источник, разведение — расчёт инфузии).\n\n| Ключ | Документ | Ссылка | Где используется |\n|---|---|---|---|\n')
+    for k, (title, url) in SRC.items(): f.write('| %s | %s | %s | %s |\n' % (k, title, url, ', '.join(sorted(used.get(k, []))) or 'не используется'))
+    f.write('\n## Известные пробелы\n- Таблица препаратов КП «Асфиксия при рождении» (2023) и доза глюкозы в КП «Диабетическая фетопатия» (2017) опубликованы картинками, не прочитаны.\n- КП РК по РДС (2016) и по критическим ВПС (2015): более новых версий на MedElement не найдено.\n- Этамзилат и левофлоксацин глазной: доз для новорождённых в найденных протоколах РК и ANMF нет.\n- Инструкции конкретных торговых препаратов (кроме Мидримакса и Vitalipid N Infant) не сверялись.\n')
+
+# ── файлы пакета
+for src, dst in [('drugs.js', 'drugs.js'), ('test-drugs.js', 'test-drugs.js'), ('ui.html', 'ui.html'), ('build.js', 'build.js'),
+                 ('NeoPN_Pro.html', 'NeoPN_Pro_preparaty.html'), ('docs/drug-reference-review-2026-12-09.md', 'drug-reference-review-2026-12-09.md')]:
+    shutil.copy(os.path.join(repo, src), os.path.join(pack, dst))
+commit = subprocess.check_output(['git', '-C', repo, 'rev-parse', '--short', 'HEAD']).decode().strip()
+with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
+    f.write('''# drug-review-pack: справочник препаратов NeoPN Pro (исследовательский статус)
+
+Пакет для независимой проверки. Основное ядро NeoPN Pro (расчёт ПП) в пакет не входит и не менялось. Вкладка «Препараты» на рабочий сайт не выложена. Версия кода: коммит %s репозитория neopn-pro.
+
+## Порядок работы
+1. Прочитать `drug-reference-review-2026-12-09.md` (задание, статусы, правила блокировки).
+2. Открыть `data/status-matrix.csv`: по одной строке на каждый из 39 препаратов, пять раздельных статусов.
+3. Сверять `drugs.js` с источниками из `data/sources.md` и строками перечня `data/perechen-oritn.md`.
+4. При желании запустить тесты: `node test-drugs.js` (нужен только Node.js).
+5. `NeoPN_Pro_preparaty.html` открывается в браузере без интернета: вкладка «Препараты», масса вводится вручную.
+
+## Что внутри
+| Файл | Что это |
+|---|---|
+| `drugs.js` | данные 39 препаратов (дозы РК и международные, концентрации, разведения, статусы) и код расчёта: `drugDose`, `drugInfusion`, `drugStatus`, `weightProblem` |
+| `test-drugs.js` | тесты расчёта лекарств (18): арифметика, блокировка неподтверждённых концентраций, статусы, целостность источников |
+| `ui.html`, `build.js` | исходник интерфейса (вкладка «Препараты» — функции `drugsList`, `drugCard`) и сборщик; нужны для теста интерфейса |
+| `NeoPN_Pro_preparaty.html` | собранное приложение для просмотра |
+| `drug-reference-review-2026-12-09.md` | задание на проверку |
+| `data/perechen-zakupok-oritn.docx` и `data/perechen-oritn.md` | перечень закупок ОРИТН и разбор по карточкам |
+| `data/sources.md` | использованные источники со ссылками и привязкой к препаратам |
+| `data/status-matrix.csv` | матрица статусов по препаратам (открывается в Excel) |
+| `MANIFEST.txt` | контрольные суммы файлов (SHA-256) |
+
+## Статусы (раздельно)
+Проверено по протоколу РК · проверено по международному источнику · подтверждено инструкцией конкретного препарата · требует согласования · не проверено. Сейчас независимо не проверено ничего; «проверено» ставится только записью `rev` в данных препарата.
+
+## Блокировка расчёта
+Объём в мл и разведение не считаются для неподтверждённых концентраций: адреналин (обе), норадреналин, калия хлорид, кальция глюконат, магния сульфат. Масса не подставляется сама. Подробности в задании.
+''' % commit)
+
+# ── манифест и архив
+man = []
+for root, _, files in os.walk(pack):
+    for n in sorted(files):
+        p = os.path.join(root, n)
+        if n != 'MANIFEST.txt': man.append('%s  %s' % (hashlib.sha256(open(p, 'rb').read()).hexdigest(), os.path.relpath(p, pack)))
+open(os.path.join(pack, 'MANIFEST.txt'), 'w', encoding='utf8').write('\n'.join(sorted(man, key=lambda s: s.split('  ')[1])) + '\n')
+zp = os.path.join(out, 'drug-review-pack.zip')
+if os.path.exists(zp): os.remove(zp)
+with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, _, files in os.walk(pack):
+        for n in sorted(files):
+            p = os.path.join(root, n); zf.write(p, os.path.join('drug-review-pack', os.path.relpath(p, pack)))
+print('готово:', zp, os.path.getsize(zp), 'байт; строк перечня:', len(rows), 'карточек:', len(drugs), 'не вошло лекарств:', len(notcard), 'прочих строк:', other)
