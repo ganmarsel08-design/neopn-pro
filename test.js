@@ -7,7 +7,7 @@ const { girTimeline } = require('./gir-timeline');
 let count = 0;
 const test = (s, fn) => { fn(); count++; console.log('PASS ' + s); };
 const close = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
-const base = { weightG: 1000, dol: 2, ga: 28, birthWeightG: 1000, total: 100, enteralMl: 8, milk: 'Гр.молоко', central: false };
+const base = { weightG: 1000, dol: 2, ga: 28, birthWeightG: 1000, total: 100, enteralMl: 8, milk: 'Гр.молоко', access: 'central' };
 
 test('версия и правила названы', () => { assert.match(VERSION, /^\d+\.\d+\.\d+/); assert.ok(RULES.version && RULES.checked); });
 test('дозы по суткам: 1-е 1,5, далее +0,5, потолки 4 и 3,5', () => {
@@ -26,7 +26,7 @@ test('молоко: белок вычитается, жир молока не в
   const r = calculate(base);
   close(r.aaG, 1.896, 0.001);                 // 2,0 − 1,3×0,08
   close(r.fatG, 2.0, 0.001);                  // Смофлипид ровно по схеме
-  close(r.total.fat, 2.0 + 3.5 * 0.08, 0.001);
+  close(r.intake.fat, 2.0 + 3.5 * 0.08, 0.001);
 });
 test('белок почти покрыт молоком (<0,5 г/кг) — не назначается', () => {
   const r = calculate({ ...base, dol: 1, aa: 1.5, enteralMl: 100, total: 150, milk: 'Nutrilon Пре 0' });
@@ -54,9 +54,9 @@ test('не помещается в объём — ошибка без рецеп
   assert.ok(r.error);
 });
 test('периферия: глюкоза >12,5% или осмолярность >900 — предупреждение о центральном катетере', () => {
-  const r = calculate({ ...base, gir: 10, glu40: true });
-  assert.ok(r.warn.some(s => s.includes('центральный')));
-  assert.ok(!calculate({ ...base, gir: 10, glu40: true, central: true }).warn.some(s => s.includes('центральный')));
+  const r = calculate({ ...base, gir: 10, glu40: true, access: 'peripheral' });
+  assert.ok(r.blocks.some(s => s.includes('центральный')));
+  assert.ok(!calculate({ ...base, gir: 10, glu40: true }).blocks.some(s => s.includes('центральный')));
 });
 test('скорость жиров >0,15 г/кг/ч — предупреждение, 24 часа — норма', () => {
   assert.ok(!calculate(base).warn.some(s => s.includes('жиров')));
@@ -75,9 +75,16 @@ test('фаза I: таблица жидкости КП РК №185, границ
   assert.deepEqual(phaseIFluid({ birthWeight: 3000, ga: 39, dayOfLife: 1 }), [40, 60]);
   assert.equal(phaseIFluid({ birthWeight: 800, ga: 26, dayOfLife: 6 }), null);
 });
-test('неверный ввод не даёт рецепта', () => {
-  for (const x of [null, undefined, 5, [], { ...base, weightG: 0 }, { ...base, total: 0 }, { ...base, weightG: 'abc' }])
-    assert.equal(calculate(x), null);
+test('строгая проверка ввода: рецепта нет, есть список ошибок', () => {
+  const bad = [null, undefined, 5, [], { ...base, weightG: 0 }, { ...base, total: 0 }, { ...base, weightG: 'abc' }, { ...base, weightG: null }, { ...base, aa: true },
+    { ...base, weightG: '0x320' }, { ...base, weightG: '8e2' }, { ...base, weightG: 'Infinity' }, { ...base, enteralMl: -1 }, { ...base, dol: 1.5 }, { ...base, dol: 0 },
+    { ...base, fatHours: 25 }, { ...base, ga: 10 }, { ...base, milk: 'Выдуманная смесь' }, { ...base, access: 'какой-то' }, { ...base, glu40: 'yes' }, { ...base, infusions: {} }, { ...base, infusions: [null] }];
+  for (const x of bad) { const r = calculate(x); assert.ok(r && r.errors && r.errors.length, JSON.stringify(x)); assert.equal(r.ml, undefined); assert.equal(r.clinicalReady, false); }
+  assert.equal(calculate({ ...base, weightG: '1000,0' }).errors, undefined);        // запятая допустима
+  assert.equal(calculate({ ...base, aa: '' }).errors, undefined);                    // пусто = по суткам
+});
+test('нет массы и жидкости — только просьба ввести, не ошибка данных', () => {
+  const r = calculate({}); assert.equal(r.missing, true); assert.ok(r.errors.length);
 });
 test('справочник молока: 12 позиций, у каждой ккал/белок/жир/углеводы', () => {
   assert.equal(MILKS.length, 12); MILKS.forEach(m => { assert.equal(m.length, 5); assert.ok(m[1] > 0); });
@@ -94,5 +101,89 @@ const inf = (start, hours) => ({ start, hours, rate: 3, glucose: 10 });
 test('почасовая СУГ (ЧатГПТ): последовательно и одновременно', () => {
   close(girTimeline(1, [inf(0, 12), inf(12, 12)]).peak, 5); close(girTimeline(1, [inf(0, 12), inf(0, 12)]).peak, 10);
   assert.equal(girTimeline(0, []), null);
+});
+
+// ---- Ревью ChatGPT 2026-12-09 ----
+test('нормы КП РК относятся к парентеральному, суммарное поступление показано отдельно', () => {
+  const r = calculate({ ...base, dol: 8, ga: 28, enteralMl: 80, total: 160 });          // много молока: парентеральный белок мал, суммарный — выше
+  assert.ok(r.hints.protein.value < r.intake.prot);
+  close(r.hints.protein.value, r.aaG / r.kg, 1e-9);
+  close(r.hints.fat.value, r.fatG / r.kg, 1e-9);
+  assert.equal(r.intake.norm, undefined);
+});
+test('расхождения с КП РК показаны отдельно и не меняют схему: 6-е сутки Аминовен 4 г/кг > 3,5', () => {
+  const r = calculate({ ...base, dol: 6, ga: 28, enteralMl: 0, total: 140 });
+  close(r.aaKg, 4); assert.ok(r.deviations.some(d => d.key === 'protein'));
+  close(r.ml.aa, 40, 1e-9);                                                  // доза не урезана
+});
+test('Смофлипид 3,5 г/кг выше справочного лимита 3 г/кг — расхождение, а не блок', () => {
+  const r = calculate({ ...base, dol: 5, enteralMl: 0, total: 140 });
+  close(r.fatKg, 3.5); assert.ok(r.deviations.some(d => d.key === 'fatLabel')); assert.ok(!r.blocks.some(b => /Смофлипид/i.test(b)));
+});
+test('граница центрального катетера: ровно 900 мОсм/л и 12,5% — периферия допустима, выше — нет', () => {
+  const { needsCentral } = require('./core');
+  assert.equal(needsCentral({ conc: 12.5, osm: 900 }), false);
+  assert.equal(needsCentral({ conc: 12.5000001, osm: 900 }), true);
+  assert.equal(needsCentral({ conc: 12.5, osm: 900.0001 }), true);
+});
+test('осмолярность MgSO4: расхождение Excel 4065 и расчётных 2030 показано, расчёт — по большему', () => {
+  const r = calculate({ ...base, dol: 5, mg: 0.2 });
+  assert.ok(r.notes.some(s => s.includes('MgSO')));
+  assert.ok(r.osm > r.osmLow);
+  assert.equal(RULES.sol.osm.mg, 4065); assert.equal(RULES.sol.osmMgTheory, 2030);
+});
+test('концентрации растворов привязаны к источникам; не сверенные с инструкцией перечислены', () => {
+  const r = calculate({ ...base, dol: 5, na: 3, k: 2, mg: 0.2 });
+  assert.ok(r.unverified.length >= 5);
+  for (const p of Object.values(RULES.products)) assert.ok(p.source && p.status);
+});
+test('клинические блокировки: нет кальция, доступ не указан', () => {
+  assert.ok(calculate({ ...base, ca: 0 }).blocks.some(s => s.includes('Кальций')));
+  const { access, ...noAcc } = base; assert.ok(calculate(noAcc).blocks.some(s => s.includes('доступ')));
+});
+test('Ca + фосфат: блок; фосфат без подтверждённой концентрации тоже блок', () => {
+  const r = calculate({ ...base, p: 0.5 });
+  assert.ok(r.blocks.some(s => s.includes('Ca + P'))); assert.ok(r.blocks.some(s => s.includes('Фосфат')));
+  assert.equal(r.ready, false);
+  assert.equal(calculate(base).ready, true);
+});
+test('эталон 513 г: две инфузии с глюкозой и электролитами, объём и СУГ с ручной проверкой', () => {
+  const inf = [{ name: 'Дофамин', rate: 0.3, hours: 24, glucose: 5, na: 0.154 }, { name: 'Антибиотик', rate: 0.2, hours: 24, glucose: 5, k: 0.1 }];
+  const r = calculate({ weightG: 513, dol: 2, total: 100, enteralMl: 0, ga: 26, birthWeightG: 513, access: 'central', infusions: inf });
+  close(r.drugs, 12, 1e-9); close(r.perDay, 51.3, 1e-9);
+  close(r.medG, 0.6, 1e-9);                                                   // 0,5 мл/ч × 24 × 5% = 0,6 г
+  close(r.girCarriers, 0.6 * 1000 / (0.513 * 1440), 1e-6);
+  close(r.gir, r.girMain + r.girCarriers, 1e-9);
+  close(r.ions.na, (0.3 * 24 * 0.154) / 0.513, 1e-9); close(r.ions.k, (0.2 * 24 * 0.1) / 0.513, 1e-9);
+  const sum = r.ml.g10 + r.ml.g40 + r.ml.w + r.ml.aa + r.ml.ca + r.ml.na + r.ml.k + r.ml.mg;
+  close(sum, r.mainMl, 1e-9); close(r.mainMl + r.ml.fat + r.drugs, r.ivMl, 1e-9);
+});
+test('целевая СУГ учитывает глюкозу носителей: основной раствор берёт остаток', () => {
+  const inf = [{ name: 'Инфузия', rate: 1, hours: 24, glucose: 10 }];           // 2,4 г глюкозы в сутки
+  const r = calculate({ ...base, total: 150, enteralMl: 0, gir: 6, glu40: true, infusions: inf });
+  close(r.gir, 6, 1e-9); close(r.girCarriers, 2400 / 1440, 1e-9);
+});
+test('почасовой GIR: последовательные и перекрывающиеся инфузии', () => {
+  const mk = (s1, s2) => calculate({ ...base, total: 150, enteralMl: 0, infusions: [{ rate: 0.5, hours: 12, glucose: 5, start: s1 }, { rate: 0.5, hours: 12, glucose: 5, start: s2 }] });
+  const seq = mk(0, 12), over = mk(0, 0);
+  assert.equal(seq.errors, undefined); close(seq.girTimeline.average, seq.gir, 1e-9);
+  assert.ok(seq.peakActual < seq.peakUpper - 1e-9);
+  close(over.peakActual, over.peakUpper, 1e-9); close(over.girTimeline.average, over.gir, 1e-9);
+});
+test('расписание GIR: неполное или выходящее за сутки — ошибка без рецепта', () => {
+  for (const start of [null, 13, -1, 'abc']) { const r = calculate({ ...base, infusions: [{ rate: 0.5, hours: 12, glucose: 5, start }] }); assert.ok(r.errors.length); assert.equal(r.ml, undefined); }
+  const mixed = calculate({ ...base, infusions: [{ rate: 0.5, hours: 12, glucose: 5, start: 0 }, { rate: 0.5, hours: 12, glucose: 5 }] });
+  assert.ok(mixed.errors.length);
+  const legacy = calculate({ ...base, infusions: [{ rate: 0.5, hours: 12, glucose: 5 }] });
+  assert.equal(legacy.peakActual, null);                                       // без расписания реального пика не заявляем
+});
+test('перекрытие нескольких инфузий: эталон 513 г, три носителя (независимый расчёт)', () => {
+  const r = girTimeline(0.513, [{ rate: 1.2, glucose: 10, start: 0, hours: 8 }, { rate: 0.6, glucose: 5, start: 4, hours: 8 }, { rate: 0.3, glucose: 20, start: 6, hours: 2 }]);
+  const exp = [120, 150, 210, 30, 0].map(mg => mg / (0.513 * 60));
+  r.segments.forEach((s, i) => close(s.gir, exp[i], 1e-9)); close(r.peak, 210 / (0.513 * 60), 1e-9);
+});
+test('все медицинские константы лежат в rules.js: в core.js нет «магических» чисел растворов', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'core.js'), 'utf8');
+  for (const bad of ['1.711', '0.537', '4065', '9.3', '885', '12.5', '900', '[40, 60]']) assert.ok(!src.includes(bad), bad);
 });
 console.log(`${count} tests passed`);

@@ -12,6 +12,7 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .hd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-bottom:6px}.hd div{border:1px solid #777;padding:3px 6px}.title{text-align:center;font-weight:700;font-size:14px;margin:4px 0}
 .xm{border-collapse:collapse;table-layout:fixed;font-family:Arial,sans-serif;background:#fff}.xm td{padding:0;overflow:hidden;line-height:1.1}.xm td.dg{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#000 calc(50% - .8px),#000 calc(50% + .8px),transparent calc(50% + .8px))}.mh{font-size:11px;margin-bottom:4px}
 .mon td{height:19px;min-width:26px;font-size:10px;text-align:center}.mon td.l{text-align:left;min-width:150px;font-size:11px;white-space:nowrap}.mon tr.g td{background:#dde6ee;font-weight:700;text-align:left}
+.blk{background:#fde8e8;border:1px solid #e3a3a3;color:#7a1f1f}.dev{background:#eef0f4;border:1px solid #b8c0cc;color:#2c3b4d}.sheet .stop{border:2px solid #b00;color:#b00;padding:4px 8px;font-weight:700;margin:6px 0}
 .foot{font-size:11px;color:#567;margin-top:8px}.pb{page-break-before:always}
 @media print{body{background:#fff}header,.card,nav,.noprint,.foot{display:none!important}main{max-width:none;margin:0;padding:0}.sheet{border:0;padding:0}#view-mon{page-break-before:always}@page{size:A4 landscape;margin:8mm}}
 </style></head><body>
@@ -19,7 +20,9 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 <main>
 <div class="card noprint" id="inputs">
 <div class="grid" id="g1"></div>
-<div class="row"><label class="chk"><input type="checkbox" id="central">Центральный катетер</label><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label><button id="demo" type="button">Пример (выдуманный)</button></div>
+<div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label><button id="demo" type="button">Пример (выдуманный)</button></div>
+<div style="margin-top:8px"><b style="font-size:12px">Инфузии с глюкозой и электролитами (необязательно)</b> <button id="addinf" type="button">+ инфузия</button>
+<table id="infs" style="width:100%;font-size:12px"><thead><tr><th>Название</th><th>мл/ч</th><th>часов</th><th>глюкоза, %</th><th>старт, ч (пусто = не задан)</th><th>Na, ммоль/мл</th><th>K, ммоль/мл</th></tr></thead><tbody></tbody></table></div>
 <div id="msgs"></div></div>
 <div id="view-calc"><div class="sheet" id="sheet"></div></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
@@ -31,21 +34,21 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
-const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса для расчёта, г','number'],['dol','Сутки жизни (авто)','number'],['total','Жидкость, мл/кг/сут','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],['drugs','Препараты+растворители, мл/сут','number'],['aa','Аминовен, г/кг (пусто = по суткам)','number'],['fat','Смофлипид, г/кг (пусто = по суткам)','number'],['ca','Са глюконат, мл/кг','number'],['na','NaCl, ммоль/кг','number'],['k','KCl, ммоль/кг','number'],['mg','Mg, ммоль/кг','number'],['gir','Целевая СУГ, мг/кг/мин','number'],['fatHours','Часов инфузии жиров','number']];
+const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса для расчёта, г','number'],['dol','Сутки жизни (авто)','number'],['total','Жидкость, мл/кг/сут','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],['drugs','Препараты+растворители, мл/сут','number'],['aa','Аминовен, г/кг (пусто = по суткам)','number'],['fat','Смофлипид, г/кг (пусто = по суткам)','number'],['ca','Са глюконат, мл/кг','number'],['na','NaCl, ммоль/кг','number'],['k','KCl, ммоль/кг','number'],['mg','Mg, ммоль/кг','number'],['p','Фосфат, ммоль/кг','number'],['gir','Целевая СУГ, мг/кг/мин','number'],['fatHours','Часов инфузии жиров','number']];
 $('g1').innerHTML=FIELDS.map(([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(m=>`<option>${esc(m[0])}</option>`).join('')}</select></label>`:`<label>${l}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`).join('');
 $('ver').textContent='v'+VERSION+' · правила '+RULES.version+' от '+RULES.checked;
 const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;if(x>=1)$('dol').value=x}}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.central=$('central').checked;o.glu40=$('glu40').checked;o.lytes=$('lytes').checked;return o}
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.lytes=$('lytes').checked;return o}
 const HRS=['09:00','12:00','15:00','18:00','21:00','00:00','03:00','06:00'];
-const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма КП РК №185 ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
+const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
 let last=null;
 function render(){
- const o=read(), r=calculate(o); last={o,r}; const m=$('msgs');
- if(!r){m.innerHTML='<div class="msg note">Введите массу для расчёта и жидкость мл/кг/сут.</div>';$('sheet').innerHTML='';monRender();return}
+ const o=read(), r=calculate(o); last={o,r}; $('print').disabled=!(r&&r.ready); const m=$('msgs');
+ if(r.errors){m.innerHTML=r.missing?'<div class="msg note">Введите массу для расчёта, сутки жизни и жидкость мл/кг/сут.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
  let h='';if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
- h+=r.warn.map(s=>`<div class="msg warn">${esc(s)}</div>`).join('')+r.notes.map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
- h+=statTxt(r.hints.fluid,'Жидкость',  'мл/кг')+statTxt(r.hints.protein,'Белок всего','г/кг')+statTxt(r.hints.fat,'Жиры всего','г/кг');
+ h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg warn">${esc(s)}</div>`).join('')+r.notes.map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
+ if(!r.error)h+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
  m.innerHTML=h;
  if(r.error){$('sheet').innerHTML='';monRender();return}
  const E=r.ent, per=r.entMl/8, kg=r.kg, mlk=x=>f(x/kg,2);
@@ -54,12 +57,12 @@ function render(){
  $('sheet').innerHTML=`<div class="title">Жамбылский областной перинатальный центр · Отделение интенсивной терапии · ЛИСТ НАЗНАЧЕНИЙ ОИТ</div>
  <div class="hd"><div>Дата: <b>${esc(o.date)}</b></div><div>№ <b>${esc(o.card)}</b></div><div>Врач / медсестра: ____________</div><div>Фамилия: <b>${esc(o.name)}</b></div><div>Дата рождения: ${esc(o.bd)}</div><div>Сутки жизни: <b>${r.dol}</b></div><div>Гестация: ${f(n(o.ga),1)} нед</div><div>Масса при рождении: ${esc(o.bw)} г</div><div>Масса для расчёта: <b>${esc(o.weight)}</b> г</div></div>
  <table><tr><th>Назначенный объём</th><th>Потребность</th><th>Энтерально</th><th>Препараты + раств.</th><th>Основной раствор</th><th>Смофлипид 20%</th></tr><tr><td class="num">${f(r.perDay,1)} мл/сут</td><td class="num">${f(n(o.total),0)} мл/кг</td><td class="num">${f(r.entMl,1)} мл</td><td class="num">${f(r.drugs,1)} мл</td><td class="num">${f(r.mainMl,1)} мл · ${f(r.rateMain,2)} мл/ч</td><td class="num">${f(r.ml.fat,1)} мл · ${f(r.rateFat,2)} мл/ч (${f(r.fatHours,0)} ч)</td></tr></table>
- <div class="title" style="margin-top:8px">ИНФУЗИОННАЯ ТЕРАПИЯ И ПАРЕНТЕРАЛЬНОЕ ПИТАНИЕ (${o.central?'центральная':'периферическая'} линия)</div>
+ <div class="title" style="margin-top:8px">ИНФУЗИОННАЯ ТЕРАПИЯ И ПАРЕНТЕРАЛЬНОЕ ПИТАНИЕ (${{central:'центральный',peripheral:'периферический',unknown:'доступ не указан'}[o.access]})</div>
  <table><tr><th>Раствор</th><th>Объём, мл</th><th>мл/кг</th></tr>${rows.map(([l,v])=>`<tr><td>${l}</td><td class="num">${f(v,2)}</td><td class="num">${mlk(v)}</td></tr>`).join('')}<tr><td><b>Итого основной раствор</b></td><td class="num"><b>${f(r.mainMl,1)}</b></td><td class="num">${mlk(r.mainMl)}</td></tr><tr><td>Smoflipidi 20% (${f(r.fatKg,2)} г/кг)</td><td class="num">${f(r.ml.fat,2)}</td><td class="num">${mlk(r.ml.fat)}</td></tr></table>
- <table style="margin-top:8px"><tr><th>Скорость глюкозы</th><th>Глюкоза в растворе</th><th>Осмолярность</th><th>Ккал/кг (в/в)</th><th>Небелк. ккал/г белка</th><th>Аминовен</th></tr><tr><td class="num">${f(r.gir,2)} мг/кг/мин</td><td class="num">${f(r.conc,2)} %</td><td class="num">${f(r.osm,0)} мОсм/л</td><td class="num">${f(r.kcalKg,0)}</td><td class="num">${r.npc?f(r.npc,0):'—'}</td><td class="num">${f(r.aaKg,2)} г/кг</td></tr></table>
- <table style="margin-top:8px"><tr><th></th><th>Белок г/кг</th><th>Жиры г/кг</th><th>Углеводы г/кг</th><th>Ккал/кг</th></tr><tr><td>Парентерально</td><td class="num">${f(r.aaG/kg,2)}</td><td class="num">${f(r.fatG/kg,2)}</td><td class="num">${f(r.gG/kg,2)}</td><td class="num">${f(r.kcalKg,0)}</td></tr><tr><td><b>Всего с энтеральным</b></td><td class="num"><b>${f(r.total.prot,2)}</b></td><td class="num"><b>${f(r.total.fat,2)}</b></td><td class="num"><b>${f(r.total.carb,2)}</b></td><td class="num"><b>${f(r.total.kcal,0)}</b></td></tr></table>
+ <table style="margin-top:8px"><tr><th>Скорость глюкозы</th><th>Глюкоза в растворе</th><th>Осмолярность</th><th>Ккал/кг (в/в)</th><th>Небелк. ккал/г белка</th><th>Аминовен</th></tr><tr><td class="num">${f(r.gir,2)} мг/кг/мин${r.girCarriers?` (осн. ${f(r.girMain,2)} + инфузии ${f(r.girCarriers,2)})`:''}${r.peakActual!==null?`<br>пик ${f(r.peakActual,2)}`:r.infusions.some(i=>i.glucose>0)?`<br>верхняя оценка пика ${f(r.peakUpper,2)}`:''}</td><td class="num">${f(r.conc,2)} %</td><td class="num">${f(r.osm,0)} мОсм/л</td><td class="num">${f(r.kcalKg,0)}</td><td class="num">${r.npc?f(r.npc,0):'—'}</td><td class="num">${f(r.aaKg,2)} г/кг</td></tr></table>
+ <table style="margin-top:8px"><tr><th></th><th>Белок г/кг</th><th>Жиры г/кг</th><th>Углеводы г/кг</th><th>Ккал/кг</th></tr><tr><td>Парентерально</td><td class="num">${f(r.aaG/kg,2)}</td><td class="num">${f(r.fatG/kg,2)}</td><td class="num">${f(r.gG/kg,2)}</td><td class="num">${f(r.kcalKg,0)}</td></tr><tr><td><b>Суммарное поступление (энтерально + парентерально)</b></td><td class="num"><b>${f(r.intake.prot,2)}</b></td><td class="num"><b>${f(r.intake.fat,2)}</b></td><td class="num"><b>${f(r.intake.carb,2)}</b></td><td class="num"><b>${f(r.intake.kcal,0)}</b></td></tr></table>
  <div style="margin-top:8px">${feed}</div>
- <div class="foot">Парентеральные введения проводятся без остановки инфузии! · Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
+ <div class="foot">Парентеральные введения проводятся без остановки инфузии! · Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________<br>${esc(RULES.validation.text)}</div>`;
  monRender();
 }
 function monRender(){const o=last?last.o:read();$('monsheet').innerHTML=`<div class="mh">${esc(o.name)} · № ${esc(o.card)} · ${esc(o.date)} · сутки ${esc(o.dol)}</div>`+MON_GRID_HTML}
@@ -71,11 +74,12 @@ function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Пра�
 <li>Кормление: каждые ${s.feedEveryH} ч, ${s.feedsPerDay} раз, с ${s.feedStart}.</li>
 <li>Центральный катетер: глюкоза &gt; ${RULES.peripheral.glucoseMaxPct}% или осмолярность &gt; ${RULES.peripheral.osmMax} мОсм/л. <i>КП РК №185 / Excel отделения.</i></li>
 <li>Нормы КП РК №185 (жидкость фазы I, белок, жиры ≤ ${RULES.kp185.fatMaxGKg} г/кг) показываются как подсказки и ничего не блокируют.</li>
-<li>Ждут подтверждения: NaCl 10% или 5%, MgSO₄ 25%, свойства Смофлипида (2 ккал/мл).</li></ul>`}
+<li>NaCl 10%, MgSO₄ 25% и 2 ккал/мл у Смофлипида подтверждены врачом отделения 2026-12-09.</li></ul><h3>Препараты и источники чисел</h3><table style="border-collapse:collapse;font-size:12px">${Object.values(RULES.products).map(p=>`<tr><td style="border:1px solid #999;padding:3px 6px">${esc(p.name)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.value)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.source)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.status)}</td></tr>`).join('')}</table><p><i>С инструкциями конкретных препаратов ни одна позиция не сверена. ${esc(RULES.validation.text)}</i></p>`}
 rulesRender();
 const tabs={calc:['view-calc','tab-calc'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules']};
 function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'}
 $('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');
+$('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td><input></td>'+'<td><input type="number" step="any"></td>'.repeat(6);$('infs').tBodies[0].append(tr)};
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
 $('demo').onclick=()=>{const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};

@@ -2,7 +2,7 @@
 // Сборка одного HTML: подставляет rules.js + core.js + gir-timeline.js в ui.html вместо /*CORE*/.
 // node build.js          — записать NeoPN_Pro.html;   node build.js --check — проверить, что файл совпадает с исходниками (CI).
 const fs = require('node:fs');
-const strip = (s) => s.replace(/^'use strict';\n/, '').replace(/^const \{ RULES, MILKS \} = require\('\.\/rules'\);\n/m, '').replace(/if \(typeof module !== 'undefined'\)[^\n]*\n?/g, '').replace(/^module\.exports\s*=[^\n]*\n?/gm, '');
+const strip = (s) => s.replace(/^'use strict';\n/, '').replace(/^const \{ RULES, MILKS \} = require\('\.\/rules'\);\n/m, '').replace(/^const \{ girTimeline \} = require\('\.\/gir-timeline'\);\n/m, '').replace(/if \(typeof module !== 'undefined'\)[^\n]*\n?/g, '').replace(/^module\.exports\s*=[^\n]*\n?/gm, '');
 const bundle = ['rules.js', 'core.js', 'gir-timeline.js', 'monitor-grid.js'].map((f) => strip(fs.readFileSync(f, 'utf8'))).join('\n');
 const ui = fs.readFileSync('ui.html', 'utf8');
 if (ui.split('/*CORE*/').length !== 2) { console.error('В ui.html должен быть ровно один маркер /*CORE*/'); process.exit(1); }
