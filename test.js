@@ -303,7 +303,7 @@ test('доп.: старт и дробная длительность инфуз�
 });
 test('доп.: позднее начало кормления — часы в листе с заданного времени', () => {
   const x = { ...demo, feedStart: 15 }, r = calculate(x), { cells: c } = printCells(x, r);
-  assert.equal(r.feedStart, 15); assert.equal(c.AL17, '15:00'); assert.equal(c.AG18, '15:00'); assert.equal(c.AM21, '12:00');
+  assert.equal(r.feedStart, 15); assert.equal(c.AL17, '15:00'); assert.equal(c.AG18, '9:00'); assert.equal(c.AG20, '15:00'); assert.equal(c.AM21, '6:00');
 });
 test('доп.: округление объёмов при ЭНМТ 513 г — малые объёмы не печатаются нулём, сумма сходится', () => {
   const x = { ...demo, weight: 513, weightG: 513, bw: 520, birthWeightG: 520, dol: 6, total: 140, enteralMl: 10, na: 2, k: 1, mg: 0.2 }, r = calculate(x), { cells: c } = printCells(x, r);
@@ -322,6 +322,69 @@ test('печать разрешена только без блокировок �
 test('мониторинг и лист: повёрнутый текст без writing-mode (на iPhone был зеркальным)', () => {
   for (const g of [MON_GRID_HTML, PRINT_GRID_HTML]) { assert.doesNotMatch(g, /writing-mode/); assert.match(g, /class="rot"[^>]*><span class="rv">/); }
   assert.match(MON_GRID_HTML, /<span class="rv">10:00<\/span>/);
+});
+
+// ---- Рецензия ChatGPT по SHA 3a66473: R08–R13 ----
+test('R08: недостижимая целевая СУГ (12 на глюкозе 10%) блокирует печать, пока врач не подтвердит расхождение', () => {
+  const r = calculate({ ...base, gir: 12 });
+  assert.equal(r.error, undefined); close(r.gir, 4.239, 0.001);
+  assert.ok(r.blocks.some((s) => s.includes('СУГ')), 'нет блокировки'); assert.equal(r.researchPrintReady, false);
+  const a = calculate({ ...base, gir: 12, girAccept: true });
+  assert.ok(!a.blocks.some((s) => s.includes('СУГ'))); assert.ok(a.notes.some((s) => s.includes('подтвердил')));
+});
+test('R08: носители уже дают СУГ выше целевой (1 против 1,667) — блокировка; совпадение целевой — нет блокировки', () => {
+  const carrier = { name: 'Носитель', rate: 1, hours: 24, glucose: 10, ...Z };
+  const hi = calculate({ ...base, gir: 1, infusions: [carrier] });
+  assert.ok(hi.blocks.some((s) => s.includes('СУГ')), 'нет блокировки'); close(hi.gir, 1.667, 0.001);
+  assert.ok(!calculate({ ...base, gir: 5, glu40: true }).blocks.some((s) => s.includes('СУГ')));
+  assert.ok(!calculate(base).blocks.some((s) => s.includes('СУГ')));
+});
+test('R09: кормление с 15:00 при окне 09:00–09:00 — первые два кормления нулевые, объём на оставшиеся шесть', () => {
+  const x = { ...demo, feedStart: 15 }, r = calculate(x), { cells: c } = printCells(x, r);
+  assert.equal(r.feedSlots.length, 8); assert.deepEqual(r.feedSlots.map((s) => s.ml > 0), [false, false, true, true, true, true, true, true]);
+  close(r.feedSlots.reduce((s, q) => s + q.ml, 0), 46, 1e-9);
+  assert.equal(c.AG18, '9:00'); assert.equal(num(c.AI18), 0); assert.equal(c.AG19, '12:00'); assert.equal(num(c.AI19), 0);
+  assert.equal(c.AG20, '15:00'); close(num(c.AI20), 46 / 6, 0.006); assert.equal(c.AL17, '15:00');
+  assert.equal(calculate(demo).feedSlots.filter((s) => s.ml > 0).length, 8);
+});
+test('R09: начало кормления вне сетки 3 ч (14:00) — блокировка', () => {
+  assert.ok(calculate({ ...demo, feedStart: 14 }).blocks.some((s) => s.includes('кормлен')));
+});
+test('R10: ЭНМТ 513 г — NaCl 0,004 мл и скорость 0,004 мл/ч печатаются ненулевыми', () => {
+  const x = { ...demo, weight: 513, weightG: 513, bw: 520, birthWeightG: 520, dol: 6, total: 140, enteralMl: 10, mlNa: 0.004, infusions: [{ name: 'Микро', rate: 0.004, hours: 24, glucose: 0, ...Z }] };
+  const r = calculate(x), pc = printCells(x, r);
+  assert.equal(r.error, undefined); assert.equal(pc.cells.AW28, '0,004'); assert.equal(pc.cells.AZ33, '0,004'); assert.equal(pc.lost.length, 0);
+  assert.equal(printAllowed(r, pc), true);
+});
+test('R10: значение, которое нельзя показать с доступной точностью, блокирует печать', () => {
+  const x = { ...demo, dol: 6, mlNa: 0.00004 }, r = calculate(x), pc = printCells(x, r);
+  assert.ok(pc.lost.length > 0); assert.equal(printAllowed(r, pc), false);
+});
+test('R11: носитель с Na 0,154 ммоль/мл без хлора — неполный учёт хлора обозначен; с указанным Cl — учтён', () => {
+  const car = { name: 'Носитель', rate: 1, hours: 4, glucose: 0, na: 0.154, k: 0, ca: 0, mg: 0 };
+  const a = calculate({ ...base, infusions: [car] });
+  assert.equal(a.incomplete.chloride, true); close(a.ions.cl, 0, 1e-9); close(a.ions.na, 0.616, 0.001);
+  assert.ok(a.notes.some((s) => s.includes('Хлор'))); assert.ok(a.unverifiedUsed.some((s) => /хлор/i.test(s)));
+  const b = calculate({ ...base, infusions: [{ ...car, cl: 0.154 }] });
+  assert.equal(b.incomplete.chloride, false); close(b.ions.cl, 0.616, 0.001);
+  assert.equal(calculate(base).incomplete.chloride, false);
+});
+test('R12: периферический доступ — проверка каждой инфузии (глюкоза 40%, осмолярность)', () => {
+  const g40 = { name: 'Глюкоза 40%', rate: 1, hours: 2, glucose: 40, ...Z };
+  const p = calculate({ ...base, access: 'peripheral', infusions: [g40] });
+  assert.ok(p.blocks.some((s) => s.includes('Инфузия 1') && /периферич/i.test(s)), 'нет блокировки инфузии'); assert.equal(p.researchPrintReady, false);
+  assert.ok(!calculate({ ...base, access: 'central', infusions: [g40] }).blocks.some((s) => s.includes('Инфузия 1')));
+  assert.ok(calculate({ ...base, access: 'peripheral', infusions: [{ ...g40, glucose: 0, osm: 1200 }] }).blocks.some((s) => s.includes('Инфузия 1')));
+  const ok = calculate({ ...base, access: 'peripheral', infusions: [{ ...g40, glucose: 5, osm: 300 }] });
+  assert.ok(!ok.blocks.some((s) => s.includes('Инфузия 1')));
+  const unk = calculate({ ...base, access: 'peripheral', infusions: [{ ...g40, glucose: 5 }] });
+  assert.ok(unk.unverifiedUsed.some((s) => /осмолярност/i.test(s)), 'осмолярность не помечена как неизвестная');
+});
+test('R13: препараты без состава (поле drugs) — неполнота СУГ и электролитов обозначена, clinicalReady false', () => {
+  const r = calculate({ ...base, drugs: 10 });
+  assert.equal(r.incomplete.gir, true); assert.equal(r.incomplete.electrolytes, true); assert.equal(r.clinicalReady, false);
+  assert.ok(r.notes.some((s) => s.includes('не учтен'))); assert.ok(r.unverifiedUsed.length > 0);
+  const n = calculate(base); assert.equal(n.incomplete.gir, false); assert.equal(n.incomplete.electrolytes, false);
 });
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

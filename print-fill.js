@@ -2,7 +2,9 @@
 // Значения для листа назначений — копии листа PRINT Excel отделения (сетка в print-grid.js). Ключ — координата ячейки PRINT.
 // Пустые формульные ячейки шаблона остаются пустыми. Левая часть (назначения, обследования) — бланк для ручного заполнения.
 const { RULES } = require('./rules');
-const fmt = (x, k = 1) => (x == null || !Number.isFinite(x)) ? '' : (Math.round(x * 10 ** k) / 10 ** k).toString().replace('.', ',');
+const fmtBase = (x, k = 1) => (x == null || !Number.isFinite(x)) ? '' : (Math.round(x * 10 ** k) / 10 ** k).toString().replace('.', ',');
+// Базовое округление; в printCells fmt шире: ненулевое значение не округляется до нуля (R10).
+const fmt = fmtBase;
 const hm = (h) => `${Math.floor(h % 24)}:00`;
 const ddmmyy = (iso, plus = 0) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return ''; const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + plus); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCFullYear()).slice(2)}`; };
 const SLOTS = [33, 35, 38];
@@ -11,6 +13,16 @@ const HIDDEN = new Set(['AR12', 'AX12', 'BF12']);   // в бланке нет я
 function printCells(o, r) {
   const S = RULES.sol, SC = RULES.scheme, kg = r.kg, c = {}, num = (v) => (Number.isFinite(v) && v > 1e-9 ? v : 0);
   let overflow = false;
+  // R10: ненулевое назначение не печатается нулём — добавляем знаки до 4; если и так ноль, значение «потеряно» и печать блокируется.
+  const lost = [];
+  const fmt = (x, k = 1) => {
+    let s = fmtBase(x, k);
+    if (s !== '' && Number.isFinite(x) && Math.abs(x) > 1e-9 && Number(s.replace(',', '.')) === 0) {
+      for (let d = k + 1; d <= 4; d++) { s = fmtBase(x, d); if (Number(s.replace(',', '.')) !== 0) return s; }
+      lost.push(x);
+    }
+    return s;
+  };
   // Объёмы: при массе < 1 кг — сотые (ЭНМТ: ошибка суммы не больше 0,05 мл), иначе десятые, как в Excel.
   const vol = (v) => fmt(v, kg < 1 ? 2 : 1);
   // Шапка
@@ -42,10 +54,10 @@ function printCells(o, r) {
   for (const col of Object.keys(tot)) { c[col + 13] = fmt(tot[col], dec[col]); c[col + 15] = fmt(tot[col] / kg, col === 'AP' || col === 'AR' ? 0 : 1); }
   c.AP14 = fmt(r.perDay, 0);
   // Кормление (строки 17–21)
-  if (r.entMl > 0) {
-    const per = r.entMl / SC.feedsPerDay, start = r.feedStart ?? Number(String(SC.feedStart).split(':')[0]);
-    c.AL17 = hm(start); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
-    for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4); c[col[0] + row] = hm(start + i * SC.feedEveryH); c[col[1] + row] = fmt(per, 2); c[col[2] + row] = 'мл'; }
+  if (r.entMl > 0 && r.feedSlots && r.feedSlots.length) {
+    const first = r.feedSlots.find((q) => q.ml > 0);
+    c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
+    r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4); c[col[0] + row] = hm(q.time); c[col[1] + row] = q.ml > 0 ? fmt(q.ml, 2) : '0'; c[col[2] + row] = 'мл'; });
     c.BD20 = fmt(r.entMl, 1); c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
   }
   c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
@@ -72,9 +84,9 @@ function printCells(o, r) {
     if (row === 38) { c.AN38 = (st ? st + ', ' : '') + dur; c.AW38 = vol(x.volume); } else { c['AN' + row] = st; c['AQ' + row] = dur; }
   });
   for (const k of Object.keys(c)) if (c[k] == null || c[k] === '') delete c[k]; else c[k] = String(c[k]);
-  return { cells: c, overflow };
+  return { cells: c, overflow, lost };
 }
 // Печать разрешена, только если расчёт без ошибок и блокировок и всё поместилось в бланк.
 // Клинический допуск (clinicalReady) не даётся никогда: печать — только исследовательская, с маркировкой (R07).
-const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.mathReady && r.researchPrintReady && pc && !pc.overflow);
+const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.mathReady && r.researchPrintReady && pc && !pc.overflow && !(pc.lost && pc.lost.length));
 if (typeof module !== 'undefined') module.exports = { printCells, printAllowed, fmt };
