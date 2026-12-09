@@ -40,6 +40,8 @@ function calculate(o) {
   const ent = P('enteralMl', 'Энтерально, мл') ?? 0, drugsLegacy = P('drugs', 'Препараты и растворители, мл') ?? 0;
   const aaIn = P('aa', 'Аминовен, г/кг'), fatIn = P('fat', 'Смофлипид, г/кг'), caIn = P('ca', 'Ca глюконат, мл/кг');
   const naIn = P('na', 'NaCl, ммоль/кг') ?? 0, kIn = P('k', 'KCl, ммоль/кг') ?? 0, mgIn = P('mg', 'Mg, ммоль/кг') ?? 0, pIn = P('p', 'Фосфат, ммоль/кг') ?? 0;
+  const MANUAL = { aa: 'mlAa', fat: 'mlFat', ca: 'mlCa', na: 'mlNa', k: 'mlK', mg: 'mlMg' }, MLAB = { aa: 'Аминовен', fat: 'Смофлипид', ca: 'Ca глюконат', na: 'NaCl', k: 'KCl', mg: 'MgSO₄' }, mlIn = {};
+  for (const [k, key] of Object.entries(MANUAL)) { const v = parse(o[key], 'mlOverride', MLAB[k] + ', мл (вручную)', errors, missing); if (v !== undefined) mlIn[k] = v; }
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? 24, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
   const access = o.access ?? 'unknown';
@@ -76,19 +78,23 @@ function calculate(o) {
   // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме, молоко не вычитается.
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg - entN.prot;
   let aaG0 = Math.max(0, aaRest), aaSkipped = false;
-  if (aaKg && aaRest < SC.minAaParenteral * kg) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
-  const fatKg = fatIn ?? fatByDay(dol), fatG0 = fatKg * kg;
+  if (aaKg && aaRest < SC.minAaParenteral * kg && mlIn.aa === undefined) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
+  const fatG0 = mlIn.fat !== undefined ? mlIn.fat * S.fat : (fatIn ?? fatByDay(dol)) * kg, fatKg = fatG0 / kg;
   ml.fat = fatG0 / S.fat;
   if (fatG0 / kg / fatH > RULES.fatRateMaxGKgH + EPS) warn.push(`Скорость введения жиров больше ${String(RULES.fatRateMaxGKgH).replace('.', ',')} г/кг/час!`);
-  const mainMl = ivMl - drugs - ml.fat;
   ml.aa = aaG0 / S.aa;
   const caMlKg = caIn ?? SC.caMlKg;
   ml.ca = caMlKg * kg;
   const early = dol < SC.lytesFromDay && !o.lytes;
   if (early && (naIn || kIn || mgIn)) notes.push('Электролиты не добавлены: 1–3-и сутки жизни (кроме кальция).');
   if (!early) { ml.na = naIn * kg / S.na; ml.k = kIn * kg / S.k; ml.mg = mgIn * kg / S.mg; }
+  // Ручная правка врача в мл заменяет расчётное значение строки; глюкоза/вода добирают остаток.
+  const manual = Object.keys(mlIn);
+  for (const k of manual) ml[k] = mlIn[k];
+  if (manual.length) notes.push('Изменено врачом вручную: ' + manual.map((k) => `${MLAB[k]} ${f1(mlIn[k])} мл`).join(', ') + '. Остальное пересчитано.');
+  const mainMl = ivMl - drugs - ml.fat;
   const rest = mainMl - ml.aa - ml.ca - ml.na - ml.k - ml.mg;
-  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, ready: false, clinicalReady: false };
+  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, ready: false, clinicalReady: false };
   if (mainMl <= 0 || rest < 0) return { ...base, error: 'Компоненты не помещаются в объём основного раствора — уменьшите потребности или увеличьте объём.' };
   const use10 = o.glu10 !== false;
   if (!gir) { if (use10) ml.g10 = rest; else ml.w = rest; }

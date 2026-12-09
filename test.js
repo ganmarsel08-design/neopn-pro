@@ -191,6 +191,24 @@ test('clinicalReady всегда false: ни успешный расчёт, ни
   assert.equal(calculate(base).ready, true);          // ready — только «нет блокировок», это не клиническая готовность
 });
 
+test('ручная правка в мл: строка берётся как ввёл врач, глюкоза пересчитывается из остатка', () => {
+  const a = calculate(base), b = calculate({ ...base, mlAa: 12, mlFat: 6, mlCa: 1.5 });
+  assert.equal(b.ml.aa, 12); assert.equal(b.ml.fat, 6); assert.equal(b.ml.ca, 1.5);
+  close(b.ml.g10 + b.ml.w + b.ml.g40, a.ml.g10 + a.ml.w + a.ml.g40 + (a.ml.aa - 12) + (a.ml.fat - 6) + (a.ml.ca - 1.5), 1e-6);
+  assert.ok(b.notes.some((s) => s.includes('вручную')));
+  assert.deepEqual(b.manual.sort(), ['aa', 'ca', 'fat']);
+  close(b.fatKg, 6 * 0.2 / 1, 1e-9); close(b.hints.fat.value, 1.2, 1e-9);           // жиры для подсказок и бланка — из ручных мл
+  const sk = calculate({ ...base, total: 160, enteralMl: 120, mlAa: 5 });                          // молоко почти покрыло белок, но врач назначил
+  assert.ok(!sk.notes.some((s) => s.startsWith('Белок парентерально не назначен'))); assert.equal(sk.ml.aa, 5); assert.ok(sk.hints.protein);
+});
+test('ручная правка: Na/K/Mg в мл ставятся и в 1–3-и сутки (решение врача), пустое = авто', () => {
+  const r = calculate({ ...base, dol: 2, mlNa: 1, mlK: '' });
+  assert.equal(r.ml.na, 1); assert.equal(r.ml.k, 0);
+});
+test('ручная правка: некорректное значение — ошибка, расчёта нет', () => {
+  for (const v of ['abc', -1, null, '1e3']) assert.ok(calculate({ ...base, mlAa: v }).errors);
+});
+
 // Лист назначений = копия листа PRINT Excel; мониторинг без writing-mode (iPhone).
 const { printCells } = require('./print-fill');
 const { PRINT_GRID_HTML } = require('./print-grid');

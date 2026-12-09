@@ -13,16 +13,20 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .xm,.xp{border-collapse:collapse;table-layout:fixed;font-family:Calibri,Arial,sans-serif;background:#fff;color:#000}.xm td,.xp td{padding:0 1px;overflow:hidden;line-height:1.1;position:relative;white-space:nowrap}.xp td.dg{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#000 calc(50% - .8px),#000 calc(50% + .8px),transparent calc(50% + .8px))}.rv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}.pw{overflow-x:auto}.ps{font-size:10px;margin-top:4px}.xm td.dg{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#000 calc(50% - .8px),#000 calc(50% + .8px),transparent calc(50% + .8px))}.mh{font-size:11px;margin-bottom:4px}
 .mon td{height:19px;min-width:26px;font-size:10px;text-align:center}.mon td.l{text-align:left;min-width:150px;font-size:11px;white-space:nowrap}.mon tr.g td{background:#dde6ee;font-weight:700;text-align:left}
 .blk{background:#fde8e8;border:1px solid #e3a3a3;color:#7a1f1f}.dev{background:#eef0f4;border:1px solid #b8c0cc;color:#2c3b4d}.sheet .stop{border:2px solid #b00;color:#b00;padding:4px 8px;font-weight:700;margin:6px 0}
-.foot{font-size:11px;color:#567;margin-top:8px}.pb{page-break-before:always}
+.stp{border-collapse:collapse;font-size:13px;margin-top:4px;width:100%;max-width:640px}.stp td,.stp th{border-bottom:1px solid #dde4ea;padding:3px 6px;text-align:left}.stp input{width:100%;max-width:110px;padding:5px;border:1px solid #b8c6d3;border-radius:5px;font:inherit}.stp tr.man td{background:#fff3d8}.stp tr.res td{border-top:2px solid #12334a}.foot{font-size:11px;color:#567;margin-top:8px}.pb{page-break-before:always}
 @media print{body{background:#fff}header,.card,nav,.noprint,.foot{display:none!important}main{max-width:none;margin:0;padding:0}.sheet{border:0;padding:0}#view-mon{page-break-before:always}@page{size:A4 landscape;margin:8mm}.pw{overflow:visible}}
 </style></head><body>
 <header><h1>NeoPN Pro<small id="ver"></small></h1><nav class="noprint"><button id="tab-calc" class="on">Расчёт и лист назначений</button><button id="tab-mon">Мониторинг</button><button id="tab-rules">Правила и источники</button><button id="print">Печать</button></nav></header>
 <main>
 <div class="card noprint" id="inputs">
 <div class="grid" id="g1"></div>
-<div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label><button id="demo" type="button">Пример (выдуманный)</button></div>
+<div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><button id="demo" type="button">Пример (выдуманный)</button></div>
+<div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="hint">— программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span> <button id="reset" type="button">Сбросить правки</button>
+<table id="steps" class="stp"></table></div>
+<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Дополнительно: электролиты в ммоль/кг, СУГ, фосфат, время жиров, инфузии</summary><div class="grid" id="g2" style="margin-top:6px"></div><div class="row"><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label></div>
+
 <div style="margin-top:8px"><b style="font-size:12px">Инфузии с глюкозой и электролитами (необязательно)</b> <button id="addinf" type="button">+ инфузия</button>
-<table id="infs" style="width:100%;font-size:12px"><thead><tr><th>Название</th><th>мл/ч</th><th>часов</th><th>глюкоза, %</th><th>старт, ч (пусто = не задан)</th><th>Na, ммоль/мл</th><th>K, ммоль/мл</th></tr></thead><tbody></tbody></table></div>
+<table id="infs" style="width:100%;font-size:12px"><thead><tr><th>Название</th><th>мл/ч</th><th>часов</th><th>глюкоза, %</th><th>старт, ч (пусто = не задан)</th><th>Na, ммоль/мл</th><th>K, ммоль/мл</th></tr></thead><tbody></tbody></table></div></details>
 <div id="msgs"></div></div>
 <div id="view-calc"><div class="sheet" id="sheet"></div></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
@@ -62,7 +66,7 @@ const RULES = {
   },
   // Допустимые диапазоны ввода: [мин, макс], gt — строго больше минимума.
   input: { weightG: [250, 10000], total: [1, 300], dol: [1, 120], enteralMl: [0, 5000], drugs: [0, 2000], aa: [0, 10], fat: [0, 10], ca: [0, 20],
-    na: [0, 20], k: [0, 10], mg: [0, 5], p: [0, 10], gir: [0, 30], fatHours: [0.5, 24], ga: [20, 45], birthWeightG: [250, 10000] },
+    na: [0, 20], k: [0, 10], mg: [0, 5], p: [0, 10], gir: [0, 30], mlOverride: [0, 2000], fatHours: [0.5, 24], ga: [20, 45], birthWeightG: [250, 10000] },
   // Растворы
   sol: {
     g10: 0.1, g40: 0.4, aa: 0.1, fat: 0.2,              // г/мл
@@ -133,6 +137,8 @@ function calculate(o) {
   const ent = P('enteralMl', 'Энтерально, мл') ?? 0, drugsLegacy = P('drugs', 'Препараты и растворители, мл') ?? 0;
   const aaIn = P('aa', 'Аминовен, г/кг'), fatIn = P('fat', 'Смофлипид, г/кг'), caIn = P('ca', 'Ca глюконат, мл/кг');
   const naIn = P('na', 'NaCl, ммоль/кг') ?? 0, kIn = P('k', 'KCl, ммоль/кг') ?? 0, mgIn = P('mg', 'Mg, ммоль/кг') ?? 0, pIn = P('p', 'Фосфат, ммоль/кг') ?? 0;
+  const MANUAL = { aa: 'mlAa', fat: 'mlFat', ca: 'mlCa', na: 'mlNa', k: 'mlK', mg: 'mlMg' }, MLAB = { aa: 'Аминовен', fat: 'Смофлипид', ca: 'Ca глюконат', na: 'NaCl', k: 'KCl', mg: 'MgSO₄' }, mlIn = {};
+  for (const [k, key] of Object.entries(MANUAL)) { const v = parse(o[key], 'mlOverride', MLAB[k] + ', мл (вручную)', errors, missing); if (v !== undefined) mlIn[k] = v; }
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? 24, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
   const access = o.access ?? 'unknown';
@@ -169,19 +175,23 @@ function calculate(o) {
   // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме, молоко не вычитается.
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg - entN.prot;
   let aaG0 = Math.max(0, aaRest), aaSkipped = false;
-  if (aaKg && aaRest < SC.minAaParenteral * kg) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
-  const fatKg = fatIn ?? fatByDay(dol), fatG0 = fatKg * kg;
+  if (aaKg && aaRest < SC.minAaParenteral * kg && mlIn.aa === undefined) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
+  const fatG0 = mlIn.fat !== undefined ? mlIn.fat * S.fat : (fatIn ?? fatByDay(dol)) * kg, fatKg = fatG0 / kg;
   ml.fat = fatG0 / S.fat;
   if (fatG0 / kg / fatH > RULES.fatRateMaxGKgH + EPS) warn.push(`Скорость введения жиров больше ${String(RULES.fatRateMaxGKgH).replace('.', ',')} г/кг/час!`);
-  const mainMl = ivMl - drugs - ml.fat;
   ml.aa = aaG0 / S.aa;
   const caMlKg = caIn ?? SC.caMlKg;
   ml.ca = caMlKg * kg;
   const early = dol < SC.lytesFromDay && !o.lytes;
   if (early && (naIn || kIn || mgIn)) notes.push('Электролиты не добавлены: 1–3-и сутки жизни (кроме кальция).');
   if (!early) { ml.na = naIn * kg / S.na; ml.k = kIn * kg / S.k; ml.mg = mgIn * kg / S.mg; }
+  // Ручная правка врача в мл заменяет расчётное значение строки; глюкоза/вода добирают остаток.
+  const manual = Object.keys(mlIn);
+  for (const k of manual) ml[k] = mlIn[k];
+  if (manual.length) notes.push('Изменено врачом вручную: ' + manual.map((k) => `${MLAB[k]} ${f1(mlIn[k])} мл`).join(', ') + '. Остальное пересчитано.');
+  const mainMl = ivMl - drugs - ml.fat;
   const rest = mainMl - ml.aa - ml.ca - ml.na - ml.k - ml.mg;
-  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, ready: false, clinicalReady: false };
+  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, ready: false, clinicalReady: false };
   if (mainMl <= 0 || rest < 0) return { ...base, error: 'Компоненты не помещаются в объём основного раствора — уменьшите потребности или увеличьте объём.' };
   const use10 = o.glu10 !== false;
   if (!gir) { if (use10) ml.g10 = rest; else ml.w = rest; }
@@ -346,18 +356,29 @@ const PRINT_GRID_HTML = "<table class=\"xp\" style=\"width:1334px\"><colgroup><c
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
-const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса для расчёта, г','number'],['dol','Сутки жизни (авто)','number'],['total','Жидкость, мл/кг/сут','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],['drugs','Препараты+растворители, мл/сут','number'],['aa','Аминовен, г/кг (пусто = по суткам)','number'],['fat','Смофлипид, г/кг (пусто = по суткам)','number'],['ca','Са глюконат, мл/кг','number'],['na','NaCl, ммоль/кг','number'],['k','KCl, ммоль/кг','number'],['mg','Mg, ммоль/кг','number'],['p','Фосфат, ммоль/кг','number'],['gir','Целевая СУГ, мг/кг/мин','number'],['fatHours','Часов инфузии жиров','number']];
-$('g1').innerHTML=FIELDS.map(([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(m=>`<option>${esc(m[0])}</option>`).join('')}</select></label>`:`<label>${l}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`).join('');
+const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса сегодня, г','number'],['dol','День жизни (авто)','number'],['total','ФПЖ, мл/кг/сут','number'],['aa','Белок, г/кг (пусто = по дню жизни)','number'],['fat','Жиры, г/кг (пусто = по дню жизни)','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],
+ ['ca','Са глюконат, мл/кг (пусто = 2)','number',1],['na','NaCl, ммоль/кг','number',1],['k','KCl, ммоль/кг','number',1],['mg','Mg, ммоль/кг','number',1],['p','Фосфат, ммоль/кг','number',1],['gir','Целевая СУГ, мг/кг/мин','number',1],['fatHours','Часов инфузии жиров (пусто = 24)','number',1]];
+const STEPS=[['mlAa','Аминовен 10%'],['mlFat','Смофлипид 20%'],['mlCa','Ca глюконат 10%'],['mlNa','NaCl 10%'],['mlK','KCl 4%'],['mlMg','MgSO₄ 25%']];
+const fld=([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(m=>`<option>${esc(m[0])}</option>`).join('')}</select></label>`:`<label>${l}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`;
+$('g1').innerHTML=FIELDS.filter(x=>!x[3]).map(fld).join('');$('g2').innerHTML=FIELDS.filter(x=>x[3]).map(fld).join('');
+$('steps').innerHTML='<thead><tr><th>Шаг</th><th>По расчёту</th><th>Вручную, мл/сут</th><th></th></tr></thead><tbody>'
+ +'<tr><td>1. Общий объём (ФПЖ × масса)</td><td class="num" id="s_tot"></td><td></td><td></td></tr>'
+ +'<tr><td>2. − Энтерально</td><td class="num" id="s_ent"></td><td></td><td></td></tr>'
+ +'<tr><td><b>= В/в всего</b></td><td class="num" id="s_iv"></td><td></td><td></td></tr>'
+ +STEPS.map(([id,l],i)=>`<tr id="r_${id}"><td>${i+3}. − ${l}</td><td class="num" id="a_${id}"></td><td><input id="${id}" type="number" step="any" inputmode="decimal"></td><td class="hint" id="u_${id}"></td></tr>`).join('')
+ +'<tr><td>9. − Препараты + растворители</td><td></td><td><input id="drugs" type="number" step="any" inputmode="decimal"></td><td></td></tr>'
+ +'<tr class="res"><td><b>= Глюкоза (остаток)</b></td><td class="num" id="s_glu"></td><td colspan="2" class="hint" id="s_glu2"></td></tr></tbody>';
 $('ver').textContent='v'+VERSION+' · правила '+RULES.version+' от '+RULES.checked;
 const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;if(x>=1)$('dol').value=x}}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.lytes=$('lytes').checked;return o}
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.lytes=$('lytes').checked;return o}
 const HRS=['09:00','12:00','15:00','18:00','21:00','00:00','03:00','06:00'];
 const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
 let last=null;
 function render(){
  const o=read(), r=calculate(o); last={o,r}; $('print').disabled=true; const m=$('msgs');
- if(r.errors){m.innerHTML=r.missing?'<div class="msg note">Введите массу для расчёта, сутки жизни и жидкость мл/кг/сут.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
+ if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
+ steps(o,r);
  let h='';if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
  h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg warn">${esc(s)}</div>`).join('')+r.notes.map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
  if(!r.error)h+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
@@ -372,6 +393,11 @@ function render(){
 }
 function fit(print){document.querySelectorAll('.pz').forEach(z=>{z.style.zoom='';const w=print?1060:Math.max(300,z.parentElement.clientWidth);const t=z.firstElementChild;if(!t||!t.offsetWidth)return;let k=Math.min(1,(w-2)/t.offsetWidth);if(print)k=Math.min(k,690/t.offsetHeight);z.style.zoom=k})}
 addEventListener('resize',()=>fit());addEventListener('beforeprint',()=>fit(true));addEventListener('afterprint',()=>fit());
+function steps(o,r){const a=calculate(Object.fromEntries(Object.entries(o).filter(([k])=>!STEPS.some(s=>s[0]===k)))),A=a.ml||{},kg=r.kg,S=RULES.sol;
+ $('s_tot').textContent=f(r.perDay,1)+' мл';$('s_ent').textContent=f(r.entMl,1)+' мл';$('s_iv').textContent=f(r.ivMl,1)+' мл';
+ const key={mlAa:'aa',mlFat:'fat',mlCa:'ca',mlNa:'na',mlK:'k',mlMg:'mg'},unit={aa:x=>f(x*S.aa/kg,2)+' г/кг',fat:x=>f(x*S.fat/kg,2)+' г/кг',ca:x=>f(x/kg,2)+' мл/кг',na:x=>f(x*S.na/kg,2)+' ммоль/кг',k:x=>f(x*S.k/kg,2)+' ммоль/кг',mg:x=>f(x*S.mg/kg,2)+' ммоль/кг'};
+ for(const [id] of STEPS){const k=key[id];$('a_'+id).textContent=A[k]!=null?f(A[k],1)+' мл':'';$(id).placeholder=A[k]!=null?f(A[k],1):'';$('u_'+id).textContent=r.ml?unit[k](r.ml[k]):'';$('r_'+id).classList.toggle('man',$(id).value!=='')}
+ if(r.ml&&!r.error){$('s_glu').textContent=f(r.ml.g10+r.ml.g40,1)+' мл';$('s_glu2').textContent=(r.ml.g40?`10% ${f(r.ml.g10,1)} + 40% ${f(r.ml.g40,1)} мл`:'Глюкоза 10%')+(r.ml.w>0.005?` + вода ${f(r.ml.w,1)} мл`:'')+` · в растворе ${f(r.conc,1)}% · СУГ ${f(r.gir,2)} мг/кг/мин`}else{$('s_glu').textContent='—';$('s_glu2').textContent=r.error||''}}
 function monRender(){const o=last?last.o:read();$('monsheet').innerHTML=`<div class="mh">${esc(o.name)} · № ${esc(o.card)} · ${esc(o.date)} · сутки ${esc(o.dol)}</div><div class="pw"><div class="pz">${MON_GRID_HTML}</div></div>`;fit()}
 function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Правила расчёта ${esc(RULES.version)} (сверено ${esc(RULES.checked)})</h3><ul>
 <li>Аминовен 10%: ${s.start.aa} г/кг в 1-е сутки, +${s.step.aa} г/кг в сутки, потолок ${s.ceil.aa} г/кг; белок молока вычитается; остаток &lt; ${s.minAaParenteral} г/кг не назначается. <i>Источник: схема ОРИТН.</i></li>
@@ -389,6 +415,7 @@ $('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('t
 $('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td><input></td>'+'<td><input type="number" step="any"></td>'.repeat(6);$('infs').tBodies[0].append(tr)};
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
-$('demo').onclick=()=>{const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
+$('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
+$('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
 render();
 </script></body></html>
