@@ -476,5 +476,26 @@ test('R24: каждое напечатанное кормление сравни
   assert.ok(checked > 1000, 'проверено ' + checked);
   const x = { ...demo, enteralMl: 0.0314 }, pc = printCells(x, calculate(x)); assert.ok(pc.cells.AI18 === undefined || num(pc.cells.AI18) > 0);
 });
+test('раздельный учёт: энтерально + парентерально = всего, ничего не вычитается', () => {
+  const x = { ...base, weightG: 1000, dol: 5, total: 140, enteralMl: 50, milk: 'PRE NAN', aa: 3, fat: 2, ca: 2, na: 3, k: 2, mg: 0.3, gir: 5 }, r = calculate(x), n = r.nutrients;
+  assert.equal(r.error, undefined);
+  close(n.enteral.k, 96 * 0.5 / 39.098, 1e-9); close(n.enteral.na, 34 * 0.5 / 22.99, 1e-9); close(n.enteral.ca, 99 * 0.5 / 40.078, 1e-9); close(n.enteral.mg, 8.3 * 0.5 / 24.305, 1e-9); close(n.enteral.cl, 51 * 0.5 / 35.45, 1e-9);
+  close(n.enteral.prot, 2.3 * 0.5, 1e-9); close(n.enteral.fat, 4.2 * 0.5, 1e-9); close(n.enteral.kcal, 40, 1e-9);
+  close(n.parenteral.k, 2, 1e-9); close(n.parenteral.na, 3, 1e-9); close(n.parenteral.mg, 0.3, 1e-9); close(n.parenteral.cl, 5, 1e-9); close(n.parenteral.ca, 2 * 0.2321, 1e-9); close(n.parenteral.fat, 2, 1e-9);
+  for (const k of Object.keys(n.enteral)) close(n.total[k], n.enteral[k] + n.parenteral[k], 1e-9);
+  const y = calculate({ ...x, enteralMl: 0, milk: undefined });
+  close(y.ml.ca, r.ml.ca, 1e-9); close(y.ml.k, r.ml.k, 1e-9); close(y.ml.fat, r.ml.fat, 1e-9);   // дозы растворов не зависят от молока
+  for (const k of Object.keys(y.nutrients.enteral)) assert.equal(y.nutrients.enteral[k], 0);
+  close(n.perKg.k, n.total.k / 1, 1e-9);
+});
+test('раздельный учёт: носители входят в парентеральную часть', () => {
+  const r = calculate({ ...base, enteralMl: 0, milk: undefined, aa: 2, fat: 2, gir: 5, infusions: [{ rate: 0.5, hours: 24, glucose: 10, na: 0.154, k: 0, ca: 0, mg: 0, cl: 0.154, osm: 555 }] });
+  assert.equal(r.error, undefined); close(r.nutrients.parenteral.na, 0.5 * 24 * 0.154, 1e-9); close(r.nutrients.parenteral.cl, 0.5 * 24 * 0.154, 1e-9);
+  close(r.nutrients.parenteral.carb, r.gG + 0.5 * 24 * 0.1, 1e-9);
+});
+test('собранный NeoPN_Pro.html разбирается без синтаксических ошибок (в т.ч. дубли объявлений)', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'NeoPN_Pro.html'), 'utf8'), scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.ok(scripts.length > 0); for (const s of scripts) new (require('node:vm').Script)(s);
+});
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

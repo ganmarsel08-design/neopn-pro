@@ -13,14 +13,15 @@ OUT=['I11','AP6','AP7','AP8','AP9','AP10','AP11','AP12','AP13','AP15','AR13','AT
 def run(c):
     wb=openpyxl.load_workbook(SRC); ws=wb['TABLES']; w=c['weightG']
     for k in ('P4','P9','P10','P11'): put(ws,k,w)
-    put(ws,'P43',c['total']); put(ws,'AM9',30); put(ws,'AM10',w); put(ws,'P14',c['ent'])
+    put(ws,'P43',c['total']); put(ws,'AM9',c.get('ga',30)); put(ws,'AM10',c.get('bw',w)); put(ws,'P14',c['ent'])
     if c['milk']: put(ws,'I22',XL_MILK.get(c['milk'],c['milk'])); put(ws,'I23','3 часа'); put(ws,'I26','Начать с:')
     put(ws,'P69',c['aa']); put(ws,'P70',c['fat']); put(ws,'P60',c['gir'])
     put(ws,'P72',c['k']); put(ws,'P73',c['na']); put(ws,'P75',round(c['ca']*9.3,3)); put(ws,'P77',round(c['mg']*24.305,3))
     put(ws,'P56',c['fatH']); put(ws,'H52','периферическая линия')
-    p=f"/tmp/acc/in_{c['id']}.xlsx"; wb.save(p)
+    if os.environ.get('MROUND'): put(ws,'E81','Округлить значения компонентов ОР')   # режим округления доз Excel — проверяется отдельно
+    p=f"/tmp/acc/in_{c['id']}{'_mr' if os.environ.get('MROUND') else ''}.xlsx"; wb.save(p)
     subprocess.run(['soffice','--headless','--calc','--convert-to','xlsx:Calc MS Excel 2007 XML','--outdir','/tmp/acc/out',p],check=True,capture_output=True)
-    o=openpyxl.load_workbook(f"/tmp/acc/out/in_{c['id']}.xlsx",data_only=True); pr=o['PRINT']; tb=o['TABLES']
+    o=openpyxl.load_workbook(f"/tmp/acc/out/in_{c['id']}{'_mr' if os.environ.get('MROUND') else ''}.xlsx",data_only=True); pr=o['PRINT']; tb=o['TABLES']
     r={k:pr[k].value for k in OUT}
     r.update({'T_AK50':tb['AK50'].value,'T_AK57':tb['AK57'].value,'T_AK45':tb['AK45'].value,'T_AK60':tb['AK60'].value,'T_AK59':tb['AK59'].value,'T_AK55':tb['AK55'].value,'T_AK56':tb['AK56'].value})
     for k,v in list(r.items()):
@@ -28,5 +29,5 @@ def run(c):
     return r
 cases=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cases.json')))
 res={c['id']:run(c) for c in cases}
-json.dump(res,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'expected_excel.json'),'w'),ensure_ascii=False,indent=1)
+json.dump(res,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),('expected_excel_mround.json' if os.environ.get('MROUND') else 'expected_excel.json')),'w'),ensure_ascii=False,indent=1)
 print('Excel: посчитано',len(res))

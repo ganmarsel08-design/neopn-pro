@@ -1,7 +1,7 @@
 'use strict';
 // NeoPN Pro — расчёт парентерального питания по схеме ОРИТН. Вспомогательный инструмент: результат проверяет и назначает врач.
 // Числа правил — только в rules.js.
-const { RULES, MILKS } = require('./rules');
+const { RULES, MILKS, MILK_IONS } = require('./rules');
 const { girTimeline } = require('./gir-timeline');
 const VERSION = '1.1.0';
 const S = RULES.sol, SC = RULES.scheme, EPS = 1e-9;
@@ -132,6 +132,17 @@ function calculate(o) {
   // Электролиты: растворы + носители.
   const ions = { na: (ml.na * S.na + inf.reduce((s, r) => s + r.volume * r.na, 0)) / kg, k: (ml.k * S.k + inf.reduce((s, r) => s + r.volume * r.k, 0)) / kg,
     mg: (ml.mg * S.mg + inf.reduce((s, r) => s + r.volume * r.mg, 0)) / kg, cl: (ml.na * S.na + ml.k * S.k + inf.reduce((s, r) => s + r.volume * r.cl, 0)) / kg, caMmol: (ml.ca * S.caMmolPerMl + inf.reduce((s, r) => s + r.volume * r.ca, 0)) / kg };
+  // Раздельный учёт: энтерально (молоко/смесь), парентерально (растворы + носители), всего. Ничего не вычитается друг из друга (схема отделения).
+  // Электролиты — ммоль/сут (фосфат энтерально — мг, как в таблице Excel; парентеральный фосфат не рассчитывается). Состав молока из Excel, не сверен с этикетками.
+  const mi = milkName && MILK_IONS[milkName] ? MILK_IONS[milkName].map((x) => x * q) : [0, 0, 0, 0, 0, 0];
+  const entIons = { k: mi[0] / 39.098, na: mi[1] / 22.99, ca: mi[2] / 40.078, mg: mi[3] / 24.305, cl: mi[5] / 35.45, pMg: mi[4] };
+  const parIons = { k: ions.k * kg, na: ions.na * kg, ca: ions.caMmol * kg, mg: ions.mg * kg, cl: ions.cl * kg, pMg: 0 };
+  const sumO = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + b[k]]));
+  const nutrients = { units: 'г, ккал, ммоль (фосфат энтерально — мг)', source: 'состав молока из Excel отделения, не сверен с этикетками',
+    enteral: { kcal: entN.kcal, prot: entN.prot, fat: entN.fat, carb: entN.carb, ...entIons },
+    parenteral: { kcal: kcal + 0, prot: aaG, fat: ml.fat * S.fat, carb: gG + medG, ...parIons } };
+  nutrients.total = sumO(nutrients.enteral, nutrients.parenteral);
+  nutrients.perKg = Object.fromEntries(Object.entries(nutrients.total).map(([k, v]) => [k, v / kg]));
   // ГИР: средняя за сутки (основной + носители) и верхняя/реальная оценка.
   const girMain = gG * 1000 / kg / 1440, girCarriers = medG * 1000 / kg / 1440, peakUpper = girMain + inf.reduce((s, r) => s + r.girActive, 0);
   let timeline = null;
@@ -193,7 +204,7 @@ function calculate(o) {
   }
   const res = { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, nutrients, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;

@@ -16,3 +16,10 @@ jobs:
       - run: node test.js
       - name: Verify generated HTML matches source
         run: node build.js --check
+      - name: Acceptance (ручной расчёт против NeoPN)
+        run: |
+          python3 acceptance/manual.py > /dev/null
+          python3 acceptance/manual_extra.py > /dev/null
+          node acceptance/run_neopn.js
+          python3 acceptance/check_base.py
+          python3 acceptance/check_extra.py

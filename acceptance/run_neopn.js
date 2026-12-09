@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path');
 const { calculate } = require('../core'), { printCells, printAllowed } = require('../print-fill');
 const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'cases.json'), 'utf8')), out = {};
 for (const c of cases) {
-  const o = { date: '2026-12-09', name: 'Эталон ' + c.id, card: c.id, bd: '2026-12-01', ga: 30, bw: c.weightG, weight: c.weightG, weightG: c.weightG, birthWeightG: c.weightG,
+  const o = { date: '2026-12-09', name: 'Эталон ' + c.id, card: c.id, bd: '2026-12-01', ga: c.ga, bw: c.bw, weight: c.weightG, weightG: c.weightG, birthWeightG: c.bw,
     dol: c.dol, total: c.total, enteralMl: c.ent, milk: c.milk || undefined, aa: c.aa, fat: c.fat, ca: c.ca, na: c.na, k: c.k, mg: c.mg, gir: c.gir, fatHours: c.fatH, access: 'peripheral' };
   const r = calculate(o);
   if (r.errors) { out[c.id] = { errors: r.errors }; continue; }

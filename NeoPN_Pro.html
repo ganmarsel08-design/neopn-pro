@@ -103,6 +103,11 @@ const MILKS = [['Гр.молоко', 65, 1.3, 3.5, 7], ['Гр.молоко+об�
   ['PRE NAN', 80, 2.3, 4.2, 8.6], ['FrisoPRE', 80, 2.2, 4.3, 8.2], ['Humana PRE', 65, 1.4, 3.1, 7.8], ['Nutrilon Безлакт', 66, 1.3, 3.5, 7.3],
   ['Малютка', 68, 1.4, 3.5, 7.7], ['Nutrilon 1', 65, 1.3, 3.4, 7.4], ['NAN 1', 67, 1.3, 3.6, 7.5], ['FrisoLAC 1', 66, 1.4, 3.5, 7.3],
   ['Nutrilon Леч. Аллер.', 66, 1.8, 3.5, 6.8]];
+// Электролиты молока и смесей, мг на 100 мл: K, Na, Ca, Mg, PO4, Cl. Источник — Excel отделения (TABLES!CD4:DF19), не сверено с этикетками (status excel).
+// Используются только для раздельного учёта «энтерально / парентерально / всего»; дозы парентеральных растворов на них НЕ уменьшаются (схема отделения).
+const MILK_IONS = { 'Гр.молоко': [51, 16, 33, 4, 15, 57], 'Гр.молоко+обогатитель': [61, 26, 93, 9, 50, 63], 'Nutrilon Пре 0': [80, 70, 100, 8, 56, 85], 'PRE NAN': [96, 34, 99, 8.3, 54, 51],
+  'FrisoPRE': [81, 31, 100, 7.8, 55, 51], 'Humana PRE': [69, 20, 59, 4.9, 33, 45], 'Nutrilon Безлакт': [65, 17, 55, 5.1, 30, 41], 'Малютка': [66, 26, 56, 6.8, 35, 35],
+  'Nutrilon 1': [65, 17, 47, 5.1, 26, 42], 'NAN 1': [68, 17, 43, 5.7, 24, 47], 'FrisoLAC 1': [65, 20, 50, 6, 30, 42], 'Nutrilon Леч. Аллер.': [65, 18, 50, 5, 28, 42] };
 
 // NeoPN Pro — расчёт парентерального питания по схеме ОРИТН. Вспомогательный инструмент: результат проверяет и назначает врач.
 // Числа правил — только в rules.js.
@@ -235,6 +240,17 @@ function calculate(o) {
   // Электролиты: растворы + носители.
   const ions = { na: (ml.na * S.na + inf.reduce((s, r) => s + r.volume * r.na, 0)) / kg, k: (ml.k * S.k + inf.reduce((s, r) => s + r.volume * r.k, 0)) / kg,
     mg: (ml.mg * S.mg + inf.reduce((s, r) => s + r.volume * r.mg, 0)) / kg, cl: (ml.na * S.na + ml.k * S.k + inf.reduce((s, r) => s + r.volume * r.cl, 0)) / kg, caMmol: (ml.ca * S.caMmolPerMl + inf.reduce((s, r) => s + r.volume * r.ca, 0)) / kg };
+  // Раздельный учёт: энтерально (молоко/смесь), парентерально (растворы + носители), всего. Ничего не вычитается друг из друга (схема отделения).
+  // Электролиты — ммоль/сут (фосфат энтерально — мг, как в таблице Excel; парентеральный фосфат не рассчитывается). Состав молока из Excel, не сверен с этикетками.
+  const mi = milkName && MILK_IONS[milkName] ? MILK_IONS[milkName].map((x) => x * q) : [0, 0, 0, 0, 0, 0];
+  const entIons = { k: mi[0] / 39.098, na: mi[1] / 22.99, ca: mi[2] / 40.078, mg: mi[3] / 24.305, cl: mi[5] / 35.45, pMg: mi[4] };
+  const parIons = { k: ions.k * kg, na: ions.na * kg, ca: ions.caMmol * kg, mg: ions.mg * kg, cl: ions.cl * kg, pMg: 0 };
+  const sumO = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + b[k]]));
+  const nutrients = { units: 'г, ккал, ммоль (фосфат энтерально — мг)', source: 'состав молока из Excel отделения, не сверен с этикетками',
+    enteral: { kcal: entN.kcal, prot: entN.prot, fat: entN.fat, carb: entN.carb, ...entIons },
+    parenteral: { kcal: kcal + 0, prot: aaG, fat: ml.fat * S.fat, carb: gG + medG, ...parIons } };
+  nutrients.total = sumO(nutrients.enteral, nutrients.parenteral);
+  nutrients.perKg = Object.fromEntries(Object.entries(nutrients.total).map(([k, v]) => [k, v / kg]));
   // ГИР: средняя за сутки (основной + носители) и верхняя/реальная оценка.
   const girMain = gG * 1000 / kg / 1440, girCarriers = medG * 1000 / kg / 1440, peakUpper = girMain + inf.reduce((s, r) => s + r.girActive, 0);
   let timeline = null;
@@ -296,7 +312,7 @@ function calculate(o) {
   }
   const res = { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, nutrients, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;
@@ -480,6 +496,7 @@ function render(){
  let h='';if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
  h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg warn">${esc(s)}</div>`).join('')+r.notes.map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
  if(!r.error)h+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
+ if(!r.error&&r.nutrients){const N=r.nutrients,f=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toString().replace('.',','),rows=[['Энергия, ккал','kcal',0],['Белок, г','prot',2],['Жиры, г','fat',2],['Углеводы, г','carb',2],['K, ммоль','k',2],['Na, ммоль','na',2],['Ca, ммоль','ca',2],['Mg, ммоль','mg',2],['Cl, ммоль','cl',2]];h+='<div class="msg dev"><b>Нутриенты и электролиты раздельно (сутки)</b><table style="border-collapse:collapse;font-size:12px;margin-top:4px"><tr><th style="text-align:left;padding:2px 8px">Показатель</th><th>Энтерально</th><th>Парентерально</th><th>Всего</th><th>Всего на кг</th></tr>'+rows.map(([t,k,d])=>`<tr><td style="padding:2px 8px">${t}</td><td align=right>${f(N.enteral[k],d)}</td><td align=right>${f(N.parenteral[k],d)}</td><td align=right>${f(N.total[k],d)}</td><td align=right>${f(N.perKg[k],d)}</td></tr>`).join('')+'</table><div class="hint">Электролиты молока взяты из таблицы Excel отделения и не сверены с этикетками. Парентеральные дозы на них не уменьшаются (схема отделения). Парентеральный фосфат не рассчитывается.</div></div>'}
  m.innerHTML=h;
  if(r.error){$('sheet').innerHTML='';monRender();return}
  const pc=printCells(o,r), over=pc.overflow;

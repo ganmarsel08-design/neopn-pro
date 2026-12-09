@@ -19,7 +19,7 @@ for c in C:
       ('Основной раствор, мл',xv('BJ25'),e['main'],m['main'],n['mainMl']),('Скорость основного, мл/ч',xv('AZ24'),e['rateMain'],m['rateMain'],n['rateMain']),
       ('Скорость жиров, г/кг/ч',xv('T_AK56'),e['fatGKgH'],m['fatGKgH'],n['rateFat']*0.2/kg),
       ('СУГ средняя, мг/кг/мин',xv('BD33'),e['gir'],m['girActual'],n['gir']),('СУГ пиковая, мг/кг/мин','нет в Excel','—',m['girActual'],n['peakUpper']),
-      ('K, Na, Cl (ммоль) и Ca, Mg (мг) всего',  '%s/%s/%s/%s/%s'%tuple(f(xv(k)) for k in('AZ13','BB13','BD13','BF13','BJ13')),'%s/%s/%s/%s/%s'%tuple(f(e[k]) for k in('Ktot','Natot','Catot','Mgtot','Cltot')),
+      ('K, Na, Ca, Mg, Cl всего (K, Na, Cl — ммоль; Ca, Mg — мг)',  '%s/%s/%s/%s/%s'%tuple(f(xv(k)) for k in('AZ13','BB13','BD13','BF13','BJ13')),'%s/%s/%s/%s/%s'%tuple(f(e[k]) for k in('Ktot','Natot','Catot','Mgtot','Cltot')),
         '%s/%s/%s/%s/%s'%(f(m['mmolK']),f(m['mmolNa']),f(m['ca']*9.3),f(m['mmolMg']*24.305),f(m['clMmol'])),'%s/%s/%s/%s/%s'%tuple(f(n['cells'].get(k)) for k in('AZ13','BB13','BD13','BF13','BJ13'))),
       ('Калорийность всего, ккал',xv('AR13'),e['kcal'],m['kcalTotal'],n['cells'].get('AR13')),
       ('Осмолярность ОР, мОсм/л',xv('BD35'),e['osm_naive'],m['osm'],n['osm'])]
