@@ -8,7 +8,7 @@ const S = RULES.sol, SC = RULES.scheme, EPS = 1e-9;
 const day = (dol) => Math.max(1, Math.floor(Number(dol)) || 1);
 const byDay = (dol, k) => Math.min(SC.ceil[k], SC.start[k] + SC.step[k] * (day(dol) - 1));
 const aaByDay = (dol) => byDay(dol, 'aa'), fatByDay = (dol) => byDay(dol, 'fat');
-const needsCentral = ({ conc, osm }) => conc > RULES.peripheral.glucoseMaxPct + EPS || osm > RULES.peripheral.osmMax + EPS;
+const needsCentral = ({ conc, osm }) => conc > RULES.peripheral.glucoseMaxPct + EPS || osm >= RULES.peripheral.osmMax - EPS;
 
 function phaseIFluid({ birthWeight, ga, dayOfLife }) {
   if (!Number.isFinite(birthWeight) || birthWeight <= 0 || !Number.isFinite(ga) || ga < 20 || ga > 45 || !Number.isInteger(dayOfLife) || dayOfLife < 1 || dayOfLife > 5) return null;
@@ -16,6 +16,7 @@ function phaseIFluid({ birthWeight, ga, dayOfLife }) {
 }
 const range = (v, [lo, hi]) => ({ range: [lo, hi], value: v, status: v < lo - EPS ? 'low' : v > hi + EPS ? 'high' : 'ok' });
 const f1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+const finiteDeep = (x) => typeof x === 'number' ? Number.isFinite(x) : x && typeof x === 'object' ? Object.values(x).every(finiteDeep) : true;
 const isRec = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Строгий разбор числа: пусто ('' / undefined) = не задано; null, булево, 0x, 8e2, Infinity — ошибка.
@@ -42,6 +43,7 @@ function calculate(o) {
   const naIn = P('na', 'NaCl, ммоль/кг') ?? 0, kIn = P('k', 'KCl, ммоль/кг') ?? 0, mgIn = P('mg', 'Mg, ммоль/кг') ?? 0, pIn = P('p', 'Фосфат, ммоль/кг') ?? 0;
   const MANUAL = { aa: 'mlAa', fat: 'mlFat', ca: 'mlCa', na: 'mlNa', k: 'mlK', mg: 'mlMg' }, MLAB = { aa: 'Аминовен', fat: 'Смофлипид', ca: 'Ca глюконат', na: 'NaCl', k: 'KCl', mg: 'MgSO₄' }, mlIn = {};
   for (const [k, key] of Object.entries(MANUAL)) { const v = parse(o[key], 'mlOverride', MLAB[k] + ', мл (вручную)', errors, missing); if (v !== undefined) mlIn[k] = v; }
+  const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? Number(String(SC.feedStart).split(':')[0]);
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? 24, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
   const access = o.access ?? 'unknown';
@@ -53,12 +55,15 @@ function calculate(o) {
   if (o.infusions !== undefined) {
     if (!Array.isArray(o.infusions) || !o.infusions.every(isRec)) errors.push('Инфузии: нужен массив записей.');
     else infRows = o.infusions.map((r, i) => {
-      const L = (t) => `Инфузия ${i + 1} — ${t}`, e = (k, t, opt) => parse(r[k], 'infusion', L(t), errors, missing, opt);
-      const rate = e('rate', 'скорость, мл/ч', { req: true }), hours = e('hours', 'часов', { req: true }), glucose = e('glucose', 'глюкоза, %') ?? 0, start = e('start', 'старт, ч');
+      const L = (t) => `Инфузия ${i + 1} — ${t}`, e = (k, key, t, opt) => parse(r[k], key, L(t), errors, missing, opt);
+      const rate = e('rate', 'infRate', 'скорость, мл/ч', { req: true }), hours = e('hours', 'infHours', 'часов', { req: true }), glucose = e('glucose', 'infGlucose', 'глюкоза, %'), start = e('start', 'infStart', 'старт, ч');
       if (rate > 0 && !(hours > 0)) errors.push(L('скорость > 0 при нулевом времени'));
-      if (glucose > 100) errors.push(L('глюкоза до 100%'));
       if (start !== undefined && r.start === null) errors.push(L('старт: некорректное значение'));
-      return { name: r.name || 'Инфузия ' + (i + 1), rate: rate ?? 0, hours: hours ?? 0, glucose, start, na: e('na', 'Na, ммоль/мл') ?? 0, k: e('k', 'K, ммоль/мл') ?? 0, ca: e('ca', 'Ca, ммоль/мл') ?? 0, mg: e('mg', 'Mg, ммоль/мл') ?? 0 };
+      const comp = { glucose, na: e('na', 'infIon', 'Na, ммоль/мл'), k: e('k', 'infIon', 'K, ммоль/мл'), ca: e('ca', 'infIon', 'Ca, ммоль/мл'), mg: e('mg', 'infIon', 'Mg, ммоль/мл') };
+      // Неизвестный состав не считается нулевым: пустое поле — блокировка (впишите 0, если компонента нет).
+      const unknown = Object.keys(comp).filter((k) => comp[k] === undefined);
+      for (const k of unknown) comp[k] = 0;
+      return { name: r.name || 'Инфузия ' + (i + 1), rate: rate ?? 0, hours: hours ?? 0, start, ...comp, unknown };
     });
   }
   infRows.forEach((r, i) => { if (o.infusions[i] && o.infusions[i].start === null && !errors.some((x) => x.startsWith(`Инфузия ${i + 1} — старт`))) errors.push(`Инфузия ${i + 1} — старт: некорректное значение`); });
@@ -74,14 +79,15 @@ function calculate(o) {
   const drugs = drugsLegacy + inf.reduce((s, r) => s + r.volume, 0), medG = inf.reduce((s, r) => s + r.grams, 0);
   if (ent > perDay) warn.push('Объём энтерального питания больше заданной потребности в жидкости.');
   const entN = { kcal: m ? m[1] * q : 0, prot: m ? m[2] * q : 0, fat: m ? m[3] * q : 0, carb: m ? m[4] * q : 0 };
-  if (ent > 0 && !m) notes.push('Не выбрано молоко или смесь — белок и жиры энтерального питания не учтены.');
+  if (ent > 0 && !m) blocks.push('Энтеральный объём указан, но не выбрано молоко или смесь: белок молока нельзя вычесть.');
   // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме, молоко не вычитается.
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg - entN.prot;
   let aaG0 = Math.max(0, aaRest), aaSkipped = false;
   if (aaKg && aaRest < SC.minAaParenteral * kg && mlIn.aa === undefined) { notes.push('Белок парентерально не назначен: с энтеральным питанием почти покрыт (< 0,5 г/кг).'); aaG0 = 0; aaSkipped = true; }
   const fatG0 = mlIn.fat !== undefined ? mlIn.fat * S.fat : (fatIn ?? fatByDay(dol)) * kg, fatKg = fatG0 / kg;
   ml.fat = fatG0 / S.fat;
-  if (fatG0 / kg / fatH > RULES.fatRateMaxGKgH + EPS) warn.push(`Скорость введения жиров больше ${String(RULES.fatRateMaxGKgH).replace('.', ',')} г/кг/час!`);
+  const fatRate = fatG0 / kg / fatH;
+  if (fatRate > RULES.fatRateMaxGKgH + EPS) blocks.push(`Скорость введения жиров ${String(Math.round(fatRate * 1000) / 1000).replace('.', ',')} г/кг/ч — больше ${String(RULES.fatRateMaxGKgH).replace('.', ',')} г/кг/ч: увеличьте время инфузии жиров.`);
   ml.aa = aaG0 / S.aa;
   const caMlKg = caIn ?? SC.caMlKg;
   ml.ca = caMlKg * kg;
@@ -94,7 +100,7 @@ function calculate(o) {
   if (manual.length) notes.push('Изменено врачом вручную: ' + manual.map((k) => `${MLAB[k]} ${f1(mlIn[k])} мл`).join(', ') + '. Остальное пересчитано.');
   const mainMl = ivMl - drugs - ml.fat;
   const rest = mainMl - ml.aa - ml.ca - ml.na - ml.k - ml.mg;
-  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, ready: false, clinicalReady: false };
+  const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, mathReady: false, researchPrintReady: false, ready: false, clinicalReady: false };
   if (mainMl <= 0 || rest < 0) return { ...base, error: 'Компоненты не помещаются в объём основного раствора — уменьшите потребности или увеличьте объём.' };
   const use10 = o.glu10 !== false;
   if (!gir) { if (use10) ml.g10 = rest; else ml.w = rest; }
@@ -106,17 +112,19 @@ function calculate(o) {
       ml.g40 = (G - S.g10 * rest) / (S.g40 - S.g10); ml.g10 = rest - ml.g40;
       if (ml.g10 < 0) return { ...base, error: 'Заданная скорость глюкозы недостижима в этом объёме.' };
     } else if (use10) { ml.g10 = rest; notes.push('Заданная скорость глюкозы недостижима на глюкозе 10% без 40%.'); }
-    else { ml.g40 = G / S.g40; ml.w = rest - ml.g40; if (ml.w < 0) return { ...base, error: 'Заданная скорость глюкозы недостижима в этом объёме.' }; }
+    else if (o.glu40 === true) { ml.g40 = G / S.g40; ml.w = rest - ml.g40; if (ml.w < 0) return { ...base, error: 'Заданная скорость глюкозы недостижима в этом объёме.' }; }
+    else if (G > EPS) return { ...base, error: 'Глюкоза 10% и 40% не разрешены: заданная скорость глюкозы недостижима.' };
+    else ml.w = rest;
   }
   const gG = ml.g10 * S.g10 + ml.g40 * S.g40, aaG = ml.aa * S.aa;
   const osmOf = (osmMg) => (gG / 180 * 1000 + (ml.aa * S.osm.aa + ml.ca * S.osm.ca + ml.na * S.osm.na + ml.k * S.osm.k + ml.mg * osmMg) / 1000) / mainMl * 1000;
   const osm = osmOf(S.osm.mg), osmLow = osmOf(S.osmMgTheory), conc = gG / mainMl * 100;
-  if (ml.mg > 0) notes.push(`MgSO₄: осмолярность в Excel отделения ${S.osm.mg}, по расчёту ${S.osmMgTheory} мОсм/л. Расчёт ведётся по большему (${f1(osm)} мОсм/л); значение не подтверждено инструкцией.`);
+  if (ml.mg > 0) notes.push(`MgSO₄ 25%: осмолярность ${S.osm.mg} мОсм/л — значение из Excel отделения, не подтверждено; расчётное ≈${S.osmMgTheory} тоже не заменяет инструкцию производителя. Для безопасности раствор считается по большему (${f1(osm)} мОсм/л).`);
   const kcal = gG * S.kcal.glu + aaG * S.kcal.aa + ml.fat * S.kcal.fatMl + medG * S.kcal.glu;
   const intake = { prot: (aaG + entN.prot) / kg, fat: (ml.fat * S.fat + entN.fat) / kg, carb: (gG + medG + entN.carb) / kg, kcal: (kcal + entN.kcal) / kg };
   // Электролиты: растворы + носители.
   const ions = { na: (ml.na * S.na + inf.reduce((s, r) => s + r.volume * r.na, 0)) / kg, k: (ml.k * S.k + inf.reduce((s, r) => s + r.volume * r.k, 0)) / kg,
-    mg: (ml.mg * S.mg + inf.reduce((s, r) => s + r.volume * r.mg, 0)) / kg, caMmol: (ml.ca * S.caMmolPerMl + inf.reduce((s, r) => s + r.volume * r.ca, 0)) / kg };
+    mg: (ml.mg * S.mg + inf.reduce((s, r) => s + r.volume * r.mg, 0)) / kg, cl: (ml.na * S.na + ml.k * S.k) / kg, caMmol: (ml.ca * S.caMmolPerMl + inf.reduce((s, r) => s + r.volume * r.ca, 0)) / kg };
   // ГИР: средняя за сутки (основной + носители) и верхняя/реальная оценка.
   const girMain = gG * 1000 / kg / 1440, girCarriers = medG * 1000 / kg / 1440, peakUpper = girMain + inf.reduce((s, r) => s + r.girActive, 0);
   let timeline = null;
@@ -139,9 +147,17 @@ function calculate(o) {
   if (pIn > 0) { blocks.push('Фосфат: концентрация препарата не подтверждена, объём не рассчитан.'); if (ml.ca > 0) blocks.push('Ca + P: физико-химическая совместимость не подтверждена.'); }
   if (access === 'unknown') blocks.push('Тип венозного доступа не указан.');
   else if (access === 'peripheral' && needsCentral({ conc, osm })) blocks.push('Нужен центральный катетер: глюкоза в растворе или осмолярность выше допустимых для периферического доступа.');
+  inf.forEach((x, i) => { if (x.unknown.length) blocks.push(`Инфузия ${i + 1} (${x.name}): не указан состав (${x.unknown.join(', ')}) — впишите 0, если компонента нет.`); });
   const unverified = Object.values(RULES.products).filter((p) => p.status !== 'instruction').map((p) => p.name);
-  return { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
+  // Неподтверждённые характеристики именно тех компонентов, что вошли в назначение (R07).
+  const unverifiedUsed = Object.entries(RULES.products).filter(([k, p]) => p.status !== 'instruction' && (ml[k] || 0) > EPS).map(([, p]) => p.name);
+  if (drugsLegacy > 0) unverifiedUsed.push('Препараты + растворители: состав не указан (глюкоза и электролиты не учтены)');
+  if (ions.cl > 0) notes.push('Хлор посчитан только из NaCl и KCl; хлор и другие противоионы препаратов-носителей не учтены.');
+  const res = { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, ready: blocks.length === 0 };
+    intake, ions, feedStart, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+  // R01: ни одно число результата не может быть бесконечным или NaN.
+  if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
+  return res;
 }
 if (typeof module !== 'undefined') module.exports = { calculate, phaseIFluid, aaByDay, fatByDay, needsCentral, VERSION };

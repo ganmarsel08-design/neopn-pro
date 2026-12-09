@@ -11,6 +11,8 @@ const HIDDEN = new Set(['AR12', 'AX12', 'BF12']);   // в бланке нет я
 function printCells(o, r) {
   const S = RULES.sol, SC = RULES.scheme, kg = r.kg, c = {}, num = (v) => (Number.isFinite(v) && v > 1e-9 ? v : 0);
   let overflow = false;
+  // Объёмы: при массе < 1 кг — сотые (ЭНМТ: ошибка суммы не больше 0,05 мл), иначе десятые, как в Excel.
+  const vol = (v) => fmt(v, kg < 1 ? 2 : 1);
   // Шапка
   Object.assign(c, { D1: ddmmyy(o.date), N1: o.card, AL1: 'Жамбылский областной перинатальный центр', AL2: 'Отделение интенсивной терапии', AL3: 'ЛИСТ НАЗНАЧЕНИЙ ОИТ',
     H2: o.name, H4: ddmmyy(o.bd), AA4: fmt(r.dol - 1, 0), H6: fmt(Number(o.ga) || null, 1), AA6: Number(o.ga) ? fmt(Number(o.ga) + (r.dol - 1) / 7, 1) : '',
@@ -41,7 +43,7 @@ function printCells(o, r) {
   c.AP14 = fmt(r.perDay, 0);
   // Кормление (строки 17–21)
   if (r.entMl > 0) {
-    const per = r.entMl / SC.feedsPerDay, start = Number(String(SC.feedStart).split(':')[0]);
+    const per = r.entMl / SC.feedsPerDay, start = r.feedStart ?? Number(String(SC.feedStart).split(':')[0]);
     c.AL17 = hm(start); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
     for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4); c[col[0] + row] = hm(start + i * SC.feedEveryH); c[col[1] + row] = fmt(per, 2); c[col[2] + row] = 'мл'; }
     c.BD20 = fmt(r.entMl, 1); c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
@@ -49,11 +51,11 @@ function printCells(o, r) {
   c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
   // Инфузионная терапия (строки 24–38)
   c.AI24 = { central: 'центральная линия', peripheral: 'периферическая линия' }[o.access] || '';
-  Object.assign(c, { AS24: fmt(S.pct.g10, 0), AW24: fmt(r.ml.g10, 1), AZ24: fmt(r.rateMain, 2), AL25: 'Aquae distillatae', AW25: fmt(r.ml.w, 1), AJ26: 'Aminoveni', AW26: fmt(r.ml.aa, 1),
-    AS27: S.pct.ca, AW27: fmt(r.ml.ca, 1), AS28: S.pct.na, AW28: num(r.ml.na) ? fmt(r.ml.na, 2) : '', AS29: S.pct.k, AW29: num(r.ml.k) ? fmt(r.ml.k, 2) : '', AS30: S.pct.mg, AW30: num(r.ml.mg) ? fmt(r.ml.mg, 2) : '',
-    BJ24: fmt(r.mainMl + r.ml.fat, 1), BJ25: fmt(r.mainMl, 1), BJ26: fmt(r.mainMl / r.rateMain, 0), AG28: fmt(r.conc, 1) });
+  Object.assign(c, { AS24: fmt(S.pct.g10, 0), AW24: vol(r.ml.g10), AZ24: fmt(r.rateMain, 2), AL25: 'Aquae distillatae', AW25: vol(r.ml.w), AJ26: 'Aminoveni', AW26: vol(r.ml.aa),
+    AS27: S.pct.ca, AW27: vol(r.ml.ca), AS28: S.pct.na, AW28: num(r.ml.na) ? fmt(r.ml.na, 2) : '', AS29: S.pct.k, AW29: num(r.ml.k) ? fmt(r.ml.k, 2) : '', AS30: S.pct.mg, AW30: num(r.ml.mg) ? fmt(r.ml.mg, 2) : '',
+    BJ24: vol(r.mainMl + r.ml.fat), BJ25: vol(r.mainMl), BJ26: fmt(r.mainMl / r.rateMain, 0), AG28: fmt(r.conc, 1) });
   if (!num(r.ml.g10)) { c.AW24 = ''; c.AS24 = ''; }
-  if (num(r.ml.g40)) { c.AJ31 = 'Sol. Glucosae'; c.AS31 = fmt(S.pct.g40, 0); c.AW31 = fmt(r.ml.g40, 1); }
+  if (num(r.ml.g40)) { c.AJ31 = 'Sol. Glucosae'; c.AS31 = fmt(S.pct.g40, 0); c.AW31 = vol(r.ml.g40); }
   const P = r.intake.prot * kg, F = r.intake.fat * kg, K = r.intake.carb * kg, kc = r.intake.kcal * kg;
   if (P > 0 && kc > 0) {
     c.BJ27 = fmt(P / kc * 100, 1); c.BJ28 = fmt((kc - P * S.kcal.aa) / P, 1);
@@ -61,17 +63,18 @@ function printCells(o, r) {
     Object.assign(c, { BF30: '1', BH30: fmt(F / P, 2), BJ30: fmt(K / P, 2), BF31: fmt(sh[0] / sum * 100, 0), BH31: fmt(sh[1] / sum * 100, 0), BJ31: fmt(sh[2] / sum * 100, 0) });
   }
   c.BD33 = fmt(r.gir, 2); c.BD35 = fmt(r.osm, 0);
-  Object.assign(c, { AI37: 'Smoflipidi 20%', AQ37: fmt(r.fatKg, 2), AS37: 'г/кг/сутки', AW37: fmt(r.ml.fat, 1), AZ37: fmt(r.rateFat, 2) });
+  Object.assign(c, { AI37: 'Smoflipidi 20%', AQ37: fmt(r.fatKg, 2), AS37: 'г/кг/сутки', AW37: vol(r.ml.fat), AZ37: fmt(r.rateFat, 2) });
   inf.forEach((x, i) => {
     if (i >= SLOTS.length) { overflow = true; return; }
     const row = SLOTS[i];
-    c['AI' + row] = x.name; c['AZ' + row] = fmt(x.rate, 2);
-    if (x.glucose > 0) c['AN' + row] = fmt(x.glucose, 1) + '%';
-    if (row === 38) c.AW38 = fmt(x.volume, 1); else c['AQ' + row] = fmt(x.hours, 0) + 'ч';
+    c['AI' + row] = x.name + (x.glucose > 0 ? ` (глюкоза ${fmt(x.glucose, 1)}%)` : ''); c['AZ' + row] = fmt(x.rate, 2);
+    const st = x.start !== undefined ? `с ${fmt(x.start, 1)} ч` : '', dur = `${fmt(x.hours, 1)} ч`;
+    if (row === 38) { c.AN38 = (st ? st + ', ' : '') + dur; c.AW38 = vol(x.volume); } else { c['AN' + row] = st; c['AQ' + row] = dur; }
   });
   for (const k of Object.keys(c)) if (c[k] == null || c[k] === '') delete c[k]; else c[k] = String(c[k]);
   return { cells: c, overflow };
 }
 // Печать разрешена, только если расчёт без ошибок и блокировок и всё поместилось в бланк.
-const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.ready && pc && !pc.overflow);
+// Клинический допуск (clinicalReady) не даётся никогда: печать — только исследовательская, с маркировкой (R07).
+const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.mathReady && r.researchPrintReady && pc && !pc.overflow);
 if (typeof module !== 'undefined') module.exports = { printCells, printAllowed, fmt };

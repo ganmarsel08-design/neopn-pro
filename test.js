@@ -5,7 +5,8 @@ const { calculate, phaseIFluid, aaByDay, fatByDay, VERSION } = require('./core')
 const { RULES, MILKS } = require('./rules');
 const { girTimeline } = require('./gir-timeline');
 let count = 0;
-const test = (s, fn) => { fn(); count++; console.log('PASS ' + s); };
+let failed = 0;
+const test = (s, fn) => { try { fn(); count++; console.log('PASS ' + s); } catch (e) { failed++; console.log('FAIL ' + s + '\n     ' + String(e.message).split('\n')[0]); } };
 const close = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const base = { weightG: 1000, dol: 2, ga: 28, birthWeightG: 1000, total: 100, enteralMl: 8, milk: 'Гр.молоко', access: 'central' };
 
@@ -58,9 +59,9 @@ test('периферия: глюкоза >12,5% или осмолярность 
   assert.ok(r.blocks.some(s => s.includes('центральный')));
   assert.ok(!calculate({ ...base, gir: 10, glu40: true }).blocks.some(s => s.includes('центральный')));
 });
-test('скорость жиров >0,15 г/кг/ч — предупреждение, 24 часа — норма', () => {
-  assert.ok(!calculate(base).warn.some(s => s.includes('жиров')));
-  assert.ok(calculate({ ...base, dol: 8, fatHours: 12 }).warn.some(s => s.includes('жиров')));
+test('скорость жиров >0,15 г/кг/ч — блокировка (R03), 24 часа — норма', () => {
+  assert.ok(!calculate(base).blocks.some(s => s.includes('жиров')));
+  assert.ok(calculate({ ...base, dol: 8, fatHours: 12 }).blocks.some(s => s.includes('жиров')));
 });
 test('подсказки КП РК: жидкость фазы I и белок', () => {
   const r = calculate({ ...base, dol: 8, ga: 28 });
@@ -120,11 +121,13 @@ test('Смофлипид 3,5 г/кг выше справочного лимит�
   const r = calculate({ ...base, dol: 5, enteralMl: 0, total: 140 });
   close(r.fatKg, 3.5); assert.ok(r.deviations.some(d => d.key === 'fatLabel')); assert.ok(!r.blocks.some(b => /Смофлипид/i.test(b)));
 });
-test('граница центрального катетера: ровно 900 мОсм/л и 12,5% — периферия допустима, выше — нет', () => {
+test('R04 граница: глюкоза ≤12,5% допустима, >12,5% — нет; осмолярность <900 допустима, ≥900 — нет', () => {
   const { needsCentral } = require('./core');
-  assert.equal(needsCentral({ conc: 12.5, osm: 900 }), false);
-  assert.equal(needsCentral({ conc: 12.5000001, osm: 900 }), true);
-  assert.equal(needsCentral({ conc: 12.5, osm: 900.0001 }), true);
+  assert.equal(needsCentral({ conc: 12.5, osm: 899 }), false);
+  assert.equal(needsCentral({ conc: 12.5000001, osm: 899 }), true);
+  assert.equal(needsCentral({ conc: 10, osm: 900 }), true);
+  assert.equal(needsCentral({ conc: 10, osm: 901 }), true);
+  assert.equal(needsCentral({ conc: 10, osm: 899.99 }), false);
 });
 test('осмолярность MgSO4: расхождение Excel 4065 и расчётных 2030 показано, расчёт — по большему', () => {
   const r = calculate({ ...base, dol: 5, mg: 0.2 });
@@ -209,6 +212,64 @@ test('ручная правка: некорректное значение — �
   for (const v of ['abc', -1, null, '1e3']) assert.ok(calculate({ ...base, mlAa: v }).errors);
 });
 
+// Регрессии ревью ChatGPT по SHA 0c08e9c (R01–R07 и дополнительные пункты).
+const Z = { na: 0, k: 0, ca: 0, mg: 0 };                       // явный нулевой состав инфузии
+const finiteDeep = (x) => typeof x === 'number' ? Number.isFinite(x) : x && typeof x === 'object' ? Object.values(x).every(finiteDeep) : true;
+test('R01 переполнение: Na 1e308 в двух инфузиях — ошибка, расчёта и печати нет', () => {
+  const r = calculate({ ...base, infusions: [{ rate: 1, hours: 2, glucose: 0, ...Z, na: 1e308 }, { rate: 1, hours: 2, glucose: 0, ...Z, na: 1e308 }] });
+  assert.ok(r.errors); assert.equal(r.ready, false);
+  for (const v of [1e6, 1e308]) assert.ok(calculate({ ...base, infusions: [{ rate: v, hours: 1, glucose: 0, ...Z }] }).errors);
+});
+test('R01 все числа результата конечны (успешные расчёты)', () => {
+  for (const x of [base, { ...base, dol: 6, na: 3, k: 2, mg: 0.3 }, { ...base, gir: 6, glu40: true, infusions: [{ rate: 0.5, hours: 6, glucose: 10, ...Z }] }]) {
+    const r = calculate(x); assert.equal(r.errors, undefined); assert.ok(finiteDeep(r)); }
+});
+test('R02 глюкоза 40% не используется без разрешения; недостижимая СУГ — сообщение', () => {
+  const r = calculate({ ...base, glu10: false, glu40: false, gir: 3 });
+  assert.ok(r.error); assert.equal((r.ml || {}).g40 || 0, 0);
+  const a = calculate({ ...base, gir: 12 });                                // 10% без 40% не дотягивает
+  assert.equal(a.ml.g40, 0); assert.ok(a.notes.some((t) => t.includes('недостижима')));
+  const b = calculate({ ...base, gir: 12, glu40: true }); assert.ok(b.ml.g40 > 0);
+});
+test('R03 скорость жиров > 0,15 г/кг/ч блокирует лист; суточная доза схемы не меняется', () => {
+  const r = calculate({ ...base, fatHours: 1 });
+  assert.equal(r.ready, false); assert.ok(r.blocks.some((t) => t.includes('жиров'))); assert.equal(r.fatKg, fatByDay(2));
+  assert.equal(calculate({ ...base, fatHours: 24 }).ready, true);
+});
+test('R04 периферический доступ: осмолярность ≥900 блокирует', () => {
+  const { needsCentral } = require('./core');
+  assert.equal(needsCentral({ conc: 5, osm: 900 }), true);
+});
+test('R05 инфузия дольше 24 ч — ошибка и без расписания', () => {
+  assert.ok(calculate({ ...base, infusions: [{ rate: 0.5, hours: 48, glucose: 0, ...Z }] }).errors);
+  assert.ok(calculate({ ...base, infusions: [{ rate: 0.5, hours: 12, start: 13, glucose: 0, ...Z }] }).errors);
+  assert.equal(calculate({ ...base, infusions: [{ rate: 0.5, hours: 24, glucose: 0, ...Z }] }).errors, undefined);
+});
+test('R06 энтеральный объём без выбранного молока блокирует; при 0 мл молоко не нужно', () => {
+  const r = calculate({ ...base, milk: '' }); assert.equal(r.ready, false); assert.ok(r.blocks.some((t) => t.includes('молок')));
+  assert.equal(calculate({ ...base, milk: '', enteralMl: 0 }).ready, true);
+});
+test('R07 готовность разделена: математика / исследовательская печать / клинический допуск', () => {
+  const r = calculate(base);
+  assert.equal(r.mathReady, true); assert.equal(r.researchPrintReady, true); assert.equal(r.clinicalReady, false);
+  assert.ok(r.unverifiedUsed.includes('Аминовен 10%') && r.unverifiedUsed.includes('Глюкоза 10%'));
+  assert.ok(!r.unverifiedUsed.includes('MgSO₄ 25%'));                       // Mg не назначен — не в списке
+  assert.ok(calculate({ ...base, dol: 6, mg: 0.3 }).unverifiedUsed.includes('MgSO₄ 25%'));
+  const b = calculate({ ...base, ca: 0 }); assert.equal(b.mathReady, true); assert.equal(b.researchPrintReady, false);
+});
+test('доп.: неизвестный состав инфузии не считается нулём — блок; препараты без состава — в списке неподтверждённого', () => {
+  const r = calculate({ ...base, infusions: [{ rate: 0.5, hours: 4, glucose: 5 }] });
+  assert.equal(r.ready, false); assert.ok(r.blocks.some((t) => t.includes('состав')));
+  assert.equal(calculate({ ...base, infusions: [{ rate: 0.5, hours: 4, glucose: 5, ...Z }] }).ready, true);
+  assert.ok(calculate({ ...base, drugs: 3 }).unverifiedUsed.some((t) => t.includes('Препараты')));
+});
+test('доп.: противоионы — хлор из NaCl и KCl считается', () => {
+  const r = calculate({ ...base, dol: 6, na: 3, k: 2 }); close(r.ions.cl, 5, 1e-9);
+});
+test('доп.: MgSO₄ 4065 названо неподтверждённым значением Excel', () => {
+  const r = calculate({ ...base, dol: 6, mg: 0.3 }); assert.ok(r.notes.some((t) => t.includes('4065') && t.includes('не подтвержд') && t.includes('Excel')));
+});
+
 // Лист назначений = копия листа PRINT Excel; мониторинг без writing-mode (iPhone).
 const { printCells, printAllowed } = require('./print-fill');
 const { PRINT_GRID_HTML } = require('./print-grid');
@@ -232,12 +293,27 @@ test('лист назначений: «Получено» = назначенны
   close(num(c.AW37), r.ml.fat, 0.06); close(num(c.BJ25), r.mainMl, 0.06);
 });
 test('лист назначений: больше трёх инфузий не помещаются — overflow', () => {
-  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5 };
+  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5, na: 0, k: 0, ca: 0, mg: 0 };
   assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one] })).overflow, false);
   assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one] })).overflow, true);
 });
+test('доп.: старт и дробная длительность инфузии переносятся в лист', () => {
+  const x = { ...demo, infusions: [{ name: 'Тест', rate: 0.5, hours: 2.5, start: 3.5, glucose: 0, ...Z }] }, { cells: c } = printCells(x, calculate(x));
+  assert.match(c.AQ33, /2,5/); assert.match(c.AN33, /3,5/);
+});
+test('доп.: позднее начало кормления — часы в листе с заданного времени', () => {
+  const x = { ...demo, feedStart: 15 }, r = calculate(x), { cells: c } = printCells(x, r);
+  assert.equal(r.feedStart, 15); assert.equal(c.AL17, '15:00'); assert.equal(c.AG18, '15:00'); assert.equal(c.AM21, '12:00');
+});
+test('доп.: округление объёмов при ЭНМТ 513 г — малые объёмы не печатаются нулём, сумма сходится', () => {
+  const x = { ...demo, weight: 513, weightG: 513, bw: 520, birthWeightG: 520, dol: 6, total: 140, enteralMl: 10, na: 2, k: 1, mg: 0.2 }, r = calculate(x), { cells: c } = printCells(x, r);
+  assert.equal(r.error, undefined);
+  for (const k of ['AW27', 'AW28', 'AW29', 'AW30']) assert.ok(num(c[k]) > 0, k + '=' + c[k]);
+  const sum = ['AW24', 'AW25', 'AW26', 'AW27', 'AW28', 'AW29', 'AW30'].reduce((s, k) => s + (c[k] ? num(c[k]) : 0), 0);
+  assert.ok(Math.abs(sum - r.mainMl) <= 0.05, sum + ' vs ' + r.mainMl);
+});
 test('печать разрешена только без блокировок и без переполнения бланка', () => {
-  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5 }, ok = calculate(demo), four = calculate({ ...demo, infusions: [one, one, one, one] });
+  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5, na: 0, k: 0, ca: 0, mg: 0 }, ok = calculate(demo), four = calculate({ ...demo, infusions: [one, one, one, one] });
   assert.equal(printAllowed(ok, printCells(demo, ok)), true);
   assert.equal(printAllowed(four, printCells(demo, four)), false);
   const blk = calculate({ ...demo, access: 'unknown' }); assert.equal(printAllowed(blk, printCells(demo, blk)), false);
@@ -247,4 +323,5 @@ test('мониторинг и лист: повёрнутый текст без w
   for (const g of [MON_GRID_HTML, PRINT_GRID_HTML]) { assert.doesNotMatch(g, /writing-mode/); assert.match(g, /class="rot"[^>]*><span class="rv">/); }
   assert.match(MON_GRID_HTML, /<span class="rv">10:00<\/span>/);
 });
-console.log(`${count} tests passed`);
+console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
+if (failed) process.exit(1);
