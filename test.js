@@ -210,7 +210,7 @@ test('ручная правка: некорректное значение — �
 });
 
 // Лист назначений = копия листа PRINT Excel; мониторинг без writing-mode (iPhone).
-const { printCells } = require('./print-fill');
+const { printCells, printAllowed } = require('./print-fill');
 const { PRINT_GRID_HTML } = require('./print-grid');
 const { MON_GRID_HTML } = require('./monitor-grid');
 const demo = { date: '2026-12-09', name: 'Тестовая', card: 'Э-403', bd: '2026-12-08', ga: 30, bw: 1600, weight: 1530, weightG: 1530, birthWeightG: 1600, dol: 2, total: 150, enteralMl: 46, milk: 'Гр.молоко', access: 'central' };
@@ -235,6 +235,13 @@ test('лист назначений: больше трёх инфузий не �
   const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5 };
   assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one] })).overflow, false);
   assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one] })).overflow, true);
+});
+test('печать разрешена только без блокировок и без переполнения бланка', () => {
+  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5 }, ok = calculate(demo), four = calculate({ ...demo, infusions: [one, one, one, one] });
+  assert.equal(printAllowed(ok, printCells(demo, ok)), true);
+  assert.equal(printAllowed(four, printCells(demo, four)), false);
+  const blk = calculate({ ...demo, access: 'unknown' }); assert.equal(printAllowed(blk, printCells(demo, blk)), false);
+  assert.equal(printAllowed(calculate({}), null), false);
 });
 test('мониторинг и лист: повёрнутый текст без writing-mode (на iPhone был зеркальным)', () => {
   for (const g of [MON_GRID_HTML, PRINT_GRID_HTML]) { assert.doesNotMatch(g, /writing-mode/); assert.match(g, /class="rot"[^>]*><span class="rv">/); }

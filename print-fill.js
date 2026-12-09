@@ -72,4 +72,6 @@ function printCells(o, r) {
   for (const k of Object.keys(c)) if (c[k] == null || c[k] === '') delete c[k]; else c[k] = String(c[k]);
   return { cells: c, overflow };
 }
-if (typeof module !== 'undefined') module.exports = { printCells, fmt };
+// Печать разрешена, только если расчёт без ошибок и блокировок и всё поместилось в бланк.
+const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.ready && pc && !pc.overflow);
+if (typeof module !== 'undefined') module.exports = { printCells, printAllowed, fmt };
