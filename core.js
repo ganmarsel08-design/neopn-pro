@@ -126,7 +126,7 @@ function calculate(o) {
   const gG = ml.g10 * S.g10 + ml.g40 * S.g40, aaG = ml.aa * S.aa;
   const osmOf = (osmMg) => (gG / 180 * 1000 + (ml.aa * S.osm.aa + ml.ca * S.osm.ca + ml.na * S.osm.na + ml.k * S.osm.k + ml.mg * osmMg) / 1000) / mainMl * 1000;
   const osm = osmOf(S.osm.mg), osmLow = osmOf(S.osmMgTheory), conc = gG / mainMl * 100;
-  if (ml.mg > 0) notes.push(`MgSO₄ 25%: осмолярность ${S.osm.mg} мОсм/л — значение из Excel отделения, не подтверждено; расчётное ≈${S.osmMgTheory} тоже не заменяет инструкцию производителя. Для безопасности раствор считается по большему (${f1(osm)} мОсм/л).`);
+  if (ml.mg > 0) notes.push(`MgSO₄ 25%: осмолярность ${S.osm.mg} мОсм/л — расчётное значение (2 иона × ${S.mg} ммоль/мл), принято врачом отделения; в листке-вкладыше не указана, не подтверждено. В Excel отделения ${S.osmMgExcel} мОсм/л.`);
   const kcal = gG * S.kcal.glu + aaG * S.kcal.aa + ml.fat * S.kcal.fatMl + medG * S.kcal.glu;
   const intake = { prot: (aaG + entN.prot) / kg, fat: (ml.fat * S.fat + entN.fat) / kg, carb: (gG + medG + entN.carb) / kg, kcal: (kcal + entN.kcal) / kg };
   // Электролиты: растворы + носители.

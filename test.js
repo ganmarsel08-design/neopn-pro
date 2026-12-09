@@ -129,11 +129,11 @@ test('R04 граница: глюкоза ≤12,5% допустима, >12,5% —
   assert.equal(needsCentral({ conc: 10, osm: 901 }), true);
   assert.equal(needsCentral({ conc: 10, osm: 899.99 }), false);
 });
-test('осмолярность MgSO4: расхождение Excel 4065 и расчётных 2030 показано, расчёт — по большему', () => {
+test('осмолярность MgSO4: принято расчётное 2030 (решение врача), Excel 4065 хранится для сравнения', () => {
   const r = calculate({ ...base, dol: 5, mg: 0.2 });
   assert.ok(r.notes.some(s => s.includes('MgSO')));
-  assert.ok(r.osm > r.osmLow);
-  assert.equal(RULES.sol.osm.mg, 4065); assert.equal(RULES.sol.osmMgTheory, 2030);
+  assert.equal(r.osm, r.osmLow);
+  assert.equal(RULES.sol.osm.mg, 2030); assert.equal(RULES.sol.osmMgTheory, 2030); assert.equal(RULES.sol.osmMgExcel, 4065);
 });
 test('концентрации растворов привязаны к источникам; не сверенные с инструкцией перечислены', () => {
   const r = calculate({ ...base, dol: 5, na: 3, k: 2, mg: 0.2 });
@@ -266,8 +266,8 @@ test('доп.: неизвестный состав инфузии не счит�
 test('доп.: противоионы — хлор из NaCl и KCl считается', () => {
   const r = calculate({ ...base, dol: 6, na: 3, k: 2 }); close(r.ions.cl, 5, 1e-9);
 });
-test('доп.: MgSO₄ 4065 названо неподтверждённым значением Excel', () => {
-  const r = calculate({ ...base, dol: 6, mg: 0.3 }); assert.ok(r.notes.some((t) => t.includes('4065') && t.includes('не подтвержд') && t.includes('Excel')));
+test('доп.: MgSO₄ 2030 названо расчётным, не подтверждённым листком', () => {
+  const r = calculate({ ...base, dol: 6, mg: 0.3 }); assert.ok(r.notes.some((t) => t.includes('2030') && t.includes('не подтвержд') && t.includes('расчётн')));
 });
 
 // Лист назначений = копия листа PRINT Excel; мониторинг без writing-mode (iPhone).

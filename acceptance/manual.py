@@ -1,6 +1,6 @@
 # Независимый ручной пересчёт назначения по схеме ОРИТН — как врач считает на бумаге. Ядро NeoPN Pro (core.js) НЕ используется.
 # Константы растворов — из Excel отделения (см. rules.js, статус excel/department): Аминовен 10%, Смофлипид 20% (2 ккал/мл), Ca глюконат 10% 9,3 мг/мл,
-# NaCl 10% 1,711 ммоль/мл, KCl 4% 0,537, MgSO4 25% 1,01; глюкоза 3,4 ккал/г; осмолярность мОсм/л: Аминовен 885, Ca 680, NaCl 3418, KCl 1074, Mg 4065.
+# NaCl 10% 1,711 ммоль/мл, KCl 4% 0,537, MgSO4 25% 1,01; глюкоза 3,4 ккал/г; осмолярность мОсм/л: Аминовен 885, Ca 680, NaCl 3418, KCl 1074, Mg 2030 (расчётная, решение врача; в Excel 4065).
 import json, os, math
 MILK={'Гр.молоко':(65,1.3,3.5,7),'Гр.молоко+обогатитель':(71,2,3.5,9.2),'Nutrilon Пре 0':(79,2.6,3.9,8.4),'PRE NAN':(80,2.3,4.2,8.6),'FrisoPRE':(80,2.2,4.3,8.2)}
 def manual(c):
@@ -19,7 +19,7 @@ def manual(c):
     gG=g10*0.1
     gir_act=gG*1000/kg/1440
     gir_max=0.1*rest*1000/kg/1440
-    osm=(gG/180*1000+(aa*885+ca*680+na*3418+k*1074+mg*4065)/1000)/main*1000
+    osm=(gG/180*1000+(aa*885+ca*680+na*3418+k*1074+mg*2030)/1000)/main*1000
     kcal=gG*3.4+aa_g*4+fat*2
     return {'kg':kg,'perDay':perDay,'ent':ent,'ivMl':iv,'aa':aa,'fat':fat,'ca':ca,'na':na,'k':k,'mg':mg,'main':main,'rest':rest,'g10':g10,'water':water,'reachable':reach,
             'girTarget':c['gir'],'girActual':gir_act,'girMax':gir_max,'rateMain':main/24,'rateFat':fat/c['fatH'],'fatGKgH':c['fat']/c['fatH'],'conc':gG/main*100,'osm':osm,

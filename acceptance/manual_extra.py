@@ -23,7 +23,7 @@ def calc(c):
     act=lambda i,h: i['start']<=h<i['start']+i['hours']
     hourly=[girMain+sum(i['rate']*i['glucose']*10/(kg*60) for i in inf if act(i,h)) for h in range(24)]
     upper=girMain+sum(i['rate']*i['glucose']*10/(kg*60) for i in inf)
-    osm=(gG/180*1000+(aa*885+ca*680+na*3418+k*1074+mg*4065)/1000)/main*1000
+    osm=(gG/180*1000+(aa*885+ca*680+na*3418+k*1074+mg*2030)/1000)/main*1000
     return {'kg':kg,'aaKg':aaKg,'fatKg':fatKg,'aa':aa,'fat':fat,'ca':ca,'na':na,'k':k,'mg':mg,'main':main,'g10':g10,'g40':g40,'water':water,'conc':gG/main*100,
             'girMean':girMean,'peakUpper':upper,'peakActual':max(hourly),'osm':osm,'aaSkipped':skipped}
 if __name__=='__main__':
