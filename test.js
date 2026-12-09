@@ -344,7 +344,7 @@ test('R09: кормление с 15:00 при окне 09:00–09:00 — пер�
   assert.equal(r.feedSlots.length, 8); assert.deepEqual(r.feedSlots.map((s) => s.ml > 0), [false, false, true, true, true, true, true, true]);
   close(r.feedSlots.reduce((s, q) => s + q.ml, 0), 46, 1e-9);
   assert.equal(c.AG18, '9:00'); assert.equal(num(c.AI18), 0); assert.equal(c.AG19, '12:00'); assert.equal(num(c.AI19), 0);
-  assert.equal(c.AG20, '15:00'); close(num(c.AI20), 46 / 6, 0.006); assert.equal(c.AL17, '15:00');
+  assert.equal(c.AG20, '15:00'); close(num(c.AI20), 46 / 6, 0.01); assert.equal(c.AL17, '15:00');
   assert.equal(calculate(demo).feedSlots.filter((s) => s.ml > 0).length, 8);
 });
 test('R09: начало кормления вне сетки 3 ч (14:00) — блокировка', () => {
@@ -378,13 +378,56 @@ test('R12: периферический доступ — проверка каж
   const ok = calculate({ ...base, access: 'peripheral', infusions: [{ ...g40, glucose: 5, osm: 300 }] });
   assert.ok(!ok.blocks.some((s) => s.includes('Инфузия 1')));
   const unk = calculate({ ...base, access: 'peripheral', infusions: [{ ...g40, glucose: 5 }] });
-  assert.ok(unk.unverifiedUsed.some((s) => /осмолярност/i.test(s)), 'осмолярность не помечена как неизвестная');
+  assert.ok(unk.blocks.some((s) => /осмолярност/i.test(s)), 'неизвестная осмолярность должна блокировать');
 });
 test('R13: препараты без состава (поле drugs) — неполнота СУГ и электролитов обозначена, clinicalReady false', () => {
   const r = calculate({ ...base, drugs: 10 });
   assert.equal(r.incomplete.gir, true); assert.equal(r.incomplete.electrolytes, true); assert.equal(r.clinicalReady, false);
   assert.ok(r.notes.some((s) => s.includes('не учтен'))); assert.ok(r.unverifiedUsed.length > 0);
   const n = calculate(base); assert.equal(n.incomplete.gir, false); assert.equal(n.incomplete.electrolytes, false);
+});
+
+// ---- Рецензия ChatGPT по SHA 542a71d: R14–R19 ----
+const periph = (inf) => calculate({ ...base, access: 'peripheral', infusions: [{ name: 'Н', rate: 1, hours: 2, ...Z, ...inf }] });
+const hasBlk = (r, re) => r.blocks.some((s) => re.test(s));
+test('R14: осмолярность глюкозы 10% — порядок 505–555 мОсм/л (г/100 мл × 10 × 1000 / молярная масса)', () => {
+  assert.ok(hasBlk(periph({ glucose: 10, osm: 400 }), /противореч/i), '400 < 505: противоречие');
+  assert.ok(!hasBlk(periph({ glucose: 10, osm: 520 }), /противореч|осмолярност/i), '520 допустимо');
+});
+test('R14: известный Cl входит в нижнюю оценку осмолярности', () => {
+  assert.ok(hasBlk(periph({ na: 0.5, cl: 0.5, osm: 300 }), /противореч/i));
+  assert.ok(!hasBlk(periph({ na: 0.15, cl: 0.15, osm: 320 }), /противореч|осмолярност/i));
+});
+test('R15: неизвестная осмолярность периферической инфузии блокирует; при центральном доступе — нет', () => {
+  assert.ok(hasBlk(periph({ glucose: 5 }), /осмолярност/i)); assert.equal(periph({ glucose: 5 }).researchPrintReady, false);
+  assert.ok(!calculate({ ...base, access: 'central', infusions: [{ name: 'Н', rate: 1, hours: 2, ...Z, glucose: 5 }] }).blocks.some((s) => /осмолярност/i.test(s)));
+});
+test('R15: osm: 0 при ненулевых глюкозе и электролитах — противоречие (любой доступ)', () => {
+  const inf = [{ name: 'Н', rate: 1, hours: 2, glucose: 10, na: 1, k: 0, ca: 0, mg: 0, cl: 1, osm: 0 }];
+  for (const access of ['peripheral', 'central']) assert.ok(calculate({ ...base, access, infusions: inf }).blocks.some((s) => /противореч/i.test(s)), access);
+});
+test('R16: хлор носителя входит в итоговый хлор печатной таблицы (BJ13), ядро и печать согласованы', () => {
+  const x = { ...demo, weight: 1000, weightG: 1000, infusions: [{ name: 'Н', rate: 1, hours: 4, glucose: 0, na: 0.154, k: 0, ca: 0, mg: 0, cl: 0.154 }] };
+  const r = calculate(x), { cells: c } = printCells(x, r);
+  close(r.ions.cl, 0.616, 0.001); close(num(c.BJ13), r.ions.cl * r.kg, 0.06); assert.ok(num(c.BJ13) > 0.5);
+});
+test('R17: 0,0051 мл печатается с допустимой относительной погрешностью, значение ≤1e-9 блокирует печать', () => {
+  const x = { ...demo, dol: 6, mlNa: 0.0051 }, pc = printCells(x, calculate(x));
+  assert.ok(Math.abs(num(pc.cells.AW28) - 0.0051) / 0.0051 <= RULES.print.relTol, pc.cells.AW28); assert.equal(pc.lost.length, 0);
+  const y = { ...demo, dol: 6, mlNa: 5e-10 }, ry = calculate(y), py = printCells(y, ry);
+  assert.ok(py.lost.length > 0); assert.equal(printAllowed(ry, py), false);
+});
+test('R17: обычные объёмы не блокируются и не меняют вид (демо-ребёнок печатается)', () => {
+  const r = calculate(demo), pc = printCells(demo, r); assert.equal(pc.lost.length, 0); assert.equal(printAllowed(r, pc), true);
+});
+test('R18: сумма напечатанных кормлений точно равна напечатанному суточному объёму (10 мл на 6 кормлений)', () => {
+  const x = { ...demo, enteralMl: 10, feedStart: 15 }, { cells: c } = printCells(x, calculate(x));
+  const sum = ['AI', 'AO'].flatMap((col) => [18, 19, 20, 21].map((rw) => num(c[col + rw] || 0))).reduce((s, v) => s + v, 0);
+  assert.equal(Math.round(sum * 1e6), Math.round(num(c.BD20) * 1e6)); assert.equal(num(c.BD20), 10);
+});
+test('R19: подтверждённое расхождение СУГ переносится в результат: целевая, фактическая', () => {
+  const r = calculate({ ...base, gir: 12, girAccept: true });
+  assert.equal(r.girConfirmed.target, 12); close(r.girConfirmed.actual, 4.239, 0.001); assert.equal(calculate({ ...base, gir: 12 }).girConfirmed, null);
 });
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

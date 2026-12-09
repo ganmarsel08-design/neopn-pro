@@ -11,17 +11,16 @@ const SLOTS = [33, 35, 38];
 const HIDDEN = new Set(['AR12', 'AX12', 'BF12']);   // в бланке нет ячейки — значение входит только в «Получено»                       // строки II., III., V. в блоке инфузий (IV. — Смофлипид)
 
 function printCells(o, r) {
-  const S = RULES.sol, SC = RULES.scheme, kg = r.kg, c = {}, num = (v) => (Number.isFinite(v) && v > 1e-9 ? v : 0);
+  const S = RULES.sol, SC = RULES.scheme, kg = r.kg, c = {}, num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
   let overflow = false;
-  // R10: ненулевое назначение не печатается нулём — добавляем знаки до 4; если и так ноль, значение «потеряно» и печать блокируется.
-  const lost = [];
+  // R10/R17: ненулевое назначение не округляется до нуля и не искажается: добавляем знаки (до maxDigits), пока относительная погрешность не уложится в relTol; иначе значение «потеряно» и печать блокируется.
+  const lost = [], PR = RULES.print;
   const fmt = (x, k = 1) => {
     let s = fmtBase(x, k);
-    if (s !== '' && Number.isFinite(x) && Math.abs(x) > 1e-9 && Number(s.replace(',', '.')) === 0) {
-      for (let d = k + 1; d <= 4; d++) { s = fmtBase(x, d); if (Number(s.replace(',', '.')) !== 0) return s; }
-      lost.push(x);
-    }
-    return s;
+    if (s === '' || !Number.isFinite(x) || x === 0) return s;
+    const ok = (t) => Number(t.replace(',', '.')) !== 0 && Math.abs(Number(t.replace(',', '.')) - x) / Math.abs(x) <= PR.relTol;
+    for (let d = k; d <= Math.max(k, PR.maxDigits); d++) { s = fmtBase(x, d); if (ok(s)) return s; }
+    lost.push(x); return s;
   };
   // Объёмы: при массе < 1 кг — сотые (ЭНМТ: ошибка суммы не больше 0,05 мл), иначе десятые, как в Excel.
   const vol = (v) => fmt(v, kg < 1 ? 2 : 1);
@@ -44,7 +43,7 @@ function printCells(o, r) {
     9: { AP: r.ml.aa, AR: r.aaG * S.kcal.aa, AT: r.aaG },
     10: { AP: r.ml.fat, AR: r.ml.fat * S.kcal.fatMl, AV: r.fatG },
     11: { AP: legacyDrugs },
-    12: { AP: inf.reduce((s, x) => s + x.volume, 0), AR: r.medG * S.kcal.glu, AX: r.medG, AZ: infSum('k'), BB: infSum('na'), BD: infSum('ca') * S.atomicMg.ca, BF: infSum('mg') * S.atomicMg.mg },
+    12: { AP: inf.reduce((s, x) => s + x.volume, 0), AR: r.medG * S.kcal.glu, AX: r.medG, AZ: infSum('k'), BB: infSum('na'), BD: infSum('ca') * S.atomicMg.ca, BF: infSum('mg') * S.atomicMg.mg, BJ: infSum('cl') },
   };
   const dec = { AP: 0, AR: 0, AT: 1, AV: 1, AX: 1, AZ: 1, BB: 1, BD: 0, BF: 1, BH: 1, BJ: 1 }, tot = {};
   for (const [rw, vals] of Object.entries(rows)) for (const [col, v] of Object.entries(vals)) { if (num(v)) { if (!HIDDEN.has(col + rw)) c[col + rw] = fmt(v, dec[col]); tot[col] = (tot[col] || 0) + v; } }
@@ -57,8 +56,14 @@ function printCells(o, r) {
   if (r.entMl > 0 && r.feedSlots && r.feedSlots.length) {
     const first = r.feedSlots.find((q) => q.ml > 0);
     c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
-    r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4); c[col[0] + row] = hm(q.time); c[col[1] + row] = q.ml > 0 ? fmt(q.ml, 2) : '0'; c[col[2] + row] = 'мл'; });
-    c.BD20 = fmt(r.entMl, 1); c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
+    // R18: суточный объём печатается с d знаками; слоты — целые доли 10^-d, остаток округления раздаётся, сумма точно равна напечатанному.
+    const tp = fmt(r.entMl, 2), d = Math.max(2, (tp.split(',')[1] || '').length), unit = 10 ** d, act = r.feedSlots.filter((q) => q.ml > 0).length;
+    const units = Math.round(Number(tp.replace(',', '.')) * unit), baseU = Math.floor(units / act), extra = units - baseU * act;
+    let seen = 0;
+    r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4);
+      let u = 0; if (q.ml > 0) { seen++; u = baseU + (seen > act - extra ? 1 : 0); }
+      c[col[0] + row] = hm(q.time); c[col[1] + row] = u > 0 ? fmtBase(u / unit, d) : '0'; c[col[2] + row] = 'мл'; });
+    c.BD20 = tp; c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
   }
   c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
   // Инфузионная терапия (строки 24–38)

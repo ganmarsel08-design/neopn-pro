@@ -122,6 +122,7 @@ function calculate(o) {
     else if (G > EPS) return { ...base, error: 'Глюкоза 10% и 40% не разрешены: заданная скорость глюкозы недостижима.' };
     else ml.w = rest;
   }
+  for (const k of ['g10', 'g40', 'w']) if (Math.abs(ml[k]) < 1e-9) ml[k] = 0;   // шум вычитания, не назначение
   const gG = ml.g10 * S.g10 + ml.g40 * S.g40, aaG = ml.aa * S.aa;
   const osmOf = (osmMg) => (gG / 180 * 1000 + (ml.aa * S.osm.aa + ml.ca * S.osm.ca + ml.na * S.osm.na + ml.k * S.osm.k + ml.mg * osmMg) / 1000) / mainMl * 1000;
   const osm = osmOf(S.osm.mg), osmLow = osmOf(S.osmMgTheory), conc = gG / mainMl * 100;
@@ -155,26 +156,28 @@ function calculate(o) {
   else if (access === 'peripheral' && needsCentral({ conc, osm })) blocks.push('Нужен центральный катетер: глюкоза в растворе или осмолярность выше допустимых для периферического доступа.');
   // R08: фактическая СУГ (основной раствор + носители) должна совпадать с целевой, иначе нужно подтверждение врача.
   const girAct = (gG + medG) * 1000 / kg / 1440;
+  let girConfirmed = null;
   if (gir > 0 && Math.abs(girAct - gir) > RULES.girToleranceMgKgMin) {
     const txt = `целевая ${f1(gir)}, фактическая ${String(Math.round(girAct * 100) / 100).replace('.', ',')} мг/кг/мин`;
-    if (o.girAccept === true) notes.push(`Врач подтвердил расхождение СУГ: ${txt}.`);
+    if (o.girAccept === true) { girConfirmed = { target: gir, actual: girAct }; notes.push(`Врач подтвердил расхождение СУГ: ${txt}.`); }
     else blocks.push(`СУГ не достигает заданной: ${txt}. Измените задание или подтвердите расхождение.`);
   }
-  // R12: дополнительные инфузии при периферическом доступе проверяются отдельно (глюкоза, осмолярность).
-  const periInfNoOsm = [];
-  if (access === 'peripheral') inf.forEach((x, i) => {
+  // R12/R14/R15: у каждой инфузии своя проверка осмолярности. Нижняя оценка идеализирована и не подтверждает совместимость.
+  const OE = RULES.osmEstimate, mm = Math.max(...Object.values(OE.glucoseMolarMassG));
+  const osmLowerOf = (x) => x.glucose * 10 * 1000 / mm + (x.na + x.k + x.ca + x.mg + x.cl) * 1000;
+  inf.forEach((x, i) => {
     if (!(x.volume > 0)) return;
-    const L = `Инфузия ${i + 1} (${x.name})`, estOsm = x.glucose * 1000 / 18.016 / 10 * 1 + (x.na + x.k + x.ca + x.mg) * 1000;   // оценка снизу: глюкоза + по одной частице на ион
+    const L = `Инфузия ${i + 1} (${x.name})`, est = osmLowerOf(x);
+    if (x.osmKnown && x.osm < est * (1 - OE.contradictionTol)) blocks.push(`${L}: осмолярность ${f1(x.osm)} мОсм/л противоречит составу (по составу не меньше ≈${f1(est)}) — проверьте введённые данные.`);
+    if (access !== 'peripheral') return;
     if (x.glucose > RULES.peripheral.glucoseMaxPct + EPS) blocks.push(`${L}: глюкоза ${f1(x.glucose)}% выше ${f1(RULES.peripheral.glucoseMaxPct)}% — недопустима при периферическом доступе, нужен центральный.`);
-    const osmUse = x.osmKnown ? x.osm : estOsm;
-    if (osmUse >= RULES.peripheral.osmMax - EPS) blocks.push(`${L}: осмолярность ${x.osmKnown ? '' : '(оценка снизу) '}${f1(osmUse)} мОсм/л — периферический доступ недопустим (≥ ${RULES.peripheral.osmMax}).`);
-    else if (!x.osmKnown) periInfNoOsm.push(`Осмолярность инфузии ${i + 1} (${x.name}) не указана: совместимость с периферическим доступом не подтверждена`);
+    if (!x.osmKnown) blocks.push(`${L}: осмолярность не указана — при периферическом доступе совместимость не подтверждена (по составу не меньше ≈${f1(est)} мОсм/л, оценка идеализирована).`);
+    else if (Math.max(x.osm, est) >= RULES.peripheral.osmMax - EPS) blocks.push(`${L}: осмолярность ${f1(Math.max(x.osm, est))} мОсм/л — периферический доступ недопустим (≥ ${RULES.peripheral.osmMax}).`);
   });
   inf.forEach((x, i) => { if (x.unknown.length) blocks.push(`Инфузия ${i + 1} (${x.name}): не указан состав (${x.unknown.join(', ')}) — впишите 0, если компонента нет.`); });
   const unverified = Object.values(RULES.products).filter((p) => p.status !== 'instruction').map((p) => p.name);
   // Неподтверждённые характеристики именно тех компонентов, что вошли в назначение (R07).
   const unverifiedUsed = Object.entries(RULES.products).filter(([k, p]) => p.status !== 'instruction' && (ml[k] || 0) > EPS).map(([, p]) => p.name);
-  unverifiedUsed.push(...periInfNoOsm);
   const incomplete = { gir: drugsLegacy > 0, electrolytes: drugsLegacy > 0, chloride: drugsLegacy > 0 || inf.some((x) => x.volume > 0 && !x.clKnown), reasons: [] };
   if (drugsLegacy > 0) {
     unverifiedUsed.push('Препараты + растворители: состав не указан (глюкоза и электролиты не учтены)');
@@ -188,7 +191,7 @@ function calculate(o) {
   }
   const res = { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, feedStart, feedSlots, girTarget: gir || null, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;
