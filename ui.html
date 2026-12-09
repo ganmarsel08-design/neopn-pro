@@ -70,6 +70,7 @@ function render(){
  m.innerHTML=h;
  if(r.error){$('sheet').innerHTML='';monRender();return}
  const pc=printCells(o,r), over=pc.overflow;
+ if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
@@ -92,7 +93,7 @@ function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Пра�
 <li>Ca глюконат 10% — ${s.caMlKg} мл/кг всегда; Na/K/Mg — с ${s.lytesFromDay}-х суток. <i>Схема ОРИТН.</i></li>
 <li>Основа — глюкоза 10%, добирает остаток объёма; 40% только по разрешению врача (гипогликемия).</li>
 <li>Кормление: каждые ${s.feedEveryH} ч, ${s.feedsPerDay} раз, с ${s.feedStart}.</li>
-<li>Центральный катетер: глюкоза &gt; ${RULES.peripheral.glucoseMaxPct}% или осмолярность &gt; ${RULES.peripheral.osmMax} мОсм/л. <i>КП РК №185 / Excel отделения.</i></li>
+<li>Центральный катетер: глюкоза &gt; ${RULES.peripheral.glucoseMaxPct}% или осмолярность ≥ ${RULES.peripheral.osmMax} мОсм/л. <i>КП РК №185 / Excel отделения.</i></li>
 <li>Нормы КП РК №185 (жидкость фазы I, белок, жиры ≤ ${RULES.kp185.fatMaxGKg} г/кг) показываются как подсказки и ничего не блокируют.</li>
 <li>NaCl 10%, MgSO₄ 25% и 2 ккал/мл у Смофлипида подтверждены врачом отделения 2026-12-09.</li></ul><h3>Препараты и источники чисел</h3><table style="border-collapse:collapse;font-size:12px">${Object.values(RULES.products).map(p=>`<tr><td style="border:1px solid #999;padding:3px 6px">${esc(p.name)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.value)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.source)}</td><td style="border:1px solid #999;padding:3px 6px">${esc(p.status)}</td></tr>`).join('')}</table><p><i>С инструкциями конкретных препаратов ни одна позиция не сверена. ${esc(RULES.validation.text)}</i></p>`}
 rulesRender();

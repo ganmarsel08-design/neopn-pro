@@ -174,6 +174,8 @@ function calculate(o) {
     if (!x.osmKnown) blocks.push(`${L}: осмолярность не указана — при периферическом доступе совместимость не подтверждена (по составу не меньше ≈${f1(est)} мОсм/л, оценка идеализирована).`);
     else if (Math.max(x.osm, est) >= RULES.peripheral.osmMax - EPS) blocks.push(`${L}: осмолярность ${f1(Math.max(x.osm, est))} мОсм/л — периферический доступ недопустим (≥ ${RULES.peripheral.osmMax}).`);
   });
+  // R22: препараты без состава при периферическом доступе — осмолярность неизвестна, как у отдельной инфузии.
+  if (access === 'peripheral' && drugsLegacy > 0) blocks.push(`Препараты и растворители ${f1(drugsLegacy)} мл без состава: осмолярность неизвестна — при периферическом доступе совместимость не подтверждена. Укажите их как инфузию с составом и осмолярностью.`);
   inf.forEach((x, i) => { if (x.unknown.length) blocks.push(`Инфузия ${i + 1} (${x.name}): не указан состав (${x.unknown.join(', ')}) — впишите 0, если компонента нет.`); });
   const unverified = Object.values(RULES.products).filter((p) => p.status !== 'instruction').map((p) => p.name);
   // Неподтверждённые характеристики именно тех компонентов, что вошли в назначение (R07).

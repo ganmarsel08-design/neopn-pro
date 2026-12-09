@@ -14,7 +14,7 @@ function printCells(o, r) {
   const S = RULES.sol, SC = RULES.scheme, kg = r.kg, c = {}, num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
   let overflow = false;
   // R10/R17: ненулевое назначение не округляется до нуля и не искажается: добавляем знаки (до maxDigits), пока относительная погрешность не уложится в relTol; иначе значение «потеряно» и печать блокируется.
-  const lost = [], PR = RULES.print;
+  const lost = [], problems = [], PR = RULES.print;
   const fmt = (x, k = 1) => {
     let s = fmtBase(x, k);
     if (s === '' || !Number.isFinite(x) || x === 0) return s;
@@ -57,12 +57,19 @@ function printCells(o, r) {
     const first = r.feedSlots.find((q) => q.ml > 0);
     c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
     // R18: суточный объём печатается с d знаками; слоты — целые доли 10^-d, остаток округления раздаётся, сумма точно равна напечатанному.
-    const tp = fmt(r.entMl, 2), d = Math.max(2, (tp.split(',')[1] || '').length), unit = 10 ** d, act = r.feedSlots.filter((q) => q.ml > 0).length;
-    const units = Math.round(Number(tp.replace(',', '.')) * unit), baseU = Math.floor(units / act), extra = units - baseU * act;
-    let seen = 0;
+    const tp = fmt(r.entMl, 2), total = Number(tp.replace(',', '.')), act = r.feedSlots.filter((q) => q.ml > 0).length, exact = total / act;
+    // Подбор числа знаков: каждое кормление в пределах relTol от расчётного, сумма точно равна напечатанному суточному объёму.
+    let best = null;
+    for (let d = Math.max(2, (tp.split(',')[1] || '').length); d <= Math.max(2, PR.maxDigits) && !best; d++) {
+      const unit = 10 ** d, units = Math.round(total * unit), baseU = Math.floor(units / act), extra = units - baseU * act;
+      const us = r.feedSlots.map((q) => 0); let seen = 0;
+      r.feedSlots.forEach((q, i) => { if (q.ml > 0) { seen++; us[i] = baseU + (seen > act - extra ? 1 : 0); } });
+      if (us.every((u, i) => r.feedSlots[i].ml === 0 || (u > 0 && Math.abs(u / unit - exact) / exact <= PR.relTol))) best = { d, unit, us };
+    }
+    if (!best) problems.push('Кормления: объём слишком мал — нельзя напечатать каждое кормление с допустимой точностью при точной сумме.');
+    const B = best || { d: 4, unit: 1e4, us: r.feedSlots.map((q) => (q.ml > 0 ? Math.round(q.ml * 1e4) : 0)) };
     r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4);
-      let u = 0; if (q.ml > 0) { seen++; u = baseU + (seen > act - extra ? 1 : 0); }
-      c[col[0] + row] = hm(q.time); c[col[1] + row] = u > 0 ? fmtBase(u / unit, d) : '0'; c[col[2] + row] = 'мл'; });
+      c[col[0] + row] = hm(q.time); c[col[1] + row] = B.us[i] > 0 ? fmtBase(B.us[i] / B.unit, B.d) : '0'; c[col[2] + row] = 'мл'; });
     c.BD20 = tp; c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
   }
   c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
@@ -81,6 +88,10 @@ function printCells(o, r) {
   }
   c.BD33 = fmt(r.gir, 2); c.BD35 = fmt(r.osm, 0);
   Object.assign(c, { AI37: 'Smoflipidi 20%', AQ37: fmt(r.fatKg, 2), AS37: 'г/кг/сутки', AW37: vol(r.ml.fat), AZ37: fmt(r.rateFat, 2) });
+  // R20: предел скорости жиров проверяется по напечатанным значениям: знаков добавляется, пока напечатанная скорость не уложится в предел.
+  { const lim = RULES.fatRateMaxGKgH + 1e-9, g = (t) => Number(t.replace(',', '.')) * S.fat / kg; let t = c.AZ37, d = 2;
+    while (g(t) > lim && d < PR.maxDigits) t = fmtBase(r.rateFat, ++d);
+    if (g(t) > lim) problems.push(`Скорость жиров в бланке (${t} мл/ч) выше предела ${RULES.fatRateMaxGKgH} г/кг/ч после округления.`); else c.AZ37 = t; }
   inf.forEach((x, i) => {
     if (i >= SLOTS.length) { overflow = true; return; }
     const row = SLOTS[i];
@@ -89,9 +100,9 @@ function printCells(o, r) {
     if (row === 38) { c.AN38 = (st ? st + ', ' : '') + dur; c.AW38 = vol(x.volume); } else { c['AN' + row] = st; c['AQ' + row] = dur; }
   });
   for (const k of Object.keys(c)) if (c[k] == null || c[k] === '') delete c[k]; else c[k] = String(c[k]);
-  return { cells: c, overflow, lost };
+  return { cells: c, overflow, lost, problems };
 }
 // Печать разрешена, только если расчёт без ошибок и блокировок и всё поместилось в бланк.
 // Клинический допуск (clinicalReady) не даётся никогда: печать — только исследовательская, с маркировкой (R07).
-const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.mathReady && r.researchPrintReady && pc && !pc.overflow && !(pc.lost && pc.lost.length));
+const printAllowed = (r, pc) => !!(r && !r.errors && !r.error && r.mathReady && r.researchPrintReady && pc && !pc.overflow && !(pc.lost && pc.lost.length) && !(pc.problems && pc.problems.length));
 if (typeof module !== 'undefined') module.exports = { printCells, printAllowed, fmt };

@@ -429,5 +429,37 @@ test('R19: подтверждённое расхождение СУГ перен
   const r = calculate({ ...base, gir: 12, girAccept: true });
   assert.equal(r.girConfirmed.target, 12); close(r.girConfirmed.actual, 4.239, 0.001); assert.equal(calculate({ ...base, gir: 12 }).girConfirmed, null);
 });
+
+// ---- Рецензия ChatGPT по SHA 21166fb: R20–R23 ----
+test('R20: скорость липидов после округления печатной скорости не превышает 0,15 г/кг/ч', () => {
+  const hrs = 3.5 / 0.15, lim = RULES.fatRateMaxGKgH + 1e-6;
+  const x = { ...demo, weight: 530, weightG: 530, bw: 540, birthWeightG: 540, dol: 5, total: 140, enteralMl: 0, milk: '', fatHours: hrs };
+  const r = calculate(x), pc = printCells(x, r);
+  assert.equal(r.error, undefined); close(r.rateFat, 0.3975, 0.0001);
+  if (printAllowed(r, pc)) assert.ok(num(pc.cells.AZ37) * RULES.sol.fat / r.kg <= lim, 'напечатано ' + pc.cells.AZ37);
+  for (let w = 500; w <= 1500; w += 37) {
+    const y = { ...x, weight: w, weightG: w }, ry = calculate(y), py = printCells(y, ry);
+    if (ry.error || !printAllowed(ry, py)) continue;
+    assert.ok(num(py.cells.AZ37) * RULES.sol.fat / ry.kg <= lim, `${w} г: напечатано ${py.cells.AZ37}`);
+  }
+  assert.equal(printAllowed(r, pc), true, 'допустимый случай должен печататься с достаточными знаками');
+});
+test('R21: каждое напечатанное кормление в допуске, сумма точна; иначе печать заблокирована', () => {
+  const slots = (c) => ['AI', 'AO'].flatMap((col) => [18, 19, 20, 21].map((rw) => num(c[col + rw] || 0)));
+  const x = { ...demo, enteralMl: 0.2 }, r = calculate(x), pc = printCells(x, r), v = slots(pc.cells);
+  assert.equal(Math.round(v.reduce((s, q) => s + q, 0) * 1e6), 200000);
+  for (const q of v) assert.ok(Math.abs(q - 0.025) / 0.025 <= RULES.print.relTol, 'слот ' + q);
+  const y = { ...demo, enteralMl: 0.0004 }, ry = calculate(y), py = printCells(y, ry);
+  assert.equal(printAllowed(ry, py), false);
+});
+test('R22: препараты без состава (drugs) при периферическом доступе блокируют лист; при центральном — нет', () => {
+  const p = calculate({ ...base, access: 'peripheral', drugs: 10 });
+  assert.ok(p.blocks.some((s) => /Препарат/.test(s) && /осмолярност/i.test(s))); assert.equal(p.researchPrintReady, false); assert.equal(p.mathReady, true);
+  assert.ok(!calculate({ ...base, access: 'central', drugs: 10 }).blocks.some((s) => /осмолярност/i.test(s)));
+});
+test('R23: вкладка «Правила» говорит «≥» для осмолярности, как алгоритм', () => {
+  const ui = require('node:fs').readFileSync(__dirname + '/ui.html', 'utf8');
+  assert.doesNotMatch(ui, /осмолярность &gt; \$\{RULES\.peripheral\.osmMax\}/); assert.match(ui, /осмолярность ≥ \$\{RULES\.peripheral\.osmMax\}/);
+});
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);
