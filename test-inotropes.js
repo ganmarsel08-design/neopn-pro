@@ -4,13 +4,19 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { DRUGS, DRUG_SRC } = require('./drugs');
+const { DRUGS, DRUG_SRC, DRUG_LOCAL, DRUG_LOCAL_STATUS } = require('./drugs');
 const I = require('./inotropes');
 const { INO, inoPrep, inoRun, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings } = I;
 const get = (id) => INO.find((x) => x.id === id);
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 
 function run(test, close) {
+  test('инотропы: формулы в реестре (DRUG_LOCAL) дословно совпадают с inotropes.js, статус department/pending_validation', () => {
+    assert.equal(DRUG_LOCAL_STATUS, 'department/pending_validation');
+    assert.deepEqual(Object.keys(DRUG_LOCAL).sort(), INO.map((i) => i.id).sort());
+    for (const i of INO) assert.equal(DRUG_LOCAL[i.id], i.formula, i.id);
+  });
+
   test('ино: четыре препарата отделения, Карденор — отдельной позицией со своим делителем 1000 (не 2000)', () => {
     assert.deepEqual(INO.map((x) => x.id), ['adr', 'dopa', 'dobu', 'nor']);
     assert.match(get('nor').n, /Карденор/); assert.equal(get('nor').stock, 1000); assert.ok(!/2000/.test(get('nor').formula));

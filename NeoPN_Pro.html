@@ -17,7 +17,7 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 @media print{body{background:#fff}header,.card,nav,.noprint,.foot{display:none!important}main{max-width:none;margin:0;padding:0}.sheet{border:0;padding:0}#view-mon{page-break-before:always}@page{size:A4 landscape;margin:6mm}body.noprint-all main>*{display:none!important}body.noprint-all main::before{content:'Печать запрещена: расчёт не готов, есть блокировка или назначения не помещаются в бланк. Исправьте данные в программе.';display:block;font:16px sans-serif;border:2px solid #b00;color:#b00;padding:12px}.pw{overflow:visible}}
 .dg-top{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px}#dq{flex:1;min-width:220px;padding:10px 12px;border:1px solid #d5dde5;border-radius:10px;font:inherit;font-size:15px;background:#fff}.dg-w{font-size:12px;color:#6b7a87}.dg-w input{display:block;width:110px;margin-top:2px;padding:9px 10px;border:1px solid #d5dde5;border-radius:10px;font:inherit;font-size:15px}
 .dg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.dg-chips button{border:1px solid #d5dde5;background:#fff;color:#3d4f5e;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.dg-chips button.on{background:#2f6f7e;border-color:#2f6f7e;color:#fff}
-.dg-wrap{display:grid;grid-template-columns:270px 1fr;gap:12px;align-items:start}.dg-list{background:#fff;border:1px solid #e3e8ee;border-radius:12px;max-height:75vh;overflow:auto}.dg-list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0f3f6;background:none;padding:9px 12px;font:inherit;cursor:pointer;color:#1d2b36}.dg-list button:hover{background:#f6f9fb}.dg-list button.on{background:#eaf3f5;box-shadow:inset 3px 0 #2f6f7e}.dg-list small{display:block;color:#7a8894;font-size:12px;margin-top:1px}.dg-list .gh{padding:10px 12px 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a97a3}
+.dg-wrap{display:grid;grid-template-columns:270px 1fr;gap:12px;align-items:start}.dg-miss{padding:8px 12px;border-bottom:1px solid #f0f3f6;color:#7a8794;font-size:14px}.dg-miss small{display:block;font-size:11.5px;margin-top:2px}.dg-list{background:#fff;border:1px solid #e3e8ee;border-radius:12px;max-height:75vh;overflow:auto}.dg-list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0f3f6;background:none;padding:9px 12px;font:inherit;cursor:pointer;color:#1d2b36}.dg-list button:hover{background:#f6f9fb}.dg-list button.on{background:#eaf3f5;box-shadow:inset 3px 0 #2f6f7e}.dg-list small{display:block;color:#7a8894;font-size:12px;margin-top:1px}.dg-list .gh{padding:10px 12px 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a97a3}
 .dg-card{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:16px 18px;line-height:1.45;color:#1d2b36}.dg-card h2{margin:0;font-size:20px;font-weight:600}.dg-card .sub{color:#6b7a87;font-size:13px;margin:2px 0 12px}.dg-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dg-src{border-radius:10px;padding:10px 12px;font-size:13.5px}.dg-src h3{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}.dg-src p{margin:0 0 6px}.dg-src a{color:#5b6f80;font-size:12px}.dg-kz{background:#f1f6fb}.dg-kz h3{color:#335f8a}.dg-in{background:#f1f8f3}.dg-in h3{color:#2f6b4a}.dg-none{color:#8a97a3;font-style:italic}
 .dg-diff{background:#fff8e8;border:1px solid #f1e0b5;color:#6b5217;border-radius:10px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.dg-note{color:#5b6f80;font-size:13px;margin-top:10px}
 .dg-calc{margin-top:14px}.dg-calc h3{font-size:13px;margin:0 0 6px;color:#3d4f5e;font-weight:600}.dg-calc table{border-collapse:collapse;width:100%;font-size:14px}.dg-calc td,.dg-calc th{padding:6px 8px;border-bottom:1px solid #eef2f5;text-align:left}.dg-calc th{font-weight:500;color:#7a8894;font-size:12px}.dg-calc td.n{font-variant-numeric:tabular-nums;white-space:nowrap}.dg-tag{font-size:11px;color:#7a8894;white-space:nowrap}.dg-hint{color:#8a97a3;font-size:13px}.dg-foot{margin-top:14px;font-size:12px;color:#8a97a3}
@@ -838,7 +838,9 @@ function drugInfusion(d, kg) {
   if (Math.abs((c.mg || 0) - inf.stock) > 1e-9) return { blocked: 'концентрация ампулы не совпадает с принятой для разведения — сверить данные' };
   const f = MASS[inf.u.split('/')[0]];
   const mg = inf.per1 * f * kg * 60 * 50;
-  return { mg, stockMl: mg / inf.stock, total: 50, rates: inf.range.map((x) => [x, x / inf.per1]) };
+  const stockMl = mg / inf.stock;
+  if (!(stockMl > 0) || stockMl >= 50) return { blocked: `невозможное разведение: нужно ${stockMl.toFixed(1)} мл препарата при конечном объёме 50 мл — концентрацию и схему сверить` };
+  return { mg, stockMl, total: 50, rates: inf.range.map((x) => [x, x / inf.per1]) };
 }
 
 // Пять раздельных статусов. «Проверено» ставится только записью rev (кто и когда проверил) — расчёт автора за проверку не считается.
@@ -856,6 +858,81 @@ function drugStatus(d) {
   const kz = pick('kz', d.kz), intl = pick('intl', d.intl), label = rev.label ? 'checked' : 'pending';
   return { kz, intl, label, agree, unchecked: kz === 'pending' || intl === 'pending' || label !== 'checked' };
 }
+
+// Проверка введённой дозы по строкам dose карточки. Это НЕ клиническая максимальная доза: границы — наименьшее и наибольшее значение,
+// которое названо в источниках карточки (протокол РК / международный). Выход за границы — повод остановиться и проверить, а не запрет.
+// Единица должна совпасть со строкой: мкг вместо мг, «на ребёнка» вместо «на кг» → unit-mismatch (пересчёт молча не делается).
+function drugDoseCheck(d, v, unit) {
+  const rows = (d && d.dose) || [];
+  if (!rows.length) return { level: 'nodata', msg: 'в карточке нет строк доз — проверить нечем' };
+  if (typeof v !== 'number' || !(v > 0) || !Number.isFinite(v)) return { level: 'invalid', msg: 'доза должна быть положительным числом' };
+  const same = rows.filter((r) => r.u === unit);
+  if (!same.length) return { level: 'unit-mismatch', msg: `единица «${unit}» не совпадает с карточкой (${[...new Set(rows.map((r) => r.u))].join(', ')}) — пересчёт не выполняется` };
+  const lo = Math.min(...same.map((r) => r.v[0])), hi = Math.max(...same.map((r) => r.v[1]));
+  if (v > hi) return { level: 'above-documented', lo, hi, msg: `выше наибольшей дозы из источников карточки (${hi} ${unit})` };
+  if (v < lo) return { level: 'below-documented', lo, hi, msg: `ниже наименьшей дозы из источников карточки (${lo} ${unit})` };
+  return { level: 'within', lo, hi, msg: 'в пределах доз из источников карточки' };
+}
+
+// Локальная практика отделения (врач): только те препараты, для которых схема передана. Формулы — дословно как в inotropes.js
+// (тест test-inotropes сверяет совпадение). Для милринона и Вазостенона схемы не подтверждены и не выдумываются.
+const DRUG_LOCAL = {
+  adr: 'масса × 0,5 × 1440 / 1800', dopa: 'масса × 5 × 1440 / 40000', dobu: 'масса × 5 × 1440 / 12500', nor: 'масса × 0,5 × 1440 / 1000',
+};
+const DRUG_LOCAL_STATUS = 'department/pending_validation';
+
+// Реестр: по строке на каждую схему каждого препарата (протокол РК, международная, локальная) — схемы не склеиваются.
+// Препарат без схем получает одну строку scheme:'none'. status — статус проверки именно этой схемы.
+function drugRegistry() {
+  const rows = [];
+  for (const d of DRUGS) {
+    const st = drugStatus(d), blocked = (d.conc || []).some((c) => c.ok !== true);
+    const base = { id: d.id, group: d.g, name: d.n, trade: d.tn || '', form: d.f || '', concBlocked: blocked };
+    for (const [k, t] of d.kz || []) rows.push({ ...base, scheme: 'kz', src: (DRUG_SRC[k] || [k])[0], text: t, status: st.kz });
+    for (const [k, t] of d.intl || []) rows.push({ ...base, scheme: 'intl', src: (DRUG_SRC[k] || [k])[0], text: t, status: st.intl });
+    if (DRUG_LOCAL[d.id]) rows.push({ ...base, scheme: 'local', src: 'врач ОРИТН Жамбыл (локальная схема)', text: DRUG_LOCAL[d.id], status: DRUG_LOCAL_STATUS });
+    if (!rows.some((r) => r.id === d.id)) rows.push({ ...base, scheme: 'none', src: 'нет данных в источниках', text: '', status: 'nodata' });
+  }
+  return rows;
+}
+
+// Нужны неонатальной реанимации, но в перечне закупок ОРИТН их нет. Здесь — только названия: форма, концентрация, дозы и схемы
+// НЕ внесены и не придумываются. Сначала отделение подтверждает, какие формы и концентрации используются.
+const NOT_IN_LIST = 'не в перечне: форма и концентрация не согласованы';
+const DRUG_MISSING = [
+  { id: 'caf-cit', n: 'Кофеин цитрат', g: 'Дыхательные стимуляторы', who: 'врач ОРИТН' },
+  { id: 'caf-benz', n: 'Кофеин-бензоат натрия', g: 'Дыхательные стимуляторы', who: 'врач ОРИТН' },
+  { id: 'sild', n: 'Силденафил', g: 'Лёгочная гипертензия', who: 'врач ОРИТН' },
+  { id: 'morph', n: 'Морфин', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'fent', n: 'Фентанил', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'midaz', n: 'Мидазолам', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'phenob', n: 'Фенобарбитал', g: 'Противосудорожные', who: 'врач ОРИТН' },
+  { id: 'levet', n: 'Леветирацетам', g: 'Противосудорожные', who: 'врач ОРИТН' },
+  { id: 'hydrocort', n: 'Гидрокортизон', g: 'Гормоны', who: 'врач ОРИТН' },
+  // Предложения разработчика — отделение решает, нужны ли они; не из перечня врача.
+  { id: 'naloxone', n: 'Налоксон', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'bicarb', n: 'Натрия гидрокарбонат', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'atropine', n: 'Атропин', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'vasopr', n: 'Вазопрессин', g: 'Инотропы и вазоактивные', who: 'предложение разработчика' },
+  { id: 'ketam', n: 'Кетамин', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'dexmed', n: 'Дексмедетомидин', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'vecur', n: 'Векуроний', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'rocur', n: 'Рокуроний', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'ampi', n: 'Ампициллин', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefotax', n: 'Цефотаксим', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'ceftri', n: 'Цефтриаксон', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefaz', n: 'Цефазолин', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefep', n: 'Цефепим', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'colist', n: 'Колистиметат (колистин)', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'linez', n: 'Линезолид', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'acyc', n: 'Ацикловир', g: 'Противогрибковые и противовирусные', who: 'предложение разработчика' },
+  { id: 'valganc', n: 'Валганцикловир', g: 'Противогрибковые и противовирусные', who: 'предложение разработчика' },
+  { id: 'insul', n: 'Инсулин короткого действия', g: 'Гормоны', who: 'предложение разработчика' },
+  { id: 'heparin', n: 'Гепарин', g: 'Гематология и иммунология', who: 'предложение разработчика' },
+  { id: 'vitd', n: 'Колекальциферол (витамин D)', g: 'Витамины и железо', who: 'предложение разработчика' },
+  { id: 'spiro', n: 'Спиронолактон', g: 'Диуретики', who: 'предложение разработчика' },
+  { id: 'hctz', n: 'Гидрохлоротиазид', g: 'Диуретики', who: 'предложение разработчика' },
+].map((m) => ({ ...m, status: NOT_IN_LIST }));
 
 const DRUG_REVIEW = { independent: false, status: 'Исследовательский справочник: дозы взяты из источников и ещё не проверены независимо; не для назначения.' };
 
@@ -1041,6 +1118,8 @@ function drugsList(){
   const hit=DRUGS.filter(d=>(!drugGrp||d.g===drugGrp)&&(!q||(d.n+' '+d.tn).toLowerCase().includes(q)));
   if(!drugSel||!hit.some(d=>d.id===drugSel))drugSel=hit[0]?hit[0].id:null;
   let html='',last='';for(const d of hit){if(d.g!==last){html+=`<div class="gh">${esc(d.g)}</div>`;last=d.g}html+=`<button data-id="${d.id}" class="${d.id===drugSel?'on':''}">${esc(d.n)}<small>${esc(d.tn)}</small></button>`}
+  const miss=DRUG_MISSING.filter(m=>!drugGrp&&(!q||m.n.toLowerCase().includes(q)));
+  if(miss.length)html+=`<div class="gh">Нужны ОРИТН, но не в перечне — карточек нет, дозы не внесены</div>`+miss.map(m=>`<div class="dg-miss">${esc(m.n)}<small>${esc(m.g)} · ${m.who==='врач ОРИТН'?'указан врачом':'предложение разработчика'} · форма и концентрация не согласованы</small></div>`).join('');
   $('dlist').innerHTML=html||'<div class="gh">Ничего не найдено</div>';
 }
 function drugSrc(list,cls,title){

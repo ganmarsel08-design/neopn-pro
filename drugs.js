@@ -305,7 +305,9 @@ function drugInfusion(d, kg) {
   if (Math.abs((c.mg || 0) - inf.stock) > 1e-9) return { blocked: 'концентрация ампулы не совпадает с принятой для разведения — сверить данные' };
   const f = MASS[inf.u.split('/')[0]];
   const mg = inf.per1 * f * kg * 60 * 50;
-  return { mg, stockMl: mg / inf.stock, total: 50, rates: inf.range.map((x) => [x, x / inf.per1]) };
+  const stockMl = mg / inf.stock;
+  if (!(stockMl > 0) || stockMl >= 50) return { blocked: `невозможное разведение: нужно ${stockMl.toFixed(1)} мл препарата при конечном объёме 50 мл — концентрацию и схему сверить` };
+  return { mg, stockMl, total: 50, rates: inf.range.map((x) => [x, x / inf.per1]) };
 }
 
 // Пять раздельных статусов. «Проверено» ставится только записью rev (кто и когда проверил) — расчёт автора за проверку не считается.
@@ -324,6 +326,81 @@ function drugStatus(d) {
   return { kz, intl, label, agree, unchecked: kz === 'pending' || intl === 'pending' || label !== 'checked' };
 }
 
+// Проверка введённой дозы по строкам dose карточки. Это НЕ клиническая максимальная доза: границы — наименьшее и наибольшее значение,
+// которое названо в источниках карточки (протокол РК / международный). Выход за границы — повод остановиться и проверить, а не запрет.
+// Единица должна совпасть со строкой: мкг вместо мг, «на ребёнка» вместо «на кг» → unit-mismatch (пересчёт молча не делается).
+function drugDoseCheck(d, v, unit) {
+  const rows = (d && d.dose) || [];
+  if (!rows.length) return { level: 'nodata', msg: 'в карточке нет строк доз — проверить нечем' };
+  if (typeof v !== 'number' || !(v > 0) || !Number.isFinite(v)) return { level: 'invalid', msg: 'доза должна быть положительным числом' };
+  const same = rows.filter((r) => r.u === unit);
+  if (!same.length) return { level: 'unit-mismatch', msg: `единица «${unit}» не совпадает с карточкой (${[...new Set(rows.map((r) => r.u))].join(', ')}) — пересчёт не выполняется` };
+  const lo = Math.min(...same.map((r) => r.v[0])), hi = Math.max(...same.map((r) => r.v[1]));
+  if (v > hi) return { level: 'above-documented', lo, hi, msg: `выше наибольшей дозы из источников карточки (${hi} ${unit})` };
+  if (v < lo) return { level: 'below-documented', lo, hi, msg: `ниже наименьшей дозы из источников карточки (${lo} ${unit})` };
+  return { level: 'within', lo, hi, msg: 'в пределах доз из источников карточки' };
+}
+
+// Локальная практика отделения (врач): только те препараты, для которых схема передана. Формулы — дословно как в inotropes.js
+// (тест test-inotropes сверяет совпадение). Для милринона и Вазостенона схемы не подтверждены и не выдумываются.
+const DRUG_LOCAL = {
+  adr: 'масса × 0,5 × 1440 / 1800', dopa: 'масса × 5 × 1440 / 40000', dobu: 'масса × 5 × 1440 / 12500', nor: 'масса × 0,5 × 1440 / 1000',
+};
+const DRUG_LOCAL_STATUS = 'department/pending_validation';
+
+// Реестр: по строке на каждую схему каждого препарата (протокол РК, международная, локальная) — схемы не склеиваются.
+// Препарат без схем получает одну строку scheme:'none'. status — статус проверки именно этой схемы.
+function drugRegistry() {
+  const rows = [];
+  for (const d of DRUGS) {
+    const st = drugStatus(d), blocked = (d.conc || []).some((c) => c.ok !== true);
+    const base = { id: d.id, group: d.g, name: d.n, trade: d.tn || '', form: d.f || '', concBlocked: blocked };
+    for (const [k, t] of d.kz || []) rows.push({ ...base, scheme: 'kz', src: (DRUG_SRC[k] || [k])[0], text: t, status: st.kz });
+    for (const [k, t] of d.intl || []) rows.push({ ...base, scheme: 'intl', src: (DRUG_SRC[k] || [k])[0], text: t, status: st.intl });
+    if (DRUG_LOCAL[d.id]) rows.push({ ...base, scheme: 'local', src: 'врач ОРИТН Жамбыл (локальная схема)', text: DRUG_LOCAL[d.id], status: DRUG_LOCAL_STATUS });
+    if (!rows.some((r) => r.id === d.id)) rows.push({ ...base, scheme: 'none', src: 'нет данных в источниках', text: '', status: 'nodata' });
+  }
+  return rows;
+}
+
+// Нужны неонатальной реанимации, но в перечне закупок ОРИТН их нет. Здесь — только названия: форма, концентрация, дозы и схемы
+// НЕ внесены и не придумываются. Сначала отделение подтверждает, какие формы и концентрации используются.
+const NOT_IN_LIST = 'не в перечне: форма и концентрация не согласованы';
+const DRUG_MISSING = [
+  { id: 'caf-cit', n: 'Кофеин цитрат', g: 'Дыхательные стимуляторы', who: 'врач ОРИТН' },
+  { id: 'caf-benz', n: 'Кофеин-бензоат натрия', g: 'Дыхательные стимуляторы', who: 'врач ОРИТН' },
+  { id: 'sild', n: 'Силденафил', g: 'Лёгочная гипертензия', who: 'врач ОРИТН' },
+  { id: 'morph', n: 'Морфин', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'fent', n: 'Фентанил', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'midaz', n: 'Мидазолам', g: 'Седация, анальгезия, миорелаксанты', who: 'врач ОРИТН' },
+  { id: 'phenob', n: 'Фенобарбитал', g: 'Противосудорожные', who: 'врач ОРИТН' },
+  { id: 'levet', n: 'Леветирацетам', g: 'Противосудорожные', who: 'врач ОРИТН' },
+  { id: 'hydrocort', n: 'Гидрокортизон', g: 'Гормоны', who: 'врач ОРИТН' },
+  // Предложения разработчика — отделение решает, нужны ли они; не из перечня врача.
+  { id: 'naloxone', n: 'Налоксон', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'bicarb', n: 'Натрия гидрокарбонат', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'atropine', n: 'Атропин', g: 'Реанимация новорождённых', who: 'предложение разработчика' },
+  { id: 'vasopr', n: 'Вазопрессин', g: 'Инотропы и вазоактивные', who: 'предложение разработчика' },
+  { id: 'ketam', n: 'Кетамин', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'dexmed', n: 'Дексмедетомидин', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'vecur', n: 'Векуроний', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'rocur', n: 'Рокуроний', g: 'Седация, анальгезия, миорелаксанты', who: 'предложение разработчика' },
+  { id: 'ampi', n: 'Ампициллин', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefotax', n: 'Цефотаксим', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'ceftri', n: 'Цефтриаксон', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefaz', n: 'Цефазолин', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'cefep', n: 'Цефепим', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'colist', n: 'Колистиметат (колистин)', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'linez', n: 'Линезолид', g: 'Антибиотики', who: 'предложение разработчика' },
+  { id: 'acyc', n: 'Ацикловир', g: 'Противогрибковые и противовирусные', who: 'предложение разработчика' },
+  { id: 'valganc', n: 'Валганцикловир', g: 'Противогрибковые и противовирусные', who: 'предложение разработчика' },
+  { id: 'insul', n: 'Инсулин короткого действия', g: 'Гормоны', who: 'предложение разработчика' },
+  { id: 'heparin', n: 'Гепарин', g: 'Гематология и иммунология', who: 'предложение разработчика' },
+  { id: 'vitd', n: 'Колекальциферол (витамин D)', g: 'Витамины и железо', who: 'предложение разработчика' },
+  { id: 'spiro', n: 'Спиронолактон', g: 'Диуретики', who: 'предложение разработчика' },
+  { id: 'hctz', n: 'Гидрохлоротиазид', g: 'Диуретики', who: 'предложение разработчика' },
+].map((m) => ({ ...m, status: NOT_IN_LIST }));
+
 const DRUG_REVIEW = { independent: false, status: 'Исследовательский справочник: дозы взяты из источников и ещё не проверены независимо; не для назначения.' };
 
-if (typeof module !== 'undefined') module.exports = { DRUGS, DRUG_SRC, DRUG_REVIEW, drugDose, drugInfusion, drugStatus, weightProblem };
+if (typeof module !== 'undefined') module.exports = { DRUGS, DRUG_SRC, DRUG_REVIEW, DRUG_MISSING, DRUG_LOCAL, DRUG_LOCAL_STATUS, drugDose, drugInfusion, drugStatus, drugDoseCheck, drugRegistry, weightProblem };
