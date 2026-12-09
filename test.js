@@ -217,7 +217,7 @@ test('R28: у фосфата явно instructionVerified:false, блокиро�
   const r = calculate({ ...base, p: 1 }); assert.ok(r.blocks.some((b) => b.includes('Фосфат')) && r.blocks.some((b) => b.includes('Ca + P')));
 });
 test('R29: расхождения с инструкциями РК внесены в реестр и показываются, схема не менялась', () => {
-  assert.equal(RULES.labelDiscrepancies.length, 3); assert.ok(RULES.labelNote.includes('фармацевт'));
+  assert.equal(RULES.labelDiscrepancies.length, 4); assert.ok(RULES.labelNote.includes('фармацевт'));
   assert.equal(RULES.scheme.ceil.aa, 4); assert.equal(RULES.scheme.ceil.fat, 3.5); assert.equal(RULES.fatRateMaxGKgH, 0.15);
   const r = calculate({ ...base, dol: 8, ga: 28, fatHours: 24 });
   assert.ok(r.deviations.some((d) => d.key === 'aaLabel'));      // 4 г/кг > 2,5 недоношенным
@@ -225,6 +225,23 @@ test('R29: расхождения с инструкциями РК внесен�
   assert.ok(r.deviations.some((d) => d.key === 'fatRateLabel'));   // 3,5/24 = 0,146 > 0,125 г/кг/ч
   const slow = calculate({ ...base, dol: 2, fatHours: 24 }); assert.equal(slow.deviations.some((d) => d.key === 'fatRateLabel'), false);
   const t = calculate({ ...base, dol: 8, ga: 39 }); assert.equal(t.deviations.some((d) => d.key === 'aaLabel'), false);
+});
+test('R26 доп.: обе оценки осмолярности и неподтверждённый доступ попадают в плашку печати', () => {
+  const r = calculate({ weightG: 1000, dol: 4, ga: 28, birthWeightG: 1000, total: 60, enteralMl: 0, access: 'peripheral', mg: 0.5, na: 2, k: 1 });
+  const w = r.printWarnings.join(' '); assert.ok(w.includes('Периферический доступ не подтверждён') && w.includes('2030') && w.includes('4065'));
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ui.html'), 'utf8'); assert.ok(/class="rp">[^`]*printWarnings/.test(html));
+  assert.deepEqual(calculate(base).printWarnings, []);
+});
+test('R27 доп.: энтеральный объём без молока помечает энтеральные показатели неполными', () => {
+  const r = calculate({ ...base, milk: undefined });
+  for (const k of ['kcal', 'prot', 'fat', 'carb', 'k', 'na', 'ca', 'mg', 'cl']) assert.equal(r.nutrients.incomplete[k], true, k);
+  assert.ok(r.nutrients.incomplete.reasons.some((x) => x.includes('без указания молока')));
+  const z = calculate({ ...base, milk: undefined, enteralMl: 0 }); assert.equal(z.nutrients.incomplete.prot, false);
+});
+test('Аминовен: скорость 0,1 г/кг/ч из инструкции — отклонение, доза по схеме не меняется', () => {
+  assert.ok(RULES.labelDiscrepancies.some((d) => d.key === 'aaRate')); assert.equal(RULES.labelLimits.aminovenMaxRateGKgH, 0.1);
+  const r = calculate({ ...base, dol: 8 }); assert.ok(r.deviations.some((d) => d.key === 'aaRateLabel')); assert.equal(r.aaKg, 4);
+  assert.equal(calculate({ ...base, dol: 1, enteralMl: 0 }).deviations.some((d) => d.key === 'aaRateLabel'), false);
 });
 test('clinicalReady всегда false: ни успешный расчёт, ни ошибка, ни блокировка его не снимают', () => {
   for (const x of [base, { ...base, ca: 0 }, { ...base, weightG: 0 }, { ...base, total: 20, enteralMl: 0 }, {}]) assert.equal(calculate(x).clinicalReady, false);

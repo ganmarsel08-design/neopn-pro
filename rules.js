@@ -25,12 +25,13 @@ const RULES = {
   fatRateMaxGKgH: 0.15,                 // г/кг/ч — скорость жиров (excel)
   atomic: { k: 39.098, na: 22.99, ca: 40.078, mg: 24.305, cl: 35.45 },   // г/моль — пересчёт мг молока в ммоль (значения прежние)
   peripheral: { glucoseMaxPct: 12.5, osmMax: 900 },     // глюкоза > 12,5% или осмолярность ≥ 900 мОсм/л — центральный катетер (КП РК №185 от 28.07.2023, п. 2.6.4: периферически < 900) (kp185/excel; граница osm требует сверки)
-  labelLimits: { smofMaxGKgDay: 3, smofNeonatalRateGKgH: 0.125, aminovenInfantPretermGKgDay: 2.5 },
+  labelLimits: { smofMaxGKgDay: 3, smofNeonatalRateGKgH: 0.125, aminovenInfantPretermGKgDay: 2.5, aminovenMaxRateGKgH: 0.1 },
   // R29: расхождения локальной схемы с опубликованными инструкциями РК. Источник — независимое ревью 4620e20; по первоисточнику Claude не сверял. Схема отделения не менялась.
   labelDiscrepancies: [
     { key: 'smofDose', product: 'Смофлипид 20%', reg: 'РК-ЛС-5 №021591', label: 'максимум 3 г/кг/сут', local: 'потолок 3,5 г/кг/сут', status: 'needs-agreement' },
     { key: 'smofRate', product: 'Смофлипид 20%', reg: 'РК-ЛС-5 №021591', label: 'новорождённым не более 0,125 г/кг/ч', local: 'до 0,15 г/кг/ч (excel)', status: 'needs-agreement' },
-    { key: 'aaPreterm', product: 'Аминовен Инфант 10%', reg: 'опубликованная инструкция', label: 'недоношенным максимум 2,5 г/кг/сут', local: 'потолок 4 г/кг/сут', status: 'needs-agreement' } ],
+    { key: 'aaPreterm', product: 'Аминовен Инфант 10%', reg: 'опубликованная инструкция', label: 'недоношенным максимум 2,5 г/кг/сут', local: 'потолок 4 г/кг/сут', status: 'needs-agreement' },
+    { key: 'aaRate', product: 'Аминовен Инфант 10%', reg: 'https://tab.103.kz/aminoven-infant-instruktsiya/ — «Режим дозирования» (по ревью; страница Claude не открылась)', label: 'максимальная скорость 0,1 г/кг/ч', local: 'основной раствор 24 ч: при 4 г/кг ≈0,167 г/кг/ч', status: 'needs-agreement' } ],
   labelNote: 'Расхождения требуют согласования отделением и подтверждения актуальных инструкций фармацевтом.',    // Смофлипид, справочно (label-us); локальная схема допускает до 3,5 — показывается как расхождение
   // Нормы КП РК №185 — ПАРЕНТЕРАЛЬНАЯ часть (не суммарное поступление): подсказки и расхождения, ничего не блокируют.
   kp185: {
