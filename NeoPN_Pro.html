@@ -7,7 +7,7 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}label{font-size:12px;color:#456}label input,label select{display:block;width:100%;margin-top:2px;padding:6px;border:1px solid #b8c6d3;border-radius:5px;font:inherit;color:#14283a}
 .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px}.chk{display:flex;gap:5px;align-items:center;font-size:13px;color:#14283a}.chk input{width:auto;margin:0}
 .msg{padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}.warn{background:#fff3d8;border:1px solid #e7c87c;color:#6a4508}.note{background:#e8f1fa;border:1px solid #b9d3ea}.err{background:#fde8e8;border:1px solid #e3a3a3;color:#7a1f1f}
-.hint{font-size:12px;margin-top:4px}.ok{color:#17703a}.low,.high{color:#a0430b;font-weight:600}
+.fh{display:none;margin-top:8px;padding:8px;border:1px solid #b8c6d3;border-radius:8px;background:#f4f8fb}.fh.on{display:block}.fh .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}.fh label{font-size:12px}.fh input{width:100%;padding:5px;border:1px solid #b8c6d3;border-radius:5px;font:inherit}.fh .t{margin-top:6px;font-size:13px}.hint{font-size:12px;margin-top:4px}.ok{color:#17703a}.low,.high{color:#a0430b;font-weight:600}
 .sheet{background:#fff;border:1px solid #888;padding:10px;font-size:12px}.sheet table:not(.xp):not(.xm){border-collapse:collapse;width:100%}.sheet table:not(.xp):not(.xm) td,.sheet table:not(.xp):not(.xm) th{border:1px solid #777;padding:3px 5px}.sheet th{background:#e9eef3;font-weight:600}.num{text-align:right}
 .hd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-bottom:6px}.hd div{border:1px solid #777;padding:3px 6px}.title{text-align:center;font-weight:700;font-size:14px;margin:4px 0}
 .xm,.xp{border-collapse:collapse;table-layout:fixed;font-family:Calibri,Arial,sans-serif;background:#fff;color:#000}.xm td,.xp td{padding:0 1px;overflow:hidden;line-height:1.1;position:relative;white-space:nowrap}.xp td.dg{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#000 calc(50% - .8px),#000 calc(50% + .8px),transparent calc(50% + .8px))}.rv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}.pw{overflow-x:auto}.ps{font-size:10px;margin-top:4px}.xm td.dg{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#000 calc(50% - .8px),#000 calc(50% + .8px),transparent calc(50% + .8px))}.mh{font-size:11px;margin-bottom:4px}
@@ -590,4 +590,18 @@ $('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('
 $('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
 $('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
 render();
+
+// Кормление по часам: нажатие на «Энтерально» открывает сетку кормлений отделения; в каждой ячейке можно писать суммой («10+2,0»); сумма идёт в «Энтерально, мл/сут».
+(function(){
+  const sc=RULES.scheme,box=document.createElement('div');box.className='fh';box.id='fh';
+  const t0=Number(String(sc.feedStart).split(':')[0]),times=Array.from({length:sc.feedsPerDay},(_,i)=>String((t0+i*sc.feedEveryH)%24).padStart(2,'0')+':00');
+  box.innerHTML='<b style="font-size:13px">Кормление по часам, мл</b> <span class="hint" style="color:#567">— пишите объём каждого кормления, можно суммой: 10+2,0. Отменили — 0 или пусто. Срыгнул — впишите фактически усвоенное.</span><div class="g">'+times.map((t,i)=>`<label>${t}<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('')+'</div><div class="t" id="fhT"></div>';
+  const ent=$('enteral'),lab=ent.closest('label');lab.parentNode.insertBefore(box,lab.nextSibling);
+  const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0);
+  const sum=()=>[...box.querySelectorAll('input')].reduce((a,i)=>a+val(i.value),0);
+  const done=()=>{const any=[...box.querySelectorAll('input')].some(i=>i.value.trim()!=='');if(!any)return;const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent='Всего за сутки: '+f(q,2)+' мл → в расчёт'};
+  ent.addEventListener('focus',()=>box.classList.add('on'));ent.addEventListener('click',()=>box.classList.add('on'));
+  box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
+  ent.addEventListener('input',e=>{if(e.isTrusted)box.querySelectorAll('input').forEach(i=>i.value='');$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+})();
 </script></body></html>
