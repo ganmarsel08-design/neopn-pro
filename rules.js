@@ -73,7 +73,14 @@ Object.assign(RULES.products.fat, { nominal: 'Смофлипид 20%, 100 мл',
 Object.assign(RULES.products.na, { nominal: 'NaCl 10%, 200 мл (фото флакона; аптечное изготовление, в перечне закупок позиции нет, в перечне только NaCl 0,9%)', concentration: { ...CONC, source: CONC.source + ' + фото флакона' } });
 Object.assign(RULES.products.k, { nominal: 'KCl 40 мг/мл, 10 мл', concentration: { ...CONC } });
 Object.assign(RULES.products.ca, { nominal: 'Ca глюконат 10%, 10 мл', concentration: { ...CONC } });
-Object.assign(RULES.products.mg, { nominal: 'MgSO₄ 25%, 5 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.mg, { nominal: 'MgSO₄ 25%, 5 мл', concentration: { ...CONC,
+  source: CONC.source + ' + фото коробки и листка-вкладыша (АО «Химфарм», Шымкент; РК-ЛС-5 №014343)',
+  leafletSeen: true,
+  composition: '5 мл содержат магния сульфата гептагидрата 1,25 г (≈5,07 ммоль, ≈1,014 ммоль/мл Mg); вспомогательные: 0,1 М HCl или NaOH до pH 5,5–7,0, вода для инъекций',
+  leafletPediatric: 'дефицит Mg: 100 мг/кг (0,4 мл/кг 25% или 0,4 ммоль/кг) однократно, повтор через 12 ч при необходимости; судороги: 20–40 мг/кг (0,08–0,16 мл/кг 25%) каждые 4–6 ч. Это показания листка, не схема ПП ОРИТН',
+  osmolarityInLeaflet: false,
+  osmNote: 'в прочитанных частях листка не указана; 4065 Excel vs ≈2030 расчётная',
+  toConfirm: ['осмолярность', 'точность дозирования'] } });
 RULES.products.p.concentration = { source: CONC.source, confirmed: false, note: 'фосфата или глицерофосфата в перечне нет' };
 // Дорожная карта: позиции есть в отделении, но в расчёт НЕ входят. Автоматического назначения витаминов нет до проверки инструкций и совместимости.
 RULES.roadmap = [

@@ -499,6 +499,7 @@ test('собранный NeoPN_Pro.html разбирается без синта
 });
 test('реестр: концентрации подтверждены перечнем, но инструкции не сверены; дорожная карта не влияет на расчёт', () => {
   for (const k of ['g10', 'g40', 'aa', 'fat', 'na', 'k', 'ca', 'mg']) { const p = RULES.products[k]; assert.ok(p.nominal && p.concentration && p.concentration.instructionVerified === false, k); assert.notEqual(p.status, 'instruction', k); assert.ok(p.concentration.toConfirm.includes('осмолярность')); }
+  assert.equal(RULES.products.mg.concentration.leafletSeen, true); assert.equal(RULES.products.mg.concentration.osmolarityInLeaflet, false); assert.ok(!RULES.products.mg.concentration.toConfirm.includes('вспомогательные вещества'));
   assert.equal(RULES.products.p.concentration.confirmed, false);
   assert.ok(RULES.roadmap.length >= 4 && RULES.roadmap.some((x) => /Виталипид/.test(x.item)));
   const r = calculate({ ...base }); assert.equal(r.clinicalReady, false); assert.ok(r.unverified.includes('NaCl 10%'));
