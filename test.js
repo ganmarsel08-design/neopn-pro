@@ -497,5 +497,12 @@ test('собранный NeoPN_Pro.html разбирается без синта
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'NeoPN_Pro.html'), 'utf8'), scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.ok(scripts.length > 0); for (const s of scripts) new (require('node:vm').Script)(s);
 });
+test('реестр: концентрации подтверждены перечнем, но инструкции не сверены; дорожная карта не влияет на расчёт', () => {
+  for (const k of ['g10', 'g40', 'aa', 'fat', 'na', 'k', 'ca', 'mg']) { const p = RULES.products[k]; assert.ok(p.nominal && p.concentration && p.concentration.instructionVerified === false, k); assert.notEqual(p.status, 'instruction', k); assert.ok(p.concentration.toConfirm.includes('осмолярность')); }
+  assert.equal(RULES.products.p.concentration.confirmed, false);
+  assert.ok(RULES.roadmap.length >= 4 && RULES.roadmap.some((x) => /Виталипид/.test(x.item)));
+  const r = calculate({ ...base }); assert.equal(r.clinicalReady, false); assert.ok(r.unverified.includes('NaCl 10%'));
+  assert.ok(!JSON.stringify(r).includes('Виталипид'));
+});
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

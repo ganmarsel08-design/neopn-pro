@@ -98,6 +98,25 @@ RULES.products = {
   mg: { name: 'MgSO₄ 25%', value: '1,01 ммоль/мл; 4065 мОсм/л (расчётное 2030)', source: 'врач отделения (25%), 2026-12-09; осмолярность — Excel', status: 'department' },
   p: { name: 'Фосфат', value: 'не задан', source: 'нет', status: 'unconfirmed' },
 };
+// Номинальные концентрации подтверждены перечнем препаратов ОРИТН Жамбыл и фотографиями (2026-12-09). Это НЕ верификация инструкции производителя:
+// элементарный Ca, осмолярность, вспомогательные вещества и точность дозирования подтверждаются отдельно. `status` из-за этого не меняется.
+const CONC = { source: 'перечень препаратов и изделий ОРИТН, 2026-12-09', instructionVerified: false, toConfirm: ['элементарный Ca на мл', 'осмолярность', 'вспомогательные вещества', 'точность дозирования'] };
+Object.assign(RULES.products.g10, { nominal: 'Глюкоза 10%, 200 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.g40, { nominal: 'Глюкоза 40%, 5 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.aa, { nominal: 'Аминовен Инфант 10%, 100 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.fat, { nominal: 'Смофлипид 20%, 100 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.na, { nominal: 'NaCl 10%, 200 мл (фото флакона; аптечное изготовление, в перечне закупок позиции нет, в перечне только NaCl 0,9%)', concentration: { ...CONC, source: CONC.source + ' + фото флакона' } });
+Object.assign(RULES.products.k, { nominal: 'KCl 40 мг/мл, 10 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.ca, { nominal: 'Ca глюконат 10%, 10 мл', concentration: { ...CONC } });
+Object.assign(RULES.products.mg, { nominal: 'MgSO₄ 25%, 5 мл', concentration: { ...CONC } });
+RULES.products.p.concentration = { source: CONC.source, confirmed: false, note: 'фосфата или глицерофосфата в перечне нет' };
+// Дорожная карта: позиции есть в отделении, но в расчёт НЕ входят. Автоматического назначения витаминов нет до проверки инструкций и совместимости.
+RULES.roadmap = [
+  { item: 'Виталипид Н детский, 10 мл', state: 'не рассчитывается', needs: 'инструкция, совместимость, доза и способ введения (в смесь или в эмульсию)' },
+  { item: 'Вода для инъекций', state: 'используется как «вода» в основном растворе', needs: 'подтвердить объём и тип упаковки' },
+  { item: 'Светозащитные системы с фильтром 1,2 мкм (липиды) и 0,2 мкм', state: 'не моделируются', needs: 'правила применения и учёт объёма системы (7,2 мл заполнение)' },
+  { item: 'Инфузионные мешки 250 мл', state: 'не моделируются', needs: 'правила приготовления смеси и срок хранения' },
+];
 // Состав молока на 100 мл: [название, ккал, белок, жир, углеводы] — справочник Excel отделения (excel).
 const MILKS = [['Гр.молоко', 65, 1.3, 3.5, 7], ['Гр.молоко+обогатитель', 71, 2, 3.5, 9.2], ['Nutrilon Пре 0', 79, 2.6, 3.9, 8.4],
   ['PRE NAN', 80, 2.3, 4.2, 8.6], ['FrisoPRE', 80, 2.2, 4.3, 8.2], ['Humana PRE', 65, 1.4, 3.1, 7.8], ['Nutrilon Безлакт', 66, 1.3, 3.5, 7.3],
