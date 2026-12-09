@@ -186,4 +186,8 @@ test('все медицинские константы лежат в rules.js: �
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'core.js'), 'utf8');
   for (const bad of ['1.711', '0.537', '4065', '9.3', '885', '12.5', '900', '[40, 60]']) assert.ok(!src.includes(bad), bad);
 });
+test('clinicalReady всегда false: ни успешный расчёт, ни ошибка, ни блокировка его не снимают', () => {
+  for (const x of [base, { ...base, ca: 0 }, { ...base, weightG: 0 }, { ...base, total: 20, enteralMl: 0 }, {}]) assert.equal(calculate(x).clinicalReady, false);
+  assert.equal(calculate(base).ready, true);          // ready — только «нет блокировок», это не клиническая готовность
+});
 console.log(`${count} tests passed`);
