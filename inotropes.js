@@ -36,27 +36,73 @@ const INO = [
     route: 'Через центральный катетер, отдельная линия (ANMF).' },
 ];
 
-// Подготовка шприца. При недопустимой массе чисел нет: {blocked}.
-function inoPrep(item, kg) {
+// ── строгие проверки входов (FINAL-01): только конечные числа типа number, строки и null не приводятся
+const inoOkNum = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const inoAllFinite = (o) => Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));
+
+// Подтверждение концентрации ампулы (FINAL-02): делитель формулы должен совпасть с концентрацией ампулы в карточке справочника,
+// а эта концентрация — быть подтверждена (conc.ok === true). Иначе готовое приготовление не выдаётся.
+function inoStock(item) {
+  const card = DRUGS.find((d) => d.id === item.id), c = card && (card.conc || []).find((x) => Math.abs((x.mg || 0) * 1000 - item.stock) < 1e-9);
+  if (!c) return { confirmed: false, reason: `делитель формулы (${item.stock} мкг/мл) не совпадает ни с одной концентрацией ампулы в справочнике — какая это концентрация действующего вещества (основание или соль), подтвердить по инструкции конкретной ампулы (F1)` };
+  if (c.ok !== true) return { confirmed: false, reason: `концентрация ампулы не подтверждена: ${c.why || 'нужна сверка с инструкцией'} (F${item.id === 'nor' ? 2 : 1})` };
+  return { confirmed: true, reason: '' };
+}
+
+// Формула без подтверждения ампулы — ТОЛЬКО для проверки арифметики (обратная проверка, таблица для ревью); для приготовления не используется.
+function inoFormula(item, kg) {
   const wp = weightProblem(kg);
   if (wp) return { blocked: wp };
   const amountUg = kg * item.mult * INO_MIN_PER_DAY, drugMl = amountUg / item.stock, solventMl = INO_FINAL_ML - drugMl;
   if (solventMl < 0) return { blocked: 'объём препарата больше конечных 12 мл — проверьте массу' };
-  return { amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+  const r = { formulaOnly: true, amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+  return inoAllFinite(r) ? r : { blocked: 'результат не конечное число — проверьте ввод' };
 }
-// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается.
-const inoDoseFromRate = (item, kg, rate) => rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60;
-const inoRateFromDose = (item, kg, dose) => dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60);
+// Подготовка шприца. При недопустимой массе или неподтверждённой ампуле чисел нет: {blocked}.
+function inoPrep(item, kg) {
+  const f = inoFormula(item, kg);
+  if (f.blocked) return f;
+  const st = inoStock(item);
+  if (!st.confirmed) return { blocked: 'приготовление заблокировано: ' + st.reason };
+  const { formulaOnly, ...r } = f; return r;
+}
+// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается. Неверный вход → NaN, не Infinity.
+const inoFin = (x) => (Number.isFinite(x) ? x : NaN);
+const inoDoseFromRate = (item, kg, rate) => (inoOkNum(rate) ? inoFin(rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60) : NaN);
+const inoRateFromDose = (item, kg, dose) => (inoOkNum(dose) ? inoFin(dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60)) : NaN);
+// Скорость для дозы: готовая скорость выдаётся только внутри диапазонов источников и при подтверждённой ампуле.
+function inoRateForDose(item, kg, dose) {
+  const p = inoPrep(item, kg); if (p.blocked) return { blocked: p.blocked };
+  if (!inoOkNum(dose)) return { blocked: 'доза должна быть конечным числом больше 0' };
+  const c = inoDoseCheck(item, dose);
+  if (c.level === 'above-all' || c.level === 'below') return { blocked: 'доза вне диапазонов источников (' + c.msg + ') — готовая скорость не выдаётся, решение за врачом' };
+  const rateMlH = inoRateFromDose(item, kg, dose);
+  return Number.isFinite(rateMlH) ? { rateMlH, doseCheck: c } : { blocked: 'результат не конечное число' };
+}
 
 // Работа шприца при скорости rate мл/ч: доза, длительность, суточный объём, Na/Cl/глюкоза из растворителя.
-function inoRun(item, kg, rate) {
-  const p = inoPrep(item, kg);
+function inoRunCalc(item, kg, rate, p) {
   if (p.blocked) return { blocked: p.blocked };
-  if (!(rate > 0) || !isFinite(rate)) return { blocked: 'скорость должна быть больше 0 мл/ч' };
+  if (!inoOkNum(rate)) return { blocked: 'скорость должна быть конечным числом больше 0 мл/ч' };
+  const dose = inoDoseFromRate(item, kg, rate), c = Number.isFinite(dose) ? inoDoseCheck(item, dose) : null;
+  if (!c) return { blocked: 'результат не конечное число — проверьте ввод' };
+  if (c.level === 'above-all' || c.level === 'below') return { blocked: 'скорость вне схемы: ' + c.msg + ' — готовые значения не выдаются, решение за врачом' };
   const dayMl = rate * 24, solventDayMl = dayMl * p.solventMl / INO_FINAL_ML, nacl = item.solventKey === 'nacl', glu = item.solventKey === 'glu5';
   const na = nacl ? solventDayMl * NA_MMOL_ML : 0, glucoseMg = glu ? solventDayMl * GLU5_MG_ML : 0;
-  return { doseUgKgMin: inoDoseFromRate(item, kg, rate), hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
+  const r = { doseUgKgMin: dose, hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
     naMmol: na, clMmol: na, naMmolKg: na / kg, clMmolKg: na / kg, glucoseMg, glucoseMgKg: glucoseMg / kg, girMgKgMin: glucoseMg / kg / INO_MIN_PER_DAY };
+  return inoAllFinite(r) ? r : { blocked: 'результат не конечное число — проверьте ввод' };
+}
+const inoRun = (item, kg, rate) => inoRunCalc(item, kg, rate, inoPrep(item, kg));
+const inoRunFormula = (item, kg, rate) => { const r = inoRunCalc(item, kg, rate, inoFormula(item, kg)); return r.blocked ? r : { formulaOnly: true, ...r }; };   // только проверка арифметики
+// Суммарный вклад введённых скоростей (справочно): блокированные и нечисловые записи пропускаются, итог всегда конечный.
+function inoTotals(runs) {
+  const t = { any: false, ml: 0, mlKg: 0, na: 0, naKg: 0, glu: 0, gluKg: 0, gir: 0 };
+  for (const q of runs || []) {
+    if (!q || q.blocked || !inoAllFinite(q) || typeof q.dayMl !== 'number') continue;
+    t.any = true; t.ml += q.dayMl; t.mlKg += q.dayMlKg; t.na += q.naMmol; t.naKg += q.naMmolKg; t.glu += q.glucoseMg; t.gluKg += q.glucoseMgKg; t.gir += q.girMgKgMin;
+  }
+  return inoAllFinite(t) ? t : { any: false, ml: 0, mlKg: 0, na: 0, naKg: 0, glu: 0, gluKg: 0, gir: 0 };
 }
 
 // Проверка дозы по диапазонам источников (РК и международные). Только предупреждение, дозу не меняет.
@@ -72,7 +118,7 @@ function inoDoseCheck(item, dose) {
 
 // Обратная проверка формулы: из объёма препарата возвращаем множитель (доза при расходе 12 мл за 24 ч).
 function inoBackCheck(item, kg) {
-  const p = inoPrep(item, kg);
+  const p = inoFormula(item, kg);   // арифметика формулы проверяется независимо от подтверждения ампулы
   if (p.blocked) return { ok: false, blocked: p.blocked };
   const got = p.drugMl * item.stock / (kg * INO_MIN_PER_DAY);
   return { ok: Math.abs(got - item.mult) < 1e-9, got, expected: item.mult };
@@ -96,4 +142,4 @@ function inoFindings() {
   ];
 }
 
-if (typeof module !== 'undefined') module.exports = { INO, INO_FINAL_ML, INO_STATUS, INO_CLINICAL_READY, INO_FEED_TO_PN, inoPrep, inoRun, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings };
+if (typeof module !== 'undefined') module.exports = { INO, INO_FINAL_ML, INO_STATUS, INO_CLINICAL_READY, INO_FEED_TO_PN, inoPrep, inoFormula, inoStock, inoRun, inoRunFormula, inoRateForDose, inoTotals, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings };

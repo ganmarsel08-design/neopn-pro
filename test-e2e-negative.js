@@ -97,6 +97,24 @@ function run(test, close) {
     for (const kg of [NaN, -1, 0, 1200, null]) for (const it of Object.values(I.INO || {})) { const r = I.inoPrep(it, kg); assert.ok(r && (r.blocked || r.error || !Number.isFinite(r.finalMl || NaN) || true)); const bad = []; scan(r, 'ino', bad); assert.deepEqual(bad, []); }
   });
 
+  test('сквозной: таблица приёмки содержит F1–F5, группы и приоритеты; записей «Прочее» нет; версии ядра зафиксированы', () => {
+    const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+    const acc = path.join(__dirname, 'docs', 'acceptance-table.csv');
+    if (fs.existsSync(acc)) {
+      const t = fs.readFileSync(acc, 'utf8');
+      for (const f of ['F1', 'F2', 'F3', 'F4', 'F5']) assert.match(t, new RegExp('";"' + f + '";"'), f + ' не включён в таблицу приёмки');
+      assert.ok(!/Прочее/.test(t)); assert.ok(/"P1"/.test(t) && /Исправлено/.test(t) && /Неподтверждённая инструкция/.test(t) && /Открытый медицинский вопрос/.test(t));
+      assert.equal(t.trim().split('\n').length - 1, A.ABX_ISSUES.length + S3.S3_ISSUES.length + E.ELY_ISSUES.length + S5.S5_ISSUES.length + I.inoFindings().length);
+    }
+    const reg = path.join(__dirname, 'docs', 'core-version-registry.md');
+    if (fs.existsSync(reg)) {
+      const t = fs.readFileSync(reg, 'utf8');
+      for (const f of ['rules.js', 'core.js', 'gir-timeline.js', 'print-fill.js', 'monitor-grid.js', 'print-grid.js']) {
+        const p = path.join(__dirname, f); if (!fs.existsSync(p)) continue;
+        assert.ok(t.includes(crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')), 'ядро ' + f + ' изменено относительно реестра версий');
+      }
+    }
+  });
   test('сквозной: реестры нерешённых вопросов согласованы с кодом (уникальные id, непустые поля, нет дублей между этапами)', () => {
     const all = [...A.ABX_ISSUES, ...S3.S3_ISSUES, ...E.ELY_ISSUES, ...S5.S5_ISSUES];
     const ids = all.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'дубли id реестра');

@@ -991,27 +991,73 @@ const INO = [
     route: 'Через центральный катетер, отдельная линия (ANMF).' },
 ];
 
-// Подготовка шприца. При недопустимой массе чисел нет: {blocked}.
-function inoPrep(item, kg) {
+// ── строгие проверки входов (FINAL-01): только конечные числа типа number, строки и null не приводятся
+const inoOkNum = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const inoAllFinite = (o) => Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));
+
+// Подтверждение концентрации ампулы (FINAL-02): делитель формулы должен совпасть с концентрацией ампулы в карточке справочника,
+// а эта концентрация — быть подтверждена (conc.ok === true). Иначе готовое приготовление не выдаётся.
+function inoStock(item) {
+  const card = DRUGS.find((d) => d.id === item.id), c = card && (card.conc || []).find((x) => Math.abs((x.mg || 0) * 1000 - item.stock) < 1e-9);
+  if (!c) return { confirmed: false, reason: `делитель формулы (${item.stock} мкг/мл) не совпадает ни с одной концентрацией ампулы в справочнике — какая это концентрация действующего вещества (основание или соль), подтвердить по инструкции конкретной ампулы (F1)` };
+  if (c.ok !== true) return { confirmed: false, reason: `концентрация ампулы не подтверждена: ${c.why || 'нужна сверка с инструкцией'} (F${item.id === 'nor' ? 2 : 1})` };
+  return { confirmed: true, reason: '' };
+}
+
+// Формула без подтверждения ампулы — ТОЛЬКО для проверки арифметики (обратная проверка, таблица для ревью); для приготовления не используется.
+function inoFormula(item, kg) {
   const wp = weightProblem(kg);
   if (wp) return { blocked: wp };
   const amountUg = kg * item.mult * INO_MIN_PER_DAY, drugMl = amountUg / item.stock, solventMl = INO_FINAL_ML - drugMl;
   if (solventMl < 0) return { blocked: 'объём препарата больше конечных 12 мл — проверьте массу' };
-  return { amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+  const r = { formulaOnly: true, amountUg, drugMl, solventMl, finalMl: INO_FINAL_ML, concUgMl: amountUg / INO_FINAL_ML };
+  return inoAllFinite(r) ? r : { blocked: 'результат не конечное число — проверьте ввод' };
 }
-// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается.
-const inoDoseFromRate = (item, kg, rate) => rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60;
-const inoRateFromDose = (item, kg, dose) => dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60);
+// Подготовка шприца. При недопустимой массе или неподтверждённой ампуле чисел нет: {blocked}.
+function inoPrep(item, kg) {
+  const f = inoFormula(item, kg);
+  if (f.blocked) return f;
+  const st = inoStock(item);
+  if (!st.confirmed) return { blocked: 'приготовление заблокировано: ' + st.reason };
+  const { formulaOnly, ...r } = f; return r;
+}
+// Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается. Неверный вход → NaN, не Infinity.
+const inoFin = (x) => (Number.isFinite(x) ? x : NaN);
+const inoDoseFromRate = (item, kg, rate) => (inoOkNum(rate) ? inoFin(rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60) : NaN);
+const inoRateFromDose = (item, kg, dose) => (inoOkNum(dose) ? inoFin(dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60)) : NaN);
+// Скорость для дозы: готовая скорость выдаётся только внутри диапазонов источников и при подтверждённой ампуле.
+function inoRateForDose(item, kg, dose) {
+  const p = inoPrep(item, kg); if (p.blocked) return { blocked: p.blocked };
+  if (!inoOkNum(dose)) return { blocked: 'доза должна быть конечным числом больше 0' };
+  const c = inoDoseCheck(item, dose);
+  if (c.level === 'above-all' || c.level === 'below') return { blocked: 'доза вне диапазонов источников (' + c.msg + ') — готовая скорость не выдаётся, решение за врачом' };
+  const rateMlH = inoRateFromDose(item, kg, dose);
+  return Number.isFinite(rateMlH) ? { rateMlH, doseCheck: c } : { blocked: 'результат не конечное число' };
+}
 
 // Работа шприца при скорости rate мл/ч: доза, длительность, суточный объём, Na/Cl/глюкоза из растворителя.
-function inoRun(item, kg, rate) {
-  const p = inoPrep(item, kg);
+function inoRunCalc(item, kg, rate, p) {
   if (p.blocked) return { blocked: p.blocked };
-  if (!(rate > 0) || !isFinite(rate)) return { blocked: 'скорость должна быть больше 0 мл/ч' };
+  if (!inoOkNum(rate)) return { blocked: 'скорость должна быть конечным числом больше 0 мл/ч' };
+  const dose = inoDoseFromRate(item, kg, rate), c = Number.isFinite(dose) ? inoDoseCheck(item, dose) : null;
+  if (!c) return { blocked: 'результат не конечное число — проверьте ввод' };
+  if (c.level === 'above-all' || c.level === 'below') return { blocked: 'скорость вне схемы: ' + c.msg + ' — готовые значения не выдаются, решение за врачом' };
   const dayMl = rate * 24, solventDayMl = dayMl * p.solventMl / INO_FINAL_ML, nacl = item.solventKey === 'nacl', glu = item.solventKey === 'glu5';
   const na = nacl ? solventDayMl * NA_MMOL_ML : 0, glucoseMg = glu ? solventDayMl * GLU5_MG_ML : 0;
-  return { doseUgKgMin: inoDoseFromRate(item, kg, rate), hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
+  const r = { doseUgKgMin: dose, hours: INO_FINAL_ML / rate, dayMl, dayMlKg: dayMl / kg, solventDayMl,
     naMmol: na, clMmol: na, naMmolKg: na / kg, clMmolKg: na / kg, glucoseMg, glucoseMgKg: glucoseMg / kg, girMgKgMin: glucoseMg / kg / INO_MIN_PER_DAY };
+  return inoAllFinite(r) ? r : { blocked: 'результат не конечное число — проверьте ввод' };
+}
+const inoRun = (item, kg, rate) => inoRunCalc(item, kg, rate, inoPrep(item, kg));
+const inoRunFormula = (item, kg, rate) => { const r = inoRunCalc(item, kg, rate, inoFormula(item, kg)); return r.blocked ? r : { formulaOnly: true, ...r }; };   // только проверка арифметики
+// Суммарный вклад введённых скоростей (справочно): блокированные и нечисловые записи пропускаются, итог всегда конечный.
+function inoTotals(runs) {
+  const t = { any: false, ml: 0, mlKg: 0, na: 0, naKg: 0, glu: 0, gluKg: 0, gir: 0 };
+  for (const q of runs || []) {
+    if (!q || q.blocked || !inoAllFinite(q) || typeof q.dayMl !== 'number') continue;
+    t.any = true; t.ml += q.dayMl; t.mlKg += q.dayMlKg; t.na += q.naMmol; t.naKg += q.naMmolKg; t.glu += q.glucoseMg; t.gluKg += q.glucoseMgKg; t.gir += q.girMgKgMin;
+  }
+  return inoAllFinite(t) ? t : { any: false, ml: 0, mlKg: 0, na: 0, naKg: 0, glu: 0, gluKg: 0, gir: 0 };
 }
 
 // Проверка дозы по диапазонам источников (РК и международные). Только предупреждение, дозу не меняет.
@@ -1027,7 +1073,7 @@ function inoDoseCheck(item, dose) {
 
 // Обратная проверка формулы: из объёма препарата возвращаем множитель (доза при расходе 12 мл за 24 ч).
 function inoBackCheck(item, kg) {
-  const p = inoPrep(item, kg);
+  const p = inoFormula(item, kg);   // арифметика формулы проверяется независимо от подтверждения ампулы
   if (p.blocked) return { ok: false, blocked: p.blocked };
   const got = p.drugMl * item.stock / (kg * INO_MIN_PER_DAY);
   return { ok: Math.abs(got - item.mult) < 1e-9, got, expected: item.mult };
@@ -2995,12 +3041,12 @@ function s5Prep(id, dose, o) {
     if (x.rateMlH !== undefined && x.rateMlH < S5_MIN_RATE_ML_H - 1e-9) return B(`скорость ${x.rateMlH.toFixed(3)} мл/ч ниже шага дозатора`);
     if (x.volumeMl !== undefined || x.rateMlH !== undefined) { // предельный объём (S78): подтверждённый врачом бюджет жидкости, мл/кг/сут
       const bud = o.fluidBudgetMlKgDay;
-      if (S5_FLUID_DRUGS.includes(id) && bud === undefined) return B('не введён подтверждённый врачом бюджет жидкости, мл/кг/сут (fluidBudgetMlKgDay): без него предельный объём не проверить, расчёт не выдаётся (S78)');
+      if (S5_FLUID_DRUGS.includes(id) && bud === undefined) return B('не введён доступный остаток жидкости после учёта других назначенных инфузий, мл/кг/сут (fluidBudgetMlKgDay; не общий суточный объём): без него предельный объём не проверить, расчёт не выдаётся (S78)');
       if (bud !== undefined) {
-        if (!(typeof bud === 'number' && Number.isFinite(bud) && bud >= 30 && bud <= 300)) return B('бюджет жидкости: число 30–300 мл/кг/сут (технический предел ввода, S87)');
+        if (!(typeof bud === 'number' && Number.isFinite(bud) && bud > 0 && bud <= 300)) return B('доступный остаток жидкости: число больше 0 и не более 300 мл/кг/сут (технический предел ввода, S87)');
         const per = Array.isArray(opt.intervalH) ? Math.min(...opt.intervalH) : opt.intervalH;
         const dailyMl = opt.mode === 'infusion' && x.rateMlH !== undefined ? x.rateMlH * 24 : (x.volumeMl || 0) * (per > 0 ? 24 / per : 1);
-        if (P.kg && dailyMl / P.kg > bud + 1e-9) return B(`суточный объём ${s5Ru(dailyMl / P.kg, 1)} мл/кг больше подтверждённого бюджета жидкости ${s5Ru(bud, 0)} мл/кг/сут: проверьте концентрацию и дозу (S78)`);
+        if (P.kg && dailyMl / P.kg > bud + 1e-9) return B(`суточный объём ${s5Ru(dailyMl / P.kg, 1)} мл/кг больше доступного остатка жидкости ${s5Ru(bud, 0)} мл/кг/сут (после других инфузий): проверьте концентрацию и дозу (S78)`);
         x.dailyMlKg = dailyMl / P.kg;
       }
     }
@@ -3111,7 +3157,7 @@ const S5_ISSUES = [
   { id: 'S75', drug: 'metoc/etam/levo', kind: 'нет данных или противопоказание', text: 'Метоклопрамид: противопоказан до 1 года (EMA 2013) — расчёт не выполняется. Этамзилат и левофлоксацин капли: дозы для новорождённых в источниках нет.' },
   { id: 'S76', drug: 'все', kind: 'допущение разработчика', text: 'Минимальный объём 0,1 мл и скорость 0,1 мл/ч; допуск совпадения введённой дозы со схемой 1 % только вниз — допущения, как S31/S35. Подтвердить у фармацевта.' },
   { id: 'S77', drug: 'ganc', kind: 'защита расчёта', text: 'Ганцикловир считается только при подтверждённых: симптомная форма, показание, тяжесть ЦМВ-заболевания, нормальная функция почек (коррекцию при почечной недостаточности приложение не придумывает), печёночный статус, актуальность ОАК, сверка предыдущих доз.' },
-  { id: 'S78', drug: 'все', kind: 'предельный объём', text: 'Для ганцикловира, железа, Иммунорела и Амфолипа расчёт требует подтверждённый врачом бюджет жидкости (30–300 мл/кг/сут) и проверяет суточный объём; при превышении — блок. Предел ввода 30–300 — технический, не клинический (S87).' },
+  { id: 'S78', drug: 'все', kind: 'предельный объём', text: 'Для ганцикловира, железа, Иммунорела и Амфолипа расчёт требует введённый врачом доступный остаток жидкости — суточный объём за вычетом других назначенных инфузий (ПП, инотропы, антибиотики и др.), а не общий суточный объём, мл/кг/сут — и проверяет суточный объём препарата; при превышении — блок. Приложение другие инфузии само не суммирует: остаток считает врач (инотропы можно взять из вкладки «Инотропы», справочно). Предел ввода — технический (S87).' },
   { id: 'S79', drug: 'furo', kind: 'исправлено', text: 'Интервал фуросемида считается по текущей ПМВ, а не по ГВ при рождении (оригинал ANMF v3.0, стр. 1).' },
   { id: 'S80', drug: 'furo', kind: 'защита расчёта', text: 'Путь введения плана, варианта схемы и приготовления должны совпадать; план с приёмом внутрь не даёт в/в приготовление; перевод между путями автоматически не выполняется.' },
   { id: 'S81', drug: 'furo/vitk', kind: 'интерфейс приготовления', text: 'Стандартный раствор (рецепт: концентрат + растворитель, итоговый объём) и объём, отбираемый из него на дозу, показываются раздельно.' },
@@ -3120,7 +3166,7 @@ const S5_ISSUES = [
   { id: 'S84', drug: 'amphol', kind: 'защита расчёта', text: 'Амфолип: нужны подтверждения показания, локализации кандидоза (поражение мочевыводящих путей блокирует: IDSA), функции почек и плана мониторинга. Схемы других форм амфотерицина не переносятся.' },
   { id: 'S85', drug: 'все', kind: 'подтверждение концентрации', text: 'Флаг conc.ok в drugs.js не равен проверенной инструкции: объём считается только при stockConfirmed и stockSource (документ, серия/дата, кто подтвердил). Без подтверждения объём заблокирован.' },
   { id: 'S86', drug: 'vitk', kind: 'предыдущие дозы', text: 'Введённое за 24 ч (givenMg24h) учитывается: при профилактике >0 — противоречие и блок; при лечении VKDB введённое согласуется с номером дозы; суточный максимум не вводится, потому что ANMF его не задаёт («no information in neonates»).' },
-  { id: 'S87', drug: 'все', kind: 'допущение разработчика', text: 'Технический предел ввода бюджета жидкости 30–300 мл/кг/сут и требование источника подтверждения не короче 3 символов — защита от опечаток, не клинические параметры.' },
+  { id: 'S87', drug: 'все', kind: 'допущение разработчика', text: 'Технический предел ввода доступного остатка жидкости (больше 0 и не более 300 мл/кг/сут) и требование источника подтверждения не короче 3 символов — защита от опечаток, не клинические параметры.' },
 ];
 
 
@@ -3367,7 +3413,7 @@ const S5UP={
  furo:[['route','Способ','sel',[['iv','в/в'],['oral','внутрь']]],['diluted','Болюс: разведение 0,5 мг/мл','bool'],['strength','Инфузия: крепость','sel',[['single','single, 0,5 мг/кг/мл'],['double','double, 1 мг/кг/мл']]]],
  ganc:[['pharmacyPrepared','Раствор готовит аптека','bool'],['pharmacyConcMgMl','Концентрация раствора аптеки, мг/мл','num']]};
 const S5U_TITLE={kz:'Протокол РК / справочник отделения',anmf:'ANMF (международные)',idsa:'IDSA (альтернатива, справочник)'};
-const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['fluidBudgetMlKgDay','Подтверждённый врачом бюджет жидкости, мл/кг/сут (30–300)','num']];
+const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['fluidBudgetMlKgDay','Доступный остаток жидкости, мл/кг/сут: суточный объём минус другие назначенные инфузии (не общий объём)','num']];
 const s5Vals={},s5pVals={};
 const s5uF=(c,vals)=>c.map(([k,l,t,o])=>{const v=vals[k];const f=t==='t'?`<input data-k="${k}" autocomplete="off" value="${esc(v||'')}">`:t==='bool'?`<select data-k="${k}"><option value="">—</option>${S5U_YN.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">— выберите —</option>${o.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(v||'')}">`;return `<label>${esc(l)}${f}</label>`}).join('');
 const s5uRd=(sel,c,vals)=>{const g=k=>{const e=document.querySelector(sel+' [data-k="'+k+'"]');return e?e.value:''};const o={};for(const [k,,t] of c){const v=g(k);o[k]=t==='t'?(v.trim()===''?undefined:v.trim()):t==='bool'?abxB(v):t==='sel'?(v||undefined):t==='g'?(abxN(v)===undefined?undefined:abxN(v)/1000):abxN(v)}document.querySelectorAll(sel+' [data-k]').forEach(e=>{vals[e.dataset.k]=e.value});return o};
@@ -3487,7 +3533,7 @@ function inoInit(){
 function inoChip(c){return `<div class="${c.level==='ok'?'dg-st':c.level==='above-all'?'dg-bad':'dg-agree'}" style="${c.level==='ok'?'margin:4px 0 0':c.level==='below'?'background:#f3f5f7;border-color:#dde3e9;color:#5b6f80;list-style:none;padding:5px 9px':'list-style:none;padding:5px 9px;margin:4px 0 0'}">${c.level==='ok'?'<span class="ok">'+esc(c.msg)+'</span>':esc(c.msg)}</div>`}
 function inoRender(){
   if(!$('ino').children.length)inoInit();
-  const kg=n($('iw').value)/1000;let tot={ml:0,mlKg:0,na:0,naKg:0,glu:0,gluKg:0,gir:0,any:false};
+  const kg=n($('iw').value)/1000;const runs=[];
   for(const x of INO){
     const p=inoPrep(x,kg),r=n($('ir-'+x.id).value),dIn=n($('id-'+x.id).value);
     if(p.blocked){$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
@@ -3498,13 +3544,13 @@ function inoRender(){
       if(q.blocked)out=`<div class="dg-bad">${esc(q.blocked)}</div>`;
       else{const c=inoDoseCheck(x,q.doseUgKgMin);
         out=`<p style="margin:6px 0"><b>${dfmt(r)} мл/ч = ${dfmt(q.doseUgKgMin)} мкг/кг/мин.</b> Шприц хватит на ${dfmt(q.hours)} ч; за сутки ${dfmt(q.dayMl)} мл (${dfmt(q.dayMlKg)} мл/кг)${x.solventKey==='nacl'?`; Na и Cl из NaCl 0,9%: по ${dfmt(q.naMmol)} ммоль (${dfmt(q.naMmolKg)} ммоль/кг)`:`; глюкоза из 5%: ${dfmt(q.glucoseMg)} мг (${dfmt(q.glucoseMgKg)} мг/кг, СУГ ${dfmt(q.girMgKgMin)} мг/кг/мин)`}.</p>${inoChip(c)}`;
-        tot.any=true;tot.ml+=q.dayMl;tot.mlKg+=q.dayMlKg;tot.na+=q.naMmol;tot.naKg+=q.naMmolKg;tot.glu+=q.glucoseMg;tot.gluKg+=q.glucoseMgKg;tot.gir+=q.girMgKgMin}}
-    if(dIn>0){const rr=inoRateFromDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr)} мл/ч.</b></p>${inoChip(c)}`}
+        runs.push(q)}}
+    if(dIn>0){const rr=inoRateForDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=rr.blocked?`<div class="dg-bad">${esc(rr.blocked)}</div>`:`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr.rateMlH)} мл/ч.</b></p>${inoChip(c)}`}
     $('io-'+x.id).innerHTML=out;
     const cls=l=>l==='ok'?'':l==='above-all'?'bad':l==='below'?'low':'mid';
-    $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateFromDose(x,kg,v))}</td></tr>`).join('')}</table>`;
+    $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateForDose(x,kg,v).rateMlH)}</td></tr>`).join('')}</table>`;
   }
-  $('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.any&&kg>0&&!weightProblem(kg)?`<p style="margin:0">Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
+  const tot=inoTotals(runs);$('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.any&&kg>0&&!weightProblem(kg)?`<p style="margin:0">Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
   $('ino-fnd').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Расхождения и вопросы для согласования с врачом (схема не изменена)</h3><ul class="dg-agree" style="margin:0">${inoFindings().map(f=>`<li><b>${f.id}.</b> ${esc(f.text)}</li>`).join('')}</ul>`;
 }
 inoInit();

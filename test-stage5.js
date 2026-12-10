@@ -120,8 +120,8 @@ function run(test, close) {
     assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf' }).blocked, /содержание элементарного железа/);
     assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 5 }).blocked, /содержание элементарного железа/);
     close(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...C, ...FB }).volumeMl, 0.4, 1e-9);
-    assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...C }).blocked, /бюджет жидкости/); // S78
-    assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 0.001, contentConfirmed: true, ...C, ...FB }).blocked, /бюджета жидкости/);
+    assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...C }).blocked, /остаток жидкости/); // S78
+    assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 0.001, contentConfirmed: true, ...C, ...FB }).blocked, /остатка жидкости/);
     assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...FB }).blocked, /stockConfirmed/);
     const an = mk.iron({ indication: 'anemia' }); close(sc('iron', an, 'anmf').options[0].hi, 7.2, 1e-9);
     assert.match(s5Prep('iron', 7.4, { patient: an, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...C, ...FB }).blocked, /превышает максимум/);
@@ -168,8 +168,9 @@ function run(test, close) {
     assert.equal(sc('ivig', mk.ivig({ doseNumber: 2, hoursSincePrev: 13, repeatNeeded: false }), 'kz').status, 'blocked');
     assert.equal(s5Plan('ivig', mk.ivig({ doseNumber: 2, hoursSincePrev: 13 })).inputStatus, 'incomplete');
     const rm = sc('ivig', mk.ivig({ kg: 3, givenGKg24h: 1.6 }), 'anmf'); assert.equal(rm.status, 'blocked'); assert.equal(rm.options.length, 0);
-    assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C }).blocked, /бюджет жидкости/); // S78
-    assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C, fluidBudgetMlKgDay: 5 }).blocked, /30–300/);
+    assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C }).blocked, /остаток жидкости/); // S78
+    assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C, fluidBudgetMlKgDay: 0 }).blocked, /больше 0/);
+    assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C, fluidBudgetMlKgDay: 301 }).blocked, /не более 300/); assert.match(s5Prep('ivig', 2.4, { patient: p, scheme: 'kz', ...C, fluidBudgetMlKgDay: 'много' }).blocked, /остаток жидкости/);
     assert.ok(S5_ISSUES.find((i) => i.id === 'S66').text.includes('Privigen'));
   });
 
@@ -185,7 +186,7 @@ function run(test, close) {
     const r = s5Prep('amphol', 9, { patient: p, scheme: 'idsa', ...C, ...FB }); close(r.volumeMl, 1.8, 1e-9); assert.equal(r.rateMlH, undefined); assert.match(r.dilutionBlocked, /инструкции производителя/);
     assert.match(s5Prep('amphol', 9, { patient: p, scheme: 'anmf' }).blocked, /не выбрана/);
     assert.match(s5Prep('amphol', 16, { patient: p, scheme: 'idsa', ...C, ...FB }).blocked, /превышает максимум/);
-    assert.match(s5Prep('amphol', 9, { patient: p, scheme: 'idsa', ...C }).blocked, /бюджет жидкости/);
+    assert.match(s5Prep('amphol', 9, { patient: p, scheme: 'idsa', ...C }).blocked, /остаток жидкости/);
   });
 
   test('ганцикловир: противопоказания ANMF блокируют обе схемы; тромбоциты — решение врача; цитотоксик — объём только по аптечной концентрации ≤10 мг/мл', () => {
@@ -196,8 +197,8 @@ function run(test, close) {
     const p = mk.ganc(), a = sc('ganc', p, 'anmf'); close(a.options[0].lo, 15, 1e-9); assert.equal(a.options[0].intervalH, 12);
     assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf' }).blocked, /аптека/);
     assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 12, ...C, ...FB }).blocked, /выше 10/);
-    assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 0.001, ...C, ...FB }).blocked, /бюджета жидкости/); // S78
-    assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...C }).blocked, /бюджет жидкости/);
+    assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 0.001, ...C, ...FB }).blocked, /остатка жидкости/); // S78
+    assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...C }).blocked, /остаток жидкости/);
     assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...FB }).blocked, /stockConfirmed/);
     const r = s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...C, ...FB }); close(r.volumeMl, 1.5, 1e-9); close(r.rateMlH, 1.5, 1e-9); assert.equal(r.infusionMin, 60);
     assert.ok(sc('ganc', mk.ganc({ courseDays: 25 }), 'kz').warnings.some((x) => /21 дня/.test(x)));
