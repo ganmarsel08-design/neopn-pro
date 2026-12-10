@@ -228,8 +228,8 @@ function run(test, close) {
     assert.match(s5Prep('ivig', 1.5, { patient: tw, scheme: 'kz', optionIndex: 4, ...C, ...FB }).blocked, /неверный номер/);
   });
 
-  test('реестр этапа 5: номера S50–S93 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
-    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.equal(ids[ids.length - 1], 'S93'); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
+  test('реестр этапа 5: номера S50–S95 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
+    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.equal(ids[ids.length - 1], 'S95'); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
     for (const id of S5_IDS) assert.ok(S5[id] && S5[id].name, id);
     for (const re of [/Конвентиональн|конвенциональн/, /Privigen/, /1500 г|1,5 кг/, /Амри-К/, /капсул/, /Ферровит/, /тромбоцит/i, /Мидримакс/, /метоклопрамид/i, /ЕД/]) assert.ok(S5_ISSUES.some((i) => re.test(i.text)), String(re));
     const texts = S5_ISSUES.map((i) => i.text).join(' '); assert.match(texts, /прошёл/);
@@ -248,6 +248,24 @@ function run(test, close) {
     assert.equal(sc('ganc', mk.ganc({ cmvForm: 'severePostnatal', anc: 0.3 }), 'kz').status, 'contraindicated');
     assert.ok(sc('ganc', mk.ganc(), 'kz').warnings.some((x) => /текущая масса/.test(x)));
   });
+  test('G6 / S94 железо: питание не складывается с профилактической добавкой; выбранная лечебная доза + питание проверяется в s5Prep', () => {
+    const pr = sc('iron', mk.iron({ dietIronMgKgDay: 2 }), 'anmf'); assert.equal(pr.status, 'blocked'); assert.equal(pr.options.length, 0); assert.equal(pr.requiresDoctorDecision, true);
+    assert.equal(sc('iron', mk.iron({ dietIronMgKgDay: 0 }), 'anmf').status, 'ok'); // питание 0 подтверждено — профилактика 2 мг/кг/сут
+    const p = mk.iron({ indication: 'anemia', dietIronMgKgDay: 2 }); const t = sc('iron', p, 'anmf'); assert.equal(t.status, 'ok');
+    const conf = { ironMgPerMl: 6, contentConfirmed: true, ...C, ...FB };
+    const r = s5Prep('iron', 7.2, { patient: p, scheme: 'anmf', ...conf }); // 6 мг/кг × 1,2 кг + питание 2 = 8 > 6
+    assert.match(r.blocked || '', /не решено/); assert.equal(r.volumeMl, undefined);
+    assert.ok(s5Prep('iron', 4.8, { patient: p, scheme: 'anmf', ...conf }).volumeMl > 0); // 4 + 2 = 6 ≤ 6
+    assert.ok(s5Prep('iron', 7.2, { patient: mk.iron({ indication: 'anemia', dietIronMgKgDay: 0 }), scheme: 'anmf', ...conf }).volumeMl > 0);
+    assert.ok(S5_ISSUES.some((i) => i.id === 'S94'));
+  });
+  test('G7 / S95 ганцикловир РК: начало курса позже 30 суток жизни — блок; продолжение отделено', () => {
+    const late = sc('ganc', mk.ganc({ pnaD: 45, courseDays: 0 }), 'kz'); assert.equal(late.status, 'blocked'); assert.equal(late.options.length, 0); assert.equal(late.requiresDoctorDecision, true); assert.match(late.reason, /30 сутками/);
+    assert.equal(sc('ganc', mk.ganc({ pnaD: 30, courseDays: 0 }), 'kz').status, 'provisional');
+    assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 14 }), 'kz').status, 'blocked'); // начало ≈31 сут > 30
+    assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 20 }), 'kz').status, 'provisional'); // начало ≈25 сут; продолжение
+    assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 0 }), 'anmf').status, 'provisional'); // ограничение РК на ANMF не переносится
+  });
   test('G2 / S89 железо: критерий профилактики по массе при рождении; неизвестное поступление из питания не считается нулевым', () => {
     assert.equal(sc('iron', mk.iron({ gaW: 38, kg: 2.6, birthKg: 2.2 }), 'anmf').status, 'ok');
     assert.equal(sc('iron', mk.iron({ gaW: 38, kg: 2.2, birthKg: 2.8 }), 'anmf').status, 'not-applicable');
@@ -255,8 +273,8 @@ function run(test, close) {
     assert.equal(s5Plan('iron', (() => { const p = mk.iron(); delete p.dietIronKnown; return p; })()).inputStatus, 'incomplete');
     assert.equal(s5Plan('iron', (() => { const p = mk.iron(); delete p.dietIronMgKgDay; return p; })()).inputStatus, 'incomplete');
     for (const bad of [-1, NaN, Infinity, 25, '1']) assert.equal(s5Plan('iron', mk.iron({ dietIronMgKgDay: bad })).inputStatus, 'invalid', String(bad));
-    const w = sc('iron', mk.iron({ dietIronMgKgDay: 1.5 }), 'anmf'); assert.equal(w.status, 'ok'); assert.ok(w.warnings.some((x) => /1,5 мг\/кг\/сут железа/.test(x)));
-    const over = sc('iron', mk.iron({ dietIronMgKgDay: 3.5 }), 'anmf'); assert.equal(over.status, 'blocked'); assert.match(over.reason, /превышает максимум ANMF 5/);
+    const w = sc('iron', mk.iron({ dietIronMgKgDay: 1.5 }), 'anmf'); assert.equal(w.status, 'blocked'); assert.equal(w.options.length, 0); assert.match(w.reason, /питанием или препаратом/);
+    const over = sc('iron', mk.iron({ dietIronMgKgDay: 3.5 }), 'anmf'); assert.equal(over.status, 'blocked');
     assert.equal(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 4 }), 'anmf').status, 'blocked');
     assert.equal(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 2 }), 'anmf').status, 'ok');
     assert.ok(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 2 }), 'anmf').warnings.some((x) => /Верхняя граница/.test(x)));
