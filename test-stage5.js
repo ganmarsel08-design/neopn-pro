@@ -201,7 +201,7 @@ function run(test, close) {
     assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...C }).blocked, /остаток жидкости/);
     assert.match(s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...FB }).blocked, /stockConfirmed/);
     const r = s5Prep('ganc', 15, { patient: p, scheme: 'anmf', pharmacyPrepared: true, pharmacyConcMgMl: 10, ...C, ...FB }); close(r.volumeMl, 1.5, 1e-9); close(r.rateMlH, 1.5, 1e-9); assert.equal(r.infusionMin, 60);
-    assert.ok(sc('ganc', mk.ganc({ courseDays: 25 }), 'kz').warnings.some((x) => /21 дня/.test(x)));
+    assert.ok(sc('ganc', mk.ganc({ pnaD: 28, courseDays: 25 }), 'kz').warnings.some((x) => /21 дня/.test(x)));
   });
 
   test('офтальмологические и остальные: мидримакс — конфликт концентраций; ранибизумаб — объём не выдаётся; левофлоксацин, этамзилат — нет данных; метоклопрамид — противопоказан; будесонид — 2 мл', () => {
@@ -265,6 +265,10 @@ function run(test, close) {
     assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 14 }), 'kz').status, 'blocked'); // начало ≈31 сут > 30
     assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 20 }), 'kz').status, 'provisional'); // начало ≈25 сут; продолжение
     assert.equal(sc('ganc', mk.ganc({ pnaD: 45, courseDays: 0 }), 'anmf').status, 'provisional'); // ограничение РК на ANMF не переносится
+  });
+  test('G7 / S95 ганцикловир: невозможная хронология (дней курса больше возраста) блокирует обе схемы', () => {
+    for (const k of ['kz', 'anmf']) { const r = sc('ganc', mk.ganc({ pnaD: 45, courseDays: 100 }), k); assert.equal(r.status, 'blocked', k); assert.equal(r.options.length, 0); assert.match(r.reason, /хронолог/); }
+    assert.equal(sc('ganc', mk.ganc({ pnaD: 20, courseDays: 20 }), 'kz').status, 'provisional'); // равенство возможно
   });
   test('G2 / S89 железо: критерий профилактики по массе при рождении; неизвестное поступление из питания не считается нулевым', () => {
     assert.equal(sc('iron', mk.iron({ gaW: 38, kg: 2.6, birthKg: 2.2 }), 'anmf').status, 'ok');

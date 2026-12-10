@@ -104,8 +104,8 @@ function run(test, close) {
     }
     for (const [, u] of Object.values(DRUG_SRC)) assert.match(u, /^https:\/\//);
   });
-  test('препараты: Мидримакс помечен как вдвое крепче неонатальных капель, метоклопрамид — противопоказан до 1 года', () => {
-    assert.match(D('mydr').diff, /5%/); assert.match(D('metoc').intl[0][1], /до 1 года/);
+  test('препараты: Мидримакс помечен как более концентрированный (в 2 и в 1,6 раза), метоклопрамид — противопоказан до 1 года', () => {
+    assert.match(D('mydr').diff, /в 2 раза/); assert.match(D('mydr').diff, /в 1,6 раза/); assert.doesNotMatch(D('mydr').diff, /вдвое/); assert.match(D('metoc').intl[0][1], /до 1 года/);
   });
   test('препараты: вкладка, статусы и исследовательская плашка есть в интерфейсе; масса сама не подставляется; drugs.js входит в сборку', () => {
     const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
