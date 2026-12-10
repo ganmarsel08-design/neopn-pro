@@ -53,7 +53,7 @@ shutil.copy(docx, os.path.join(pack, 'data', 'perechen-zakupok-oritn.docx'))
 _srcdir = '/home/claude/drugsrc'
 if os.path.isdir(_srcdir):  # тексты источников этапа 4 (конвертация PDF, потери описаны в шапках файлов)
     os.makedirs(os.path.join(pack, 'data', 'source-texts'), exist_ok=True)
-    for _f in ['anmf_potassium_chloride.md', 'anmf_calcium_gluconate.md', 'anmf_magnesium.md', 'anmf_sodium_chloride_0.9.md', 'anmf_sodium_chloride_3.md', 'anmf_sodium_chloride_20.md', 'anmf_sodium_chloride_23.4.md', 'anmf_glucose_40.md', 'kz_pn2023.md', 'kz_rds2016.md', 'kz_gbn2019.md', 'kz_diabfet2017.md']:
+    for _f in ['anmf_potassium_chloride.md', 'anmf_calcium_gluconate.md', 'anmf_magnesium.md', 'anmf_sodium_chloride_0.9.md', 'anmf_sodium_chloride_3.md', 'anmf_sodium_chloride_20.md', 'anmf_sodium_chloride_23.4.md', 'anmf_glucose_40.md', 'kz_pn2023.md', 'kz_rds2016.md', 'kz_gbn2019.md', 'kz_diabfet2017.md', 'anmf_vitamin_k.md', 'anmf_furosemide.md', 'anmf_ganciclovir.md', 'anmf_amphotericin_conventional.md', 'anmf_amphotericin_liposomal.md', 'anmf_vitamin_e.md', 'anmf_iron_raw.md']:
         if os.path.exists(os.path.join(_srcdir, _f)): shutil.copy(os.path.join(_srcdir, _f), os.path.join(pack, 'data', 'source-texts', _f))
 with open(os.path.join(pack, 'data', 'perechen-oritn.md'), 'w', encoding='utf8') as f:
     f.write('# Перечень закупок ОРИТН: какие строки вошли в справочник\n\nИсточник: `perechen-zakupok-oritn.docx` (строки приведены как в документе, с ценой; цена для проверки не нужна). В справочнике 39 карточек.\n\n')
@@ -103,7 +103,7 @@ open(os.path.join(pack, 'data', 'formula-verification.md'), 'w', encoding='utf8'
 open(os.path.join(pack, 'data', 'findings-for-doctor.md'), 'w', encoding='utf8').write('# Расхождения и вопросы для согласования с врачом' + find)
 
 # ── файлы пакета
-for src, dst in [('drugs.js', 'drugs.js'), ('test-drugs.js', 'test-drugs.js'), ('inotropes.js', 'inotropes.js'), ('test-inotropes.js', 'test-inotropes.js'), ('test-drug-matrix.js', 'test-drug-matrix.js'), ('antibiotics.js', 'antibiotics.js'), ('stage3.js', 'stage3.js'), ('test-stage3.js', 'test-stage3.js'), ('electrolytes.js', 'electrolytes.js'), ('test-electrolytes.js', 'test-electrolytes.js'), ('docs/ely-issues-register.md', 'data/ely-issues-register.md'), ('docs/ely-issues-register.csv', 'data/ely-issues-register.csv'), ('docs/developer-report-electrolytes-2026-12-10.md', 'developer-report-electrolytes-2026-12-10.md'), ('docs/s3-issues-register.md', 'data/s3-issues-register.md'), ('docs/s3-issues-register.csv', 'data/s3-issues-register.csv'), ('docs/developer-report-stage3-2026-12-10.md', 'developer-report-stage3-2026-12-10.md'), ('test-antibiotics.js', 'test-antibiotics.js'), ('test-antibiotics-review.js', 'test-antibiotics-review.js'), ('docs/abx-issues-register.md', 'data/abx-issues-register.md'), ('docs/abx-issues-register.csv', 'data/abx-issues-register.csv'), ('docs/developer-report-antibiotics-2026-12-10.md', 'developer-report-antibiotics-2026-12-10.md'), ('docs/drug-registry.md', 'data/drug-registry.md'), ('docs/drug-registry.csv', 'data/drug-registry.csv'), ('docs/developer-report-drug-module-2026-12-10.md', 'developer-report-2026-12-10.md'), ('ui.html', 'ui.html'), ('build.js', 'build.js'),
+for src, dst in [('drugs.js', 'drugs.js'), ('test-drugs.js', 'test-drugs.js'), ('inotropes.js', 'inotropes.js'), ('test-inotropes.js', 'test-inotropes.js'), ('test-drug-matrix.js', 'test-drug-matrix.js'), ('antibiotics.js', 'antibiotics.js'), ('stage3.js', 'stage3.js'), ('test-stage3.js', 'test-stage3.js'), ('electrolytes.js', 'electrolytes.js'), ('stage5.js', 'stage5.js'), ('test-stage5.js', 'test-stage5.js'), ('docs/s5-issues-register.md', 'data/s5-issues-register.md'), ('docs/s5-issues-register.csv', 'data/s5-issues-register.csv'), ('docs/developer-report-stage5-2026-12-10.md', 'developer-report-stage5-2026-12-10.md'), ('test-electrolytes.js', 'test-electrolytes.js'), ('docs/ely-issues-register.md', 'data/ely-issues-register.md'), ('docs/ely-issues-register.csv', 'data/ely-issues-register.csv'), ('docs/developer-report-electrolytes-2026-12-10.md', 'developer-report-electrolytes-2026-12-10.md'), ('docs/s3-issues-register.md', 'data/s3-issues-register.md'), ('docs/s3-issues-register.csv', 'data/s3-issues-register.csv'), ('docs/developer-report-stage3-2026-12-10.md', 'developer-report-stage3-2026-12-10.md'), ('test-antibiotics.js', 'test-antibiotics.js'), ('test-antibiotics-review.js', 'test-antibiotics-review.js'), ('docs/abx-issues-register.md', 'data/abx-issues-register.md'), ('docs/abx-issues-register.csv', 'data/abx-issues-register.csv'), ('docs/developer-report-antibiotics-2026-12-10.md', 'developer-report-antibiotics-2026-12-10.md'), ('docs/drug-registry.md', 'data/drug-registry.md'), ('docs/drug-registry.csv', 'data/drug-registry.csv'), ('docs/developer-report-drug-module-2026-12-10.md', 'developer-report-2026-12-10.md'), ('ui.html', 'ui.html'), ('build.js', 'build.js'),
                  ('NeoPN_Pro.html', 'NeoPN_Pro_preparaty.html'), ('docs/drug-reference-review-2026-12-09.md', 'drug-reference-review-2026-12-09.md')]:
     shutil.copy(os.path.join(repo, src), os.path.join(pack, dst))
 commit = subprocess.check_output(['git', '-C', repo, 'rev-parse', '--short', 'HEAD']).decode().strip()
@@ -116,7 +116,7 @@ with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
 1. Прочитать `drug-reference-review-2026-12-09.md` (задание, статусы, правила блокировки).
 2. Открыть `data/status-matrix.csv`: по одной строке на каждый из 39 препаратов, пять раздельных статусов.
 3. Сверять `drugs.js` с источниками из `data/sources.md` и строками перечня `data/perechen-oritn.md`.
-4. При желании запустить тесты: `node test-drugs.js`, `node test-inotropes.js`, `node test-drug-matrix.js` `node test-antibiotics.js`, `node test-stage3.js` и `node test-electrolytes.js` (нужен только Node.js).
+4. При желании запустить тесты: `node test-drugs.js`, `node test-inotropes.js`, `node test-drug-matrix.js` `node test-antibiotics.js`, `node test-stage3.js` и `node test-electrolytes.js` и `node test-stage5.js` (нужен только Node.js).
 5. `NeoPN_Pro_preparaty.html` открывается в браузере без интернета: вкладка «Препараты», масса вводится вручную.
 
 ## Что внутри
@@ -128,6 +128,9 @@ with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
 | `antibiotics.js`, `test-antibiotics.js`, `test-antibiotics-review.js` | этап 2: калькулятор антибиотиков (РК и ANMF раздельно, ТЛМ, восстановление и разведение), 56 тестов, из них по замечаниям независимого ревью AB01–AB12 и A35 |
 | `stage3.js`, `test-stage3.js` | этап 3: сурфактанты, дексаметазон (график DART), ибупрофен и парацетамол для ГЗОАП, флуконазол; РК и ANMF раздельно, 16 тестов, исправления S32–S39 по третьему ревью |
 | `electrolytes.js`, `test-electrolytes.js` | этап 4: калия хлорид, кальция глюконат, магния сульфат, натрия хлорид, глюкоза; три режима (коррекция, поддерживающее, проверка поступления в ПП), РК и ANMF раздельно, 11 тестов |
+| `stage5.js`, `test-stage5.js` | этап 5: витамины, железо, фуросемид, Иммунорел, Амфолип, ганцикловир, глазные и прочие; один путь расчёта, РК/ANMF/IDSA раздельно |
+| `developer-report-stage5-2026-12-10.md` | отчёт разработчика по этапу 5 |
+| `data/s5-issues-register.md`, `.csv` | реестр S50–S76 по этапу 5 (27 записей; решает врач/фармацевт) |
 | `developer-report-electrolytes-2026-12-10.md` | отчёт разработчика по этапу 4 |
 | `data/ely-issues-register.md`, `.csv` | реестр E01–E18 по этапу 4 (18 записей) |
 | `developer-report-stage3-2026-12-10.md` | отчёт разработчика по этапу 3 |
@@ -141,7 +144,7 @@ with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
 | `NeoPN_Pro_preparaty.html` | собранное приложение для просмотра |
 | `drug-reference-review-2026-12-09.md` | задание на проверку |
 | `data/perechen-zakupok-oritn.docx` и `data/perechen-oritn.md` | перечень закупок ОРИТН и разбор по карточкам |
-| `data/source-texts/` | тексты источников этапа 4 (ANMF по K, Ca, Mg, NaCl, Glucose 40%% и протоколы РК), конвертация PDF, потери в шапках |
+| `data/source-texts/` | тексты источников этапов 4–5 (ANMF по витамину K, фуросемиду, ганцикловиру, амфотерицину, витамину E, железу; ANMF по K, Ca, Mg, NaCl, Glucose 40%% и протоколы РК), конвертация PDF, потери в шапках |
 | `data/sources.md` | использованные источники со ссылками и привязкой к препаратам |
 | `data/formula-verification.md` | обратная математическая проверка формул отделения на разных массах |
 | `data/findings-for-doctor.md` | расхождения и вопросы для согласования врачу (соль/основание, делитель Карденора, режим 0,5 мл/ч, сравнение с ANMF) |
