@@ -93,9 +93,11 @@ const S5_FIELDS = {
   cbcHoursAgo: [(v) => s5Num(v) && v >= 0 && v <= 720, 'давность общего анализа крови: 0–720 ч'],
 };
 const S5_BOOLS = ['prophylaxisGiven', 'cannotUseImOral', 'doctorPresent', 'lipidEmulsionPrescribed', 'multipleTransfusions', 'transfusionLast7d', 'firstDose', 'severeHypoK', 'severeHypoNa',
-  'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity', 'consentObtained', 'formLipidComplex', 'symptomatic', 'ophthalmologistOrder', 'cldConfirmed'];
+  'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity', 'consentObtained', 'formLipidComplex', 'symptomatic', 'ophthalmologistOrder', 'cldConfirmed',
+  'ivigIndicationConfirmed', 'repeatNeeded', 'ampIndicationConfirmed', 'renalFunctionChecked', 'monitoringPlanned', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcCurrentConfirmed', 'previousDosesChecked'];
 const S5_ENUM = { vitk: { indication: ['prophylaxis', 'vkdb', 'hdn', 'rds'], route: ['im', 'iv'] }, vite: { route: ['oral', 'parenteral'] }, iron: { indication: ['prophylaxis', 'anemia'] },
-  furo: { indication: ['oliguria', 'chd', 'other'], route: ['iv', 'oral'], mode: ['bolus', 'infusion'] } };
+  furo: { indication: ['oliguria', 'chd', 'other'], route: ['iv', 'oral'], mode: ['bolus', 'infusion'] },
+  amphol: { candidiasisSite: ['systemic', 'urinary', 'other'] } };
 function s5Required(id, p) {
   const r = ['kg', 'gaW', 'gaD', 'pnaD'];
   const more = {
@@ -104,9 +106,9 @@ function s5Required(id, p) {
     vite: () => r.push('route'),
     iron: () => r.push('indication', 'ferritin', 'multipleTransfusions', 'transfusionLast7d'),
     furo: () => { r.push('indication', 'route', 'mode', 'firstDose', 'severeHypoK', 'severeHypoNa', 'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity'); if (p.indication === 'oliguria') r.push('urineMlKgH'); if (p.firstDose === false) r.push('hoursSincePrev'); },
-    ivig: () => { r.push('consentObtained', 'doseNumber', 'givenGKg24h'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev'); },
-    amphol: () => r.push('formLipidComplex'),
-    ganc: () => r.push('anc', 'platelets', 'hbGL', 'hypersensitivity', 'symptomatic', 'courseDays', 'cbcHoursAgo'),
+    ivig: () => { r.push('consentObtained', 'ivigIndicationConfirmed', 'doseNumber', 'givenGKg24h'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev', 'repeatNeeded'); },
+    amphol: () => r.push('formLipidComplex', 'ampIndicationConfirmed', 'candidiasisSite', 'renalFunctionChecked', 'monitoringPlanned'),
+    ganc: () => r.push('anc', 'platelets', 'hbGL', 'hypersensitivity', 'symptomatic', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcHoursAgo', 'cbcCurrentConfirmed', 'previousDosesChecked', 'courseDays'),
     mydr: () => r.push('ophthalmologistOrder'), rani: () => r.push('ophthalmologistOrder'), bud: () => r.push('cldConfirmed', 'courseDay'),
   }[id];
   if (more) more();
@@ -148,6 +150,7 @@ function evalVitk(key, p) {
   const form = 'Лекарственная форма отделения — Амри-К 10 мг/мл: ANMF описывает Konakion MM Paediatric (2 мг/0,2 мл, смешанные мицеллы); это другая форма, схемы и рецепты разведения не переносятся без подтверждения (S50).';
   w.push(form);
   if (key === 'kz') {
+    if (p.givenMg24h > 0) w.push(`Введено за 24 ч: ${s5Ru(p.givenMg24h, 3)} мг: суммарную дозу оценивает врач (максимум в источнике не указан, S86).`);
     ref.push('РК (справочник отделения): ГБН — 100 мкг/кг в/м; РДС — 1 мг/кг однократно, путь введения в записи не указан.');
     if (p.indication === 'hdn') {
       if (p.route !== 'im') return s5Scheme(meta, 'blocked', { reason: 'РК (ГБН): путь введения только в/м; в/в по этой схеме не рассчитывается.', warnings: w, reference: ref });
@@ -160,14 +163,15 @@ function evalVitk(key, p) {
     return s5Scheme(meta, 'not-applicable', { reason: 'В РК (справочник отделения) нет схемы для этого показания: профилактика и лечение ГБН-кровотечения по РК не определены.', warnings: w, reference: ref });
   }
   push(w, expiredWarn(meta, 'S53'));
-  ref.push('ANMF Vitamin K v4.0: профилактика в/м — масса при рождении ≥1500 г: 1 мг (0,1 мл) однократно; в/в профилактика (больные дети, невозможно в/м или внутрь): 0,3 мг/кг (0,2–0,4) медленным болюсом, не быстрее 1 мг/мин, в присутствии врача, повтор еженедельно; в/в лечение VKDB: 1 мг, повтор через 4–6 ч, в присутствии врача.');
+  ref.push('ANMF Vitamin K v4.0: профилактика в/м — масса при рождении ≥1500 г: 1 мг (0,1 мл) однократно, <1500 г: 0,5 мг (0,05 мл) однократно (по оригиналу, S54); в/в профилактика (больные дети, невозможно в/м или внутрь): 0,3 мг/кг (0,2–0,4) медленным болюсом, не быстрее 1 мг/мин, в присутствии врача, повтор еженедельно; в/в лечение VKDB: 1 мг, повтор через 4–6 ч, в присутствии врача.');
   ref.push('Ориентиры вне схемы ANMF (не рассчитываются): AAP 2022 — ≤1500 г 0,3–0,5 мг/кг; NHMRC — 0,5 мг при <1,5 кг. AAP не рекомендует одну в/в дозу недоношенным как профилактику.');
   ref.push('Быстрое в/в введение — риск тяжёлой гиперчувствительности, в том числе со смертью.');
   if (p.indication === 'hdn' || p.indication === 'rds') return s5Scheme(meta, 'not-applicable', { reason: 'ANMF не содержит отдельных схем «ГБН» и «РДС»: используйте показание «профилактика» или «лечение VKDB».', warnings: w, reference: ref });
   if (p.indication === 'prophylaxis') {
     if (p.prophylaxisGiven) return s5Scheme(meta, 'blocked', { reason: 'Профилактическая доза витамина K уже введена: повторная профилактика по этой схеме не рассчитывается.', warnings: w, reference: ref });
+    if (p.givenMg24h > 0) return s5Scheme(meta, 'blocked', { reason: `Введено витамина K за 24 ч: ${s5Ru(p.givenMg24h, 3)} мг при отметке «профилактика не вводилась» — данные противоречат друг другу; врач уточняет, что уже введено (S86).`, requiresDoctorDecision: true, warnings: w, reference: ref });
     if (p.route === 'im') {
-      if (p.birthKg < 1.5) return s5Scheme(meta, 'blocked', { reason: `Масса при рождении ${s5Ru(p.birthKg, 3)} кг <1,5 кг: строка ANMF для детей <1500 г в сохранённой конвертации искажена и не подтверждена (S54) — расчёт не выдаётся; доза за врачом по оригиналу PDF.`, requiresDoctorDecision: true, warnings: w, reference: ref });
+      if (p.birthKg < 1.5) return s5Scheme(meta, 'provisional', { reason: 'Строка ANMF Vitamin K1 v4.0 (29/10/2026), стр. 1, восстановлена по оригиналу: масса при рождении <1500 г — 0,5 мг в/м однократно (S54). Лекарственная форма отделения не совпадает с ANMF (S50); 0,5 мг = 0,05 мл Konakion MM Paediatric — точность отмеривания подтверждает фармацевт.', options: [s5Abs('0,5 мг в/м однократно при рождении (<1500 г)', 0.5, 0.5, 'мг', { route: 'im', intervalH: null })], warnings: w, reference: ref });
       return s5Scheme(meta, 'provisional', { reason: 'Лекарственная форма отделения не совпадает с описанной в ANMF (S50).', options: [s5Abs('1 мг в/м однократно при рождении', 1, 1, 'мг', { route: 'im', intervalH: null })], warnings: w, reference: ref });
     }
     if (!p.cannotUseImOral) return s5Scheme(meta, 'blocked', { reason: 'ANMF: в/в профилактика — только если в/м и внутрь невозможны; врач этого не подтвердил.', warnings: w, reference: ref });
@@ -176,6 +180,9 @@ function evalVitk(key, p) {
     return s5Scheme(meta, 'provisional', { reason: 'Форма отделения не совпадает с ANMF (S50); у недоношенных в/в профилактика оспаривается AAP.', options: [s5Opt('0,3 мг/кг (0,2–0,4) в/в медленным болюсом, повтор еженедельно', 0.2, 0.4, p, 'мг', { route: 'iv', intervalH: 168, maxMg: 1.0 })], warnings: w, reference: ref });
   }
   // лечение VKDB
+  if (p.doseNumber === 1 && p.givenMg24h > 0) return s5Scheme(meta, 'blocked', { reason: `Введено ${s5Ru(p.givenMg24h, 3)} мг за 24 ч, но указана первая доза: нужно сверить с листом назначений; произвольный суточный максимум приложение не вводит (в источнике его нет, S86).`, requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (p.doseNumber > 1 && !(p.givenMg24h > 0)) return s5Scheme(meta, 'blocked', { reason: 'Указан повтор (доза №' + p.doseNumber + '), но введённое за 24 ч равно 0: данные противоречат друг другу (S86).', requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (p.givenMg24h > 0) w.push(`Введено за 24 ч: ${s5Ru(p.givenMg24h, 3)} мг; ANMF: «Maximum dose — no information in neonates» — суммарную дозу оценивает врач.`);
   if (p.route !== 'iv') return s5Scheme(meta, 'blocked', { reason: 'ANMF (лечение VKDB): в/в введение; в/м по этой схеме не рассчитывается.', warnings: w, reference: ref });
   if (!p.doctorPresent) return s5Scheme(meta, 'blocked', { reason: 'ANMF: в/в введение витамина K — в присутствии врача; присутствие не подтверждено.', warnings: w, reference: ref });
   if (p.doseNumber > 2) return s5Scheme(meta, 'blocked', { reason: 'ANMF: «повтор через 4–6 ч»; третья доза источником не описана.', warnings: w, reference: ref });
@@ -237,11 +244,14 @@ function evalIron(key, p) {
 
 // ── фуросемид
 const S5_FURO_SAFETY = [['severeHypoK', 'тяжёлая гипокалиемия'], ['severeHypoNa', 'тяжёлая гипонатриемия'], ['hypovolaemia', 'гиповолемия или дегидратация'], ['hypotension', 'артериальная гипотензия'], ['severeJaundice', 'тяжёлая желтуха с риском билирубиновой энцефалопатии'], ['hypersensitivity', 'гиперчувствительность (в том числе к сульфаниламидам)']];
-function furoInterval(p) { // часы между дозами (ANMF), возраст — завершённые сутки, ГВ — при рождении (S62)
-  if (p.gaW < 34) return [24, 24];
-  if (p.gaW < 37) return [12, 24];
+function furoInterval(p) { // часы между дозами; ANMF v3.0 стр. 1: «Corrected gestational age/Postmenstrual age» (S62, S79)
+  const pma = p.gaW + (p.gaD + p.pnaD) / 7; // текущая ПМВ, недели
+  if (pma < 34) return [24, 24];
+  if (pma < 37) return [12, 24];
+  if (p.gaW < 37) return [12, 12]; // бывший недоношенный с ПМВ ≥37: «term infant» по источнику неоднозначно — берём более редкий интервал (S62)
   return p.pnaD <= 30 ? [12, 12] : [8, 12];
 }
+const furoPma = (p) => p.gaW + (p.gaD + p.pnaD) / 7;
 function evalFuro(key, p) {
   const d = S5.furo, meta = d[key], w = [], ref = [];
   const hit = S5_FURO_SAFETY.filter(([k]) => p[k]).map((x) => x[1]);
@@ -249,6 +259,8 @@ function evalFuro(key, p) {
   if (hit.length) return s5Scheme(meta, 'contraindicated', { reason: 'Противопоказано до коррекции: ' + hit.join('; ') + '. ' + safety, warnings: w, reference: ref });
   w.push('Контроль: диурез, масса, Na, K; при длительном курсе — нефрокальциноз. Ототоксичность в сочетании с аминогликозидами; не смешивать с растворами pH <5,5.');
   const [lo, hi] = furoInterval(p), ivl = lo === hi ? lo : [lo, hi];
+  w.push(`Интервал считается по текущей ПМВ ${s5Ru(furoPma(p), 1)} нед (ГВ при рождении + возраст), а не по ГВ при рождении (ANMF, S79).`);
+  if (p.gaW < 37 && furoPma(p) >= 37) w.push('Бывший недоношенный с ПМВ ≥37 нед: в ANMF не уточнено, какой возраст считать для «term infant 0–30 / >30 суток»; взят более редкий интервал — решение врача (S62).');
   if (p.firstDose === false && p.hoursSincePrev < lo) return s5Scheme(meta, 'blocked', { reason: `Интервал по ANMF не менее ${lo} ч; с предыдущей дозы прошло ${s5Ru(p.hoursSincePrev, 1)} ч. ${key === 'kz' ? 'Интервал РК (3–4 раза в сутки) не отменяет это ограничение безопасности.' : ''}`.trim(), warnings: w, reference: ref });
   if (key === 'kz') {
     ref.push('РК (справочник отделения): диурез <1 мл/кг/ч — 1 мг/кг под контролем диуреза; ВПС — 0,5–1 мг/кг разовая доза 3–4 раза в сутки. Путь введения в записи не указан.');
@@ -261,7 +273,7 @@ function evalFuro(key, p) {
   }
   push(w, expiredWarn(meta, 'S64'));
   ref.push('ANMF Furosemide v3.0: 1–2 мг/кг/доза в/в или внутрь; максимум 2 мг/кг/доза в/в; болюс за 2–4 мин, не быстрее 0,5 мг/кг/мин и 4 мг/мин; инфузия 0,05–0,2 мг/кг/ч (до 0,4 мг/кг/ч — только по совету нефролога: в приложении не рассчитывается).');
-  const status = 'provisional', reason = 'Срок пересмотра версии ANMF прошёл (S64); интервал считается по ГВ при рождении и завершённым суткам жизни (S62).';
+  const status = 'provisional', reason = 'Срок пересмотра версии ANMF прошёл (S64); интервал считается по текущей ПМВ (S62, S79).';
   if (p.mode === 'infusion') return s5Scheme(meta, status, { reason, options: [s5Opt('инфузия 0,05–0,2 мг/кг/ч', 0.05, 0.2, p, 'мг/ч', { route: 'iv', mode: 'infusion', capPerKg: 0.2 })], warnings: w, reference: ref });
   const o = s5Opt('1–2 мг/кг/доза', 1, 2, p, 'мг', { route: p.route, mode: 'bolus', intervalH: ivl, capPerKg: 2 });
   return s5Scheme(meta, status, { reason, options: [o], warnings: w.concat(p.route === 'oral' ? ['Приём внутрь: форма для перорального приёма в перечне отделения не подтверждена — мл не рассчитываются (S65).'] : []), reference: ref });
@@ -272,18 +284,20 @@ function evalIvig(key, p) {
   const d = S5.ivig, meta = d[key], w = [], ref = [];
   w.push('Скорость инфузии Privigen (0,5/1/2/4 мл/кг/ч, не более 25 мл/ч) к Иммунорелу НЕ переносится: скорость блокируется до инструкции производителя Иммунорела (S66). Учесть объём в суточном балансе жидкости.');
   if (!p.consentObtained) return s5Scheme(meta, 'blocked', { reason: 'Информированное согласие не подтверждено (требуется по РК).', warnings: w, reference: ref });
+  if (!p.ivigIndicationConfirmed) return s5Scheme(meta, 'blocked', { reason: 'Показание к IVIG при ГБН врачом не подтверждено (S83).', requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (p.doseNumber > 1 && !p.repeatNeeded) return s5Scheme(meta, 'blocked', { reason: 'Клиническая необходимость повторного введения врачом не подтверждена (S83).', requiresDoctorDecision: true, warnings: w, reference: ref });
   if (key === 'kz') {
     ref.push('РК (ГБН): 0,5–1,0 г/кг (в среднем 0,8 г/кг); повтор при необходимости через 12 ч; в первые 3 суток жизни.');
     if (p.pnaD >= 3) return s5Scheme(meta, 'blocked', { reason: `РК: «в первые 3 суток»; возраст ${p.pnaD} сут (завершённые сутки жизни) — расчёт не выдаётся, решение врача (S67).`, warnings: w, reference: ref });
     if (p.doseNumber > 2) return s5Scheme(meta, 'blocked', { reason: 'РК: описан один повтор; третья доза источником не описана.', warnings: w, reference: ref });
     if (p.doseNumber > 1 && p.hoursSincePrev < 12) return s5Scheme(meta, 'blocked', { reason: `РК: повтор через 12 ч; прошло ${s5Ru(p.hoursSincePrev, 1)} ч.`, warnings: w, reference: ref });
-    return s5Scheme(meta, 'ok', { options: [s5Opt('0,5–1,0 г/кг (в среднем 0,8 г/кг)', 0.5, 1.0, p, 'г', { route: 'iv', intervalH: p.doseNumber === 1 ? null : [12, 12], standardPerKg: 0.8 })], warnings: w, reference: ref });
+    return s5Scheme(meta, 'ok', { options: [s5Opt('0,5–1,0 г/кг (в среднем 0,8 г/кг)', 0.5, 1.0, p, 'г', { route: 'iv', intervalH: p.doseNumber === 1 ? null : [12, 12], standardPerKg: 0.8 })], warnings: w.concat(p.givenGKg24h > 0 ? [`Введено за 24 ч: ${s5Ru(p.givenGKg24h, 2)} г/кг; суммарную дозу оценивает врач (РК суточного максимума не задаёт, S83).`] : []), reference: ref });
   }
   ref.push('Схема ГБН (справочник отделения, aIvig): 1 г/кг (0,5–1,5), повтор через 12–24 ч; максимум 2 г/кг/сут.');
   if (p.doseNumber > 2) return s5Scheme(meta, 'blocked', { reason: 'Схема описывает один повтор; третья доза не описана.', warnings: w, reference: ref });
   if (p.doseNumber > 1 && p.hoursSincePrev < 12) return s5Scheme(meta, 'blocked', { reason: `Повтор через 12–24 ч; прошло ${s5Ru(p.hoursSincePrev, 1)} ч.`, warnings: w, reference: ref });
   const room = 2 - p.givenGKg24h;
-  if (room <= 0) return s5Scheme(meta, 'blocked', { reason: `За 24 ч уже введено ${s5Ru(p.givenGKg24h, 2)} г/кг: максимум 2 г/кг/сут достигнут.`, warnings: w, reference: ref });
+  if (room < 0.5 - 1e-9) return s5Scheme(meta, 'blocked', { reason: `За 24 ч введено ${s5Ru(p.givenGKg24h, 2)} г/кг; остаток до максимума 2 г/кг/сут — ${s5Ru(Math.max(room, 0), 2)} г/кг, меньше минимальной дозы 0,5 г/кг: расчёт не выдаётся (S83).`, requiresDoctorDecision: true, warnings: w, reference: ref });
   return s5Scheme(meta, 'provisional', { reason: 'Источник — монография на Privigen и запись справочника; для Иммунорела схема не перепроверена (S66).', options: [s5Opt('1 г/кг (0,5–1,5)', 0.5, Math.min(1.5, room), p, 'г', { route: 'iv', intervalH: p.doseNumber === 1 ? null : [12, 24], standardPerKg: 1, dayCapPerKg: 2, givenGKg24h: p.givenGKg24h })], warnings: w, reference: ref });
 }
 
@@ -292,6 +306,10 @@ function evalAmphol(key, p) {
   const d = S5.amphol, meta = d[key], w = [], ref = [];
   w.push('Существует несколько форм амфотерицина B (конвенциональный, липосомальный, липидный комплекс, коллоидная дисперсия): путаница форм приводила к смертельной передозировке и недостаточному лечению. Данные одной формы на другую не переносятся.');
   if (!p.formLipidComplex) return s5Scheme(meta, 'blocked', { reason: 'Врач не подтвердил, что препарат — именно липидный комплекс (Амфолип): расчёт не выдаётся.', warnings: w, reference: ref });
+  if (!p.ampIndicationConfirmed) return s5Scheme(meta, 'blocked', { reason: 'Показание к липидной форме амфотерицина B врачом не подтверждено (S84).', requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (p.candidiasisSite === 'urinary') return s5Scheme(meta, 'blocked', { reason: 'Поражение мочевыводящих путей: IDSA отдельно предупреждает, что липидные формы амфотерицина B плохо проникают в мочевыводящие пути; расчёт не выдаётся, выбор — за врачом (S84).', requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (!p.renalFunctionChecked) return s5Scheme(meta, 'blocked', { reason: 'Функция почек не оценена: расчёт не выдаётся; коррекцию доз приложение не придумывает (S84).', requiresDoctorDecision: true, warnings: w, reference: ref });
+  if (!p.monitoringPlanned) return s5Scheme(meta, 'blocked', { reason: 'План мониторинга (почки, электролиты, печень) не подтверждён (S84).', requiresDoctorDecision: true, warnings: w, reference: ref });
   if (key === 'kz') return s5Scheme(null, 'nodata', { reason: 'В справочнике отделения и протоколах РК схемы липидного комплекса для новорождённых нет.', src: KZ_NONE });
   if (key === 'anmf') {
     ref.push('ANMF: есть монографии на конвенциональную (0,5–1 мг/кг/сут, только глюкоза 5 %, 2–6 ч) и липосомальную (3 мг/кг/сут, до 7; 1 мг/мл в глюкозе 5 %, 60 мин) формы — они к Амфолипу НЕ применяются и не используются в расчёте (S68).');
@@ -310,13 +328,22 @@ function evalGanc(key, p) {
   if (p.hbGL < 80) hit.push(`гемоглобин ${s5Ru(p.hbGL, 0)} г/л <80`);
   if (p.hypersensitivity) hit.push('гиперчувствительность к ганцикловиру, валганцикловиру, ацикловиру или валацикловиру');
   if (hit.length) return s5Scheme(meta, 'contraindicated', { reason: 'Противопоказание ANMF: ' + hit.join('; ') + '. ' + safety, warnings: w, reference: ref });
+  const gb = [];
+  if (!p.symptomatic) gb.push('симптомная врождённая ЦМВ-инфекция не подтверждена');
+  if (!p.cmvIndicationConfirmed) gb.push('показание к противовирусной терапии не подтверждено врачом');
+  if (!p.cmvSeverityConfirmed) gb.push('тяжесть ЦМВ-заболевания не подтверждена');
+  if (!p.renalFunctionNormal) gb.push('функция почек не подтверждена как нормальная — коррекцию дозы при почечной недостаточности приложение не придумывает');
+  if (!p.liverChecked) gb.push('печёночный статус не оценён');
+  if (!p.cbcCurrentConfirmed) gb.push(`актуальность ОАК (${s5Ru(p.cbcHoursAgo, 0)} ч назад) врачом не подтверждена`);
+  if (!p.previousDosesChecked) gb.push('предыдущие дозы ганцикловира не сверены');
+  if (gb.length) return s5Scheme(meta, 'blocked', { reason: 'Расчёт не выдаётся: ' + gb.join('; ') + ' (S77).', requiresDoctorDecision: true, warnings: w, reference: ref });
   if (p.platelets < 25) return s5Scheme(meta, 'blocked', { reason: `Тромбоциты ${s5Ru(p.platelets, 0)} ×10⁹/л <25: противопоказание ANMF, кроме тромбоцитопении, обусловленной ЦМВ — решение врача. ${safety}`, requiresDoctorDecision: true, warnings: w, reference: ref });
   w.push('Цитотоксичен, высокий риск: готовит только аптека, на отделении не манипулировать; конечная концентрация не выше 10 мг/мл; инфузия 60 мин, лучше центральный доступ; не вводить с другими препаратами; совместимые растворы — глюкоза 5 %, NaCl 0,9 %.');
   w.push(`ОАК давностью ${s5Ru(p.cbcHoursAgo, 0)} ч; мониторинг ANMF: ОАК еженедельно ×6 нед, на 8-й неделе, затем ежемесячно; печёночные пробы ежемесячно; функция почек. Нейтропения (не из-за ЦМВ): отложить до ANC >0,75 и возобновить в половинной дозе.`);
   ref.push('Валганцикловир (РК — 16 мг/кг 2 раза в сутки после курса в/в) — отдельный препарат; в этом расчёте не участвует.');
   if (key === 'kz') {
     ref.push('РК: 6 мг/кг 2 раза в сутки в/в, желательно не более 21 дня; лечат при ГВ >32 нед, массе >1800 г и симптомной форме врождённой ЦМВ-инфекции.');
-    if (p.gaW <= 32 || p.kg <= 1.8 || !p.symptomatic) return s5Scheme(meta, 'not-applicable', { reason: 'Условие схемы РК не выполнено: нужны ГВ >32 нед, масса >1800 г и симптомная форма.', warnings: w, reference: ref });
+    if (p.gaW <= 32 || p.kg <= 1.8) return s5Scheme(meta, 'not-applicable', { reason: 'Условие схемы РК не выполнено: нужны ГВ >32 нед, масса >1800 г и симптомная форма.', warnings: w, reference: ref });
     if (p.courseDays > 21) w.push(`Проведено ${p.courseDays} сут в/в: РК — «желательно не более 21 дня»; продолжение — решение врача.`);
     return s5Scheme(meta, 'provisional', { reason: 'Первоисточник РК не перепроверен (S70).', options: [s5Opt('6 мг/кг каждые 12 ч в/в', 6, 6, p, 'мг', { route: 'iv', intervalH: 12, infusionMin: 60 })], warnings: w, reference: ref });
   }
@@ -373,6 +400,9 @@ function s5Plan(id, p) {
   return { ...base, inputStatus: 'ok', schemes };
 }
 
+// подтверждение формы и концентрации по инструкции конкретного препарата (S85): флаг conc.ok справочника — не подтверждение
+const s5Confirm = (o) => (o.stockConfirmed === true && typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3 ? null : 'форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)');
+const S5_FLUID_DRUGS = ['ganc', 'iron', 'ivig', 'amphol'];
 // ── приготовление и объём: доза dose — в единице выбранного варианта схемы (мг, мл, г, ЕД, мг Fe); один путь расчёта
 function s5Prep(id, dose, o) {
   const drug = S5[id]; if (!drug) throw new Error('неизвестный препарат');
@@ -394,18 +424,31 @@ function s5Prep(id, dose, o) {
   // границы варианта: допуск 1 % только вниз
   if (dose < opt.lo * 0.99 - 1e-9) return B(`доза ${s5Ru(dose, 3)} ${opt.unit} ниже варианта схемы (${s5Ru(opt.lo, 3)}–${s5Ru(opt.hi, 3)} ${opt.unit}; допуск 1 % вниз)`);
   if (dose > opt.hi + 1e-9) return B(`доза ${s5Ru(dose, 3)} ${opt.unit} превышает максимум варианта схемы (${s5Ru(opt.hi, 3)} ${opt.unit}): допуск 1 % действует только вниз`);
+  if (o.route !== undefined && opt.route && o.route !== opt.route) return B(`путь приготовления (${o.route}) не совпадает с путём варианта схемы (${opt.route}): автоматический перевод между путями введения не выполняется (S80)`);
+  if (o.route !== undefined && P.route !== undefined && o.route !== P.route) return B(`путь приготовления (${o.route}) не совпадает с путём в плане (${P.route}): автоматический перевод между путями введения не выполняется (S80)`);
   const perKg = P.kg ? dose / P.kg : null;
   if (opt.maxMg !== undefined && dose > opt.maxMg + 1e-9) return B(`доза превышает максимум ${s5Ru(opt.maxMg, 3)} мг`);
   if (opt.maxMl !== undefined && dose > opt.maxMl + 1e-9) return B(`объём превышает максимум ${s5Ru(opt.maxMl, 3)} мл`);
   if (opt.capDayPerKg && perKg > opt.capDayPerKg + 1e-9) return B(`суточная доза ${s5Ru(perKg, 2)} ${opt.unit}/кг превышает максимум ${opt.capDayPerKg}`);
   const fin = (x) => {
-    for (const k of ['volumeMl', 'rateMlH', 'stockMl', 'capsules']) if (x[k] !== undefined && !(Number.isFinite(x[k]) && x[k] > 0)) return B(`результат не конечен (${k}): расчёт отклонён`);
+    for (const k of ['volumeMl', 'rateMlH', 'drawMl', 'capsules']) if (x[k] !== undefined && !(Number.isFinite(x[k]) && x[k] > 0)) return B(`результат не конечен (${k}): расчёт отклонён`);
     if (x.volumeMl !== undefined && x.volumeMl < S5_MIN_ML - 1e-9) return B(`объём ${x.volumeMl.toFixed(4)} мл меньше ${String(S5_MIN_ML).replace('.', ',')} мл: точно отмерить нельзя; нужна другая концентрация или разведение`);
     if (x.rateMlH !== undefined && x.rateMlH < S5_MIN_RATE_ML_H - 1e-9) return B(`скорость ${x.rateMlH.toFixed(3)} мл/ч ниже шага дозатора`);
-    return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, scheme: o.scheme, option: opt.label, dose, unit: opt.unit, ...x, warnings: (x.warnings || []).concat(sc.status === 'provisional' ? ['Схема предварительная: ' + (sc.reason || 'см. причину в схеме')] : []) };
+    if (x.volumeMl !== undefined || x.rateMlH !== undefined) { // предельный объём (S78): подтверждённый врачом бюджет жидкости, мл/кг/сут
+      const bud = o.fluidBudgetMlKgDay;
+      if (S5_FLUID_DRUGS.includes(id) && bud === undefined) return B('не введён подтверждённый врачом бюджет жидкости, мл/кг/сут (fluidBudgetMlKgDay): без него предельный объём не проверить, расчёт не выдаётся (S78)');
+      if (bud !== undefined) {
+        if (!(typeof bud === 'number' && Number.isFinite(bud) && bud >= 30 && bud <= 300)) return B('бюджет жидкости: число 30–300 мл/кг/сут (технический предел ввода, S87)');
+        const per = Array.isArray(opt.intervalH) ? Math.min(...opt.intervalH) : opt.intervalH;
+        const dailyMl = opt.mode === 'infusion' && x.rateMlH !== undefined ? x.rateMlH * 24 : (x.volumeMl || 0) * (per > 0 ? 24 / per : 1);
+        if (P.kg && dailyMl / P.kg > bud + 1e-9) return B(`суточный объём ${s5Ru(dailyMl / P.kg, 1)} мл/кг больше подтверждённого бюджета жидкости ${s5Ru(bud, 0)} мл/кг/сут: проверьте концентрацию и дозу (S78)`);
+        x.dailyMlKg = dailyMl / P.kg;
+      }
+    }
+    return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, confirmedSource: o.stockSource ? o.stockSource.trim() : undefined, scheme: o.scheme, option: opt.label, dose, unit: opt.unit, ...x, warnings: (x.warnings || []).concat(sc.status === 'provisional' ? ['Схема предварительная: ' + (sc.reason || 'см. причину в схеме')] : []) };
   };
   const stock = drug.stock;
-  const needStock = () => (stock && stock.ok ? null : 'концентрация препарата отделения не подтверждена');
+  const needStock = () => (stock && stock.ok ? s5Confirm(o) : 'концентрация препарата отделения не подтверждена');
   if (id === 'vitk') {
     if (o.formConfirmed !== true) return B('лекарственная форма Амри-К (10 мг/мл) не подтверждена как пригодная для схемы источника: ANMF описывает Konakion MM Paediatric (S50) — врач или фармацевт подтверждает форму (formConfirmed)');
     const m = needStock(); if (m) return B(m);
@@ -414,8 +457,8 @@ function s5Prep(id, dose, o) {
       if (!['glucose5', 'nacl09'].includes(o.diluent)) return B('в/в введение: укажите растворитель (glucose5 или nacl09) — разведение 0,2 мл + 1,8 мл = 1 мг/мл по ANMF');
       if (opt.maxMg !== undefined && dose > opt.maxMg + 1e-9) return B('в/в доза выше 1 мг');
       if (dose > 2) return B('в приготовленных 2 мл (1 мг/мл) помещается не более 2 мг');
-      const stockMl = 0.2, vol = dose / 1;
-      return fin({ volumeMl: vol, stockMl, dilution: '0,2 мл Амри-К (10 мг/мл) + 1,8 мл растворителя = 1 мг/мл', diluent: o.diluent, minInjectionMin: dose / 1, maxRateMlH: 60, warnings: ['Медленно, не быстрее 1 мг/мин, в присутствии врача; быстрое введение — риск тяжёлой гиперчувствительности.'] });
+      const vol = dose / 1;
+      return fin({ volumeMl: vol, drawMl: vol, standardSolution: { recipe: '0,2 мл Амри-К (10 мг/мл) + 1,8 мл растворителя = 2 мл раствора 1 мг/мл', concentrateMl: 0.2, totalMl: 2, concMgMl: 1 }, diluent: o.diluent, minInjectionMin: dose / 1, maxRateMlH: 60, warnings: ['Медленно, не быстрее 1 мг/мин, в присутствии врача; быстрое введение — риск тяжёлой гиперчувствительности.'] });
     }
     return fin({ volumeMl: dose / stock.mgMl, stockMgMl: stock.mgMl, warnings: ['Только в/м.'] });
   }
@@ -423,29 +466,39 @@ function s5Prep(id, dose, o) {
   if (id === 'vite') {
     const ci = o.capsuleIU, conf = o.capsuleConfirmed === true;
     if (!(s5Pos(ci) && conf)) return B('содержание витамина Е в капсуле отделения не подтверждено (укажите capsuleIU в ЕД и capsuleConfirmed): число капсул не рассчитывается (S59)');
+    const cm = s5Confirm(o); if (cm) return B(cm);
     const n = dose / ci;
     if (Math.abs(n - Math.round(n)) > 0.01 * n || Math.round(n) < 1) return B(`дозе ${s5Ru(dose, 1)} ЕД соответствует ${s5Ru(n, 2)} капсулы: доли капсулы не считаются; нужна жидкая форма или другое содержание`);
-    return fin({ capsules: Math.round(n), capsuleIU: ci, warnings: ['Единицы ЕД и мг не смешивать.'] });
+    const cnt = Math.round(n), actual = cnt * ci; // после округления фактическая доза проверяется заново (S82)
+    if (actual > opt.hi + 1e-9) return B(`после округления до ${cnt} капсул фактическая доза ${s5Ru(actual, 2)} ЕД превышает максимум варианта схемы ${s5Ru(opt.hi, 2)} ЕД: вверх не округляется (S82)`);
+    if (actual < opt.lo * 0.99 - 1e-9) return B(`после округления до ${cnt} капсул фактическая доза ${s5Ru(actual, 2)} ЕД ниже варианта схемы (S82)`);
+    if (opt.capDayPerKg && actual / P.kg > opt.capDayPerKg + 1e-9) return B(`фактическая суточная доза ${s5Ru(actual / P.kg, 2)} ЕД/кг после округления превышает максимум ${opt.capDayPerKg} ЕД/кг (S82)`);
+    return fin({ capsules: cnt, capsuleIU: ci, actualDose: actual, warnings: ['Единицы ЕД и мг не смешивать.'] });
   }
   if (id === 'iron') {
     if (!(s5Pos(o.ironMgPerMl) && o.contentConfirmed === true)) return B('содержание элементарного железа в 1 мл препарата не подтверждено (укажите ironMgPerMl и contentConfirmed по упаковке): мл не рассчитывается (S60)');
+    { const cm = s5Confirm(o); if (cm) return B(cm); }
     return fin({ volumeMl: dose / o.ironMgPerMl, ironMgPerMl: o.ironMgPerMl, warnings: ['Доза — по элементарному железу.'] });
   }
   if (id === 'furo') {
-    if (o.scheme === 'kz' && opt.route === null && !['iv'].includes(o.route)) return B('путь введения в схеме РК не указан: выберите route (iv) — oral не рассчитывается');
-    if (o.route !== 'iv') return B('для фуросемида рассчитывается только в/в; форма для приёма внутрь в перечне отделения не подтверждена (S65)');
+    // путь введения: плана (P.route), варианта схемы и приготовления должны совпадать; перевод между путями не выполняется (S80)
+    if (P.route !== 'iv') return B('для фуросемида рассчитывается только в/в при пути «в/в» в плане; приём внутрь не пересчитывается в в/в, форма для приёма внутрь в перечне не подтверждена (S65, S80)');
+    if (o.route !== 'iv') return B('путь приготовления должен быть явно указан: route:"iv" (совпадает с планом); автоматический перевод между путями не выполняется (S80)');
+    if (opt.mode === 'infusion' && P.mode !== 'infusion') return B('режим варианта (инфузия) не совпадает с режимом в плане (S80)');
+    if (opt.mode !== 'infusion' && P.mode === 'infusion') return B('режим плана — инфузия: болюсное приготовление не выполняется (S80)');
     const m = needStock(); if (m) return B(m);
     if (opt.mode === 'infusion') { // dose — мг/ч
       const perKgH = dose / P.kg, strength = o.strength === 'double' ? 1 : o.strength === 'single' ? 0.5 : null;
       if (!strength) return B('инфузия: выберите крепость раствора — single (0,5 мг/кг/мл) или double (1 мг/кг/мл) по ANMF');
       const stockMl = P.kg * strength;
       if (stockMl > 10 + 1e-9) return B('по ANMF в шприце не более 10 мл раствора: при такой массе выбранная крепость не готовится');
-      return fin({ stockMl, rateMlH: dose / (strength * P.kg), perKgH, dilution: `${s5Ru(stockMl, 2)} мл фуросемида 10 мг/мл + растворитель до 10 мл (${strength} мг/кг/мл)`, warnings: ['Растворитель: NaCl 0,9 % или глюкоза 5, 10, 20 % (ANMF). Выше 0,2 мг/кг/ч в приложении не рассчитывается.'] });
+      return fin({ rateMlH: dose / (strength * P.kg), perKgH, standardSolution: { recipe: `${s5Ru(stockMl, 2)} мл фуросемида 10 мг/мл + растворитель до 10 мл (${strength} мг/кг/мл)`, concentrateMl: stockMl, totalMl: 10 }, warnings: ['Растворитель: NaCl 0,9 % или глюкоза 5, 10, 20 % (ANMF). Выше 0,2 мг/кг/ч в приложении не рассчитывается.'] });
     }
     if (dose > 2 * P.kg + 1e-9) return B('доза выше 2 мг/кг/доза в/в');
     const minMin = Math.max(2, dose / (0.5 * P.kg), dose / 4);
-    if (o.diluted === true) return fin({ volumeMl: dose / 0.5, stockMl: dose / 10, dilution: '0,5 мл (5 мг) + 9,5 мл NaCl 0,9 % = 0,5 мг/мл', minInjectionMin: minMin, warnings: ['Болюс за 2–4 мин, не быстрее 0,5 мг/кг/мин и 4 мг/мин.'] });
-    return fin({ volumeMl: dose / stock.mgMl, stockMgMl: stock.mgMl, minInjectionMin: minMin, warnings: ['Болюс за 2–4 мин, не быстрее 0,5 мг/кг/мин и 4 мг/мин; при объёме <0,1 мл — разведение (diluted:true).'] });
+    // S81: приготовление стандартного раствора и объём, отбираемый из него, — разные величины
+    if (o.diluted === true) return fin({ volumeMl: dose / 0.5, drawMl: dose / 0.5, standardSolution: { recipe: '0,5 мл (5 мг) фуросемида + 9,5 мл NaCl 0,9 % = 10 мл раствора 0,5 мг/мл', concentrateMl: 0.5, totalMl: 10, concMgMl: 0.5 }, minInjectionMin: minMin, warnings: ['Болюс за 2–4 мин, не быстрее 0,5 мг/кг/мин и 4 мг/мин.'] });
+    return fin({ volumeMl: dose / stock.mgMl, drawMl: dose / stock.mgMl, stockMgMl: stock.mgMl, minInjectionMin: minMin, warnings: ['Болюс за 2–4 мин, не быстрее 0,5 мг/кг/мин и 4 мг/мин; при объёме <0,1 мл — разведение (diluted:true).'] });
   }
   if (id === 'ivig') {
     const m = needStock(); if (m) return B(m);
@@ -459,7 +512,8 @@ function s5Prep(id, dose, o) {
   }
   if (id === 'ganc') {
     if (!(o.pharmacyPrepared === true && s5Pos(o.pharmacyConcMgMl))) return B('цитотоксик: раствор готовит аптека — укажите pharmacyPrepared и концентрацию аптечного раствора pharmacyConcMgMl; на отделении порошок не разводится (S70)');
-    if (o.pharmacyConcMgMl > 10 + 1e-9) return B('концентрация выше 10 мг/мл (предел ANMF)');
+    if (o.pharmacyConcMgMl > 10 + 1e-9) return B('концентрация выше 10 мг/мл (предел инструкции и ANMF)');
+    { const cm = s5Confirm(o); if (cm) return B(cm); }
     const ml = dose / o.pharmacyConcMgMl;
     return fin({ volumeMl: ml, rateMlH: ml, infusionMin: 60, pharmacyConcMgMl: o.pharmacyConcMgMl, warnings: ['Инфузия 60 мин, лучше центральный доступ; не вводить с другими препаратами.'] });
   }
@@ -473,8 +527,8 @@ const S5_ISSUES = [
   { id: 'S50', drug: 'vitk', kind: 'неподтверждённая форма', text: 'Отделение: Амри-К 10 мг/мл; ANMF описывает Konakion MM Paediatric (2 мг/0,2 мл, смешанные мицеллы), рецепт в/в 0,2 мл + 1,8 мл = 1 мг/мл и в/м 1 мг = 0,1 мл относятся к этой форме. Соответствие Амри-К (путь введения, допустимость разведения) не подтверждено — мл только при formConfirmed.' },
   { id: 'S51', drug: 'vitk', kind: 'пробел протокола РК', text: 'РК (справочник отделения): ГБН 100 мкг/кг в/м (0,035 мл при 3,5 кг — ниже мерного объёма 0,1 мл); РДС 1 мг/кг — путь не указан, объём не рассчитывается. Первоисточник обеих записей в этой сессии не перепроверен.' },
   { id: 'S52', drug: 'vitk', kind: 'расхождение РК и ANMF', text: 'РК (РДС) 1 мг/кг — 3–4 мг и более у доношенного; ANMF — фиксированные 1 мг. Схемы раздельны; суммарная доза витамина К за сутки — решение врача.' },
-  { id: 'S53', drug: 'vitk', kind: 'срок пересмотра', text: 'ANMF Vitamin K v4.0 (29/10/2026): срок пересмотра в конвертации не указан.' },
-  { id: 'S54', drug: 'vitk', kind: 'искажённый текст источника', text: 'ANMF Vitamin K: строка дозы при массе при рождении <1500 г в конвертации Firecrawl искажена. Расчёт <1,5 кг блокируется; ориентиры AAP 2022 (≤1500 г 0,3–0,5 мг/кг) и NHMRC (0,5 мг) — только справка. Нужен оригинал PDF. В drugs.js для <1500 г указано 0,5 мг — не подтверждено. AAP не рекомендует одну в/в дозу недоношенным как профилактику.' },
+  { id: 'S53', drug: 'vitk', kind: 'срок пересмотра', text: 'ANMF Vitamin K1 v4.0 (29/10/2026): срок пересмотра 29/10/2031 — не просрочен.' },
+  { id: 'S54', drug: 'vitk', kind: 'строка источника восстановлена', text: 'ANMF Vitamin K1 v4.0 (29.10.2026), стр. 1 (по оригиналу, рецензент): масса при рождении <1500 г — 0,5 мг в/м однократно; ≥1500 г — 1 мг в/м однократно. В конвертации Firecrawl строка осталась искажена, но практический пункт NHMRC в той же монографии подтверждает 0,5 мг (0,05 мл) при <1,5 кг. Строка восстановлена в расчёте. Ориентиры AAP 2022 (≤1500 г 0,3–0,5 мг/кг; одна в/в доза недоношенным не рекомендуется) — только справка. Амри-К (S50) и точность отмеривания 0,05 мл требуют подтверждения фармацевтом.' },
   { id: 'S55', drug: 'vitalip', kind: 'двойной учёт токоферола', text: 'Виталипид Н детский — 0,64 мг dl-α-токоферола в 1 мл (ANMF Vitamin E), Смофлипид 20 % — 163–225 мг/л. Отдельный витамин Е при Виталипиде и липидной эмульсии автоматически не рассчитывается.' },
   { id: 'S56', drug: 'vitalip', kind: 'неподтверждённый источник и предел', text: 'РК «4 мл/кг» без верхнего предела; инструкция — 10 мл/сут при массе >2,5 кг (4 мл/кг × масса >10 мл при 3,5 кг — конфликт). Оба текста взяты из справочника отделения, первоисточники не перепроверены. Концентрация в мг не нужна: доза в мл.' },
   { id: 'S57', drug: 'vite', kind: 'расхождение единиц', text: 'РК (ПП): 2,8–3,5 мг/кг/сут, не более 11 мг/сут; ANMF: 3 ЕД/кг/сут (2,8–3,5 ЕД) парентерально; 1 ЕД = 0,67 мг d-α-токоферола, но форма токоферола в источниках различается. Единицы не переводятся; парентерально расчёт блокируется, поступление — через Виталипид и липидную эмульсию.' },
@@ -482,7 +536,7 @@ const S5_ISSUES = [
   { id: 'S59', drug: 'vite', kind: 'неподтверждённое содержание', text: 'Содержание витамина Е в капсуле отделения неизвестно (ЕД или мг, форма токоферола): число капсул считается только при подтверждённом содержании; доли капсулы не считаются.' },
   { id: 'S60', drug: 'iron', kind: 'неподтверждённое содержание', text: 'Содержание элементарного железа в 1 мл Ферровита-С в перечне не указано. Ferro-Liquid (6 мг Fe/мл) и Maltofer (10 мг Fe/мл) из ANMF — другие препараты; их концентрации не переносятся. Мл и капли блокируются.' },
   { id: 'S61', drug: 'iron', kind: 'клиническое решение', text: 'ANMF: «рассмотреть отсрочку или остановку» при ферритине >350 мкг/л, многократных трансфузиях (особенно >100 мл/кг) или трансфузии за последние 7 суток. Приложение блокирует расчёт и возвращает решение врачу. Железо в/в в приложении не рассчитывается.' },
-  { id: 'S62', drug: 'furo', kind: 'допущение разработчика', text: 'Интервал ANMF: ГВ <34 нед — 24 ч; ≥34 нед — 12–24 ч; доношенные 0–30 сут — 12 ч, >30 сут — 8–12 ч. Принято: «доношенные» — ГВ ≥37 нед; ГВ 34–36 — 12–24 ч независимо от возраста; сутки жизни — завершённые. Подтвердить.' },
+  { id: 'S62', drug: 'furo', kind: 'уточнено по оригиналу', text: 'ANMF Furosemide v3.0 (errata 27/11/2025), стр. 1: интервал дан по «Corrected gestational age/Postmenstrual age»: <34 нед — 24 ч; ≥34 нед — 12–24 ч; term 0–30 сут — 12 ч; >30 сут — 8–12 ч. Для недоношенных используется текущая ПМВ (S79), «term» — ПМВ ≥37 нед. Неоднозначность: для бывшего недоношенного с ПМВ ≥37 нед источник не говорит, считать ли «0–30/>30 суток» от рождения или от срока — взят более редкий интервал (12 ч), решение врача.' },
   { id: 'S63', drug: 'furo', kind: 'пробел протокола РК', text: 'РК (справочник отделения): путь введения не указан, первоисточник не перепроверен. Ограничения безопасности ANMF (электролиты, гиповолемия, желтуха, интервал не короче ANMF) применены к обеим схемам.' },
   { id: 'S64', drug: 'furo', kind: 'срок пересмотра', text: 'ANMF Furosemide v3.0: срок пересмотра 17/05/2026 прошёл; актуальная версия не проверена.' },
   { id: 'S65', drug: 'furo', kind: 'неподтверждённая форма', text: 'Внутрь: в перечне отделения только ампулы 10 мг/мл; пероральный раствор не подтверждён — мл не считаются. Инфузия выше 0,2 мг/кг/ч (ANMF — до 0,4 мг/кг/ч только по совету нефролога) не рассчитывается.' },
@@ -497,6 +551,17 @@ const S5_ISSUES = [
   { id: 'S74', drug: 'bud', kind: 'неподтверждённый источник', text: 'Будесонид 500 мкг 2 раза в сутки до 14 дней (максимум 600 мкг): запись справочника, первоисточник не перепроверен.' },
   { id: 'S75', drug: 'metoc/etam/levo', kind: 'нет данных или противопоказание', text: 'Метоклопрамид: противопоказан до 1 года (EMA 2013) — расчёт не выполняется. Этамзилат и левофлоксацин капли: дозы для новорождённых в источниках нет.' },
   { id: 'S76', drug: 'все', kind: 'допущение разработчика', text: 'Минимальный объём 0,1 мл и скорость 0,1 мл/ч; допуск совпадения введённой дозы со схемой 1 % только вниз — допущения, как S31/S35. Подтвердить у фармацевта.' },
+  { id: 'S77', drug: 'ganc', kind: 'защита расчёта', text: 'Ганцикловир считается только при подтверждённых: симптомная форма, показание, тяжесть ЦМВ-заболевания, нормальная функция почек (коррекцию при почечной недостаточности приложение не придумывает), печёночный статус, актуальность ОАК, сверка предыдущих доз.' },
+  { id: 'S78', drug: 'все', kind: 'предельный объём', text: 'Для ганцикловира, железа, Иммунорела и Амфолипа расчёт требует подтверждённый врачом бюджет жидкости (30–300 мл/кг/сут) и проверяет суточный объём; при превышении — блок. Предел ввода 30–300 — технический, не клинический (S87).' },
+  { id: 'S79', drug: 'furo', kind: 'исправлено', text: 'Интервал фуросемида считается по текущей ПМВ, а не по ГВ при рождении (оригинал ANMF v3.0, стр. 1).' },
+  { id: 'S80', drug: 'furo', kind: 'защита расчёта', text: 'Путь введения плана, варианта схемы и приготовления должны совпадать; план с приёмом внутрь не даёт в/в приготовление; перевод между путями автоматически не выполняется.' },
+  { id: 'S81', drug: 'furo/vitk', kind: 'интерфейс приготовления', text: 'Стандартный раствор (рецепт: концентрат + растворитель, итоговый объём) и объём, отбираемый из него на дозу, показываются раздельно.' },
+  { id: 'S82', drug: 'vite', kind: 'защита расчёта', text: 'После округления числа капсул повторно проверяется фактическая доза, минимум и суточный максимум; вверх не округляется.' },
+  { id: 'S83', drug: 'ivig', kind: 'защита расчёта', text: 'Иммунорел: нужно подтверждение показания (ГБН), клинической необходимости повтора и суммы дозы за 24 ч; остаток до 2 г/кг/сут меньше 0,5 г/кг — блок. Скорости Privigen не переносятся.' },
+  { id: 'S84', drug: 'amphol', kind: 'защита расчёта', text: 'Амфолип: нужны подтверждения показания, локализации кандидоза (поражение мочевыводящих путей блокирует: IDSA), функции почек и плана мониторинга. Схемы других форм амфотерицина не переносятся.' },
+  { id: 'S85', drug: 'все', kind: 'подтверждение концентрации', text: 'Флаг conc.ok в drugs.js не равен проверенной инструкции: объём считается только при stockConfirmed и stockSource (документ, серия/дата, кто подтвердил). Без подтверждения объём заблокирован.' },
+  { id: 'S86', drug: 'vitk', kind: 'предыдущие дозы', text: 'Введённое за 24 ч (givenMg24h) учитывается: при профилактике >0 — противоречие и блок; при лечении VKDB введённое согласуется с номером дозы; суточный максимум не вводится, потому что ANMF его не задаёт («no information in neonates»).' },
+  { id: 'S87', drug: 'все', kind: 'допущение разработчика', text: 'Технический предел ввода бюджета жидкости 30–300 мл/кг/сут и требование источника подтверждения не короче 3 символов — защита от опечаток, не клинические параметры.' },
 ];
 
 if (typeof module !== 'undefined') module.exports = { S5_CARD, S5, S5_IDS, S5_NAMES, S5_ISSUES, S5_CLINICAL_READY, S5_STATUS, S5_CHECKED_ON, s5Plan, s5Prep, s5Check, s5Keys };

@@ -68,6 +68,7 @@ function run(test, close) {
     assert.match(elyPrep('kcl', KP({ doctorConfirmed: false, patient: K({ serumK: 1.2 }), optionIndex: 0, mmol: 1.5, finalVolumeMl: 50, infusionMin: 60, timesPerDay: 1 })).blocked, /решения врача|doctorConfirmed/);
     assert.match(elyPrep('kcl', KP({ prevMmolKg24h: 4 })).blocked, /суточная сумма/);
     const pc = K({ serumK: 1.2 }), cr = (o) => elyPrep('kcl', KP({ patient: pc, optionIndex: 0, mmol: 1.5, finalVolumeMl: 50, infusionMin: 120, timesPerDay: 1, ...o }));
+    assert.match(cr({ timesPerDay: 24 }).blocked, /один эпизод/); assert.match(cr({ timesPerDay: 2 }).blocked, /один эпизод/); // E29
     assert.match(cr({ ecgMonitoring: false }).blocked, /ЭКГ/);
     assert.match(cr({ diluent: 'glucose' }).blocked, /глюкоз/);
     assert.ok(!cr({}).blocked, cr({}).blocked); // 1,5 ммоль/50 мл = 30 ммоль/л ≤ 40

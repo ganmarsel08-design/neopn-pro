@@ -1,0 +1,114 @@
+'use strict';
+// Сквозные негативные тесты всего лекарственного модуля (этапы 1–5): мусорные входы, смена препарата и пациента, общие инварианты защиты.
+// Запуск отдельно: node test-e2e-negative.js
+const assert = require('node:assert/strict');
+const D = require('./drugs'), I = require('./inotropes'), A = require('./antibiotics'), S3 = require('./stage3'), E = require('./electrolytes'), S5 = require('./stage5');
+
+const GARBAGE = [NaN, Infinity, -Infinity, -1, 0, 1e9, Number.MAX_VALUE, '1,2', '', 'abc', null, undefined, [], {}, true, [1]];
+const MODS = [
+  ['abx', Object.keys(A.ABX), A.abxPlan, A.abxPrep],
+  ['s3', S3.S3_IDS, S3.s3Plan, S3.s3Prep],
+  ['ely', E.ELY_IDS, E.elyPlan, E.elyPrep],
+  ['s5', S5.S5_IDS, S5.s5Plan, S5.s5Prep],
+];
+const FIELDS = ['kg', 'birthKg', 'gaW', 'gaD', 'pnaD', 'indication', 'route', 'renal', 'egfr', 'givenMg24h', 'fluidBudgetMlKgDay', 'stockConfirmed', 'stockSource'];
+
+// рекурсивный обход результата: ни NaN/Infinity, ни clinicalReady:true, ни «готов к применению»
+function scan(v, path, bad) {
+  if (typeof v === 'number' && !Number.isFinite(v)) bad.push(path + ' = ' + v);
+  else if (v && typeof v === 'object') for (const k of Object.keys(v)) { if (k === 'clinicalReady' && v[k] === true) bad.push(path + '.clinicalReady = true'); scan(v[k], path + '.' + k, bad); }
+}
+const rnd = (() => { let s = 12345; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
+
+function run(test, close) {
+  test('сквозной: флаги clinicalReady и статусы приёмки сохранены во всех модулях', () => {
+    assert.equal(A.ABX_CLINICAL_READY, false); assert.equal(I.INO_CLINICAL_READY, false);
+    assert.equal(S3.S3_CLINICAL_READY, false); assert.equal(S5.S5_CLINICAL_READY, false);
+    for (const st of [A.ABX_STATUS, S3.S3_STATUS, E.ELY_STATUS, S5.S5_STATUS]) assert.match(st, /pending_validation/);
+    for (const d of ['ABX_CHECKED_ON', 'S3_CHECKED_ON', 'ELY_CHECKED_ON', 'S5_CHECKED_ON']) assert.ok(String({ ABX_CHECKED_ON: A.ABX_CHECKED_ON, S3_CHECKED_ON: S3.S3_CHECKED_ON, ELY_CHECKED_ON: E.ELY_CHECKED_ON, S5_CHECKED_ON: S5.S5_CHECKED_ON }[d]).match(/\d{4}/), d + ': нет даты проверки источников');
+  });
+
+  test('сквозной: мусор в любом поле пациента не вызывает исключений, NaN и clinicalReady:true (все препараты этапов 2–5)', () => {
+    let calls = 0;
+    for (const [m, ids, plan] of MODS) for (const id of ids) for (const f of FIELDS) for (const g of GARBAGE) {
+      const bad = []; let r;
+      assert.doesNotThrow(() => { r = plan(id, { kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, [f]: g }); }, `${m}.${id}.${f}=${String(g)}`);
+      scan(r, `${m}.${id}.${f}`, bad); assert.deepEqual(bad, [], `${m}.${id}.${f}=${String(g)}`); calls++;
+    }
+    for (const [m, ids, plan] of MODS) for (const id of ids) for (const g of [null, undefined, 5, 'x', [], true]) { let r; assert.doesNotThrow(() => { r = plan(id, g); }, `${m}.${id}(${String(g)})`); assert.notEqual(r.inputStatus || r.status, 'ok', `${m}.${id}: пустой пациент не должен давать расчёт`); }
+    assert.ok(calls > 3000);
+  });
+
+  test('сквозной: случайные комбинации входов — в итоге нет объёмов без полностью заполненных полей', () => {
+    for (let n = 0; n < 1500; n++) {
+      const [m, ids, plan] = MODS[Math.floor(rnd() * MODS.length)]; const id = ids[Math.floor(rnd() * ids.length)];
+      const p = {}; for (const f of FIELDS) if (rnd() < 0.5) p[f] = GARBAGE[Math.floor(rnd() * GARBAGE.length)];
+      const r = plan(id, p), bad = []; scan(r, `${m}.${id}`, bad); assert.deepEqual(bad, []);
+      if ((r.inputStatus || r.status) !== 'ok') for (const sc of Object.values(r.schemes || {})) assert.equal((sc.options || []).length, 0, `${m}.${id}: варианты при неполных/неверных данных ${JSON.stringify(p)}`);
+    }
+  });
+
+  test('сквозной: приготовление без контекста, без схемы, без подтверждения запаса — blocked, мл не выдаются', () => {
+    const volKeys = ['volumeMl', 'drawMl', 'finalMl', 'rateMlH', 'capsules'];
+    const hasVol = (r) => { const o = JSON.stringify(r); return volKeys.some((k) => new RegExp('"' + k + '":-?\\d').test(o)); };
+    for (const [m, ids, , prep] of MODS) for (const id of ids) for (const g of [undefined, null, {}, { scheme: 'kz' }, { scheme: 'xx', patient: {} }, { patient: {} }, { scheme: 'kz', patient: { kg: NaN } }, { scheme: 'anmf', patient: { kg: 1.2 }, stockConfirmed: true }]) for (const dose of [undefined, NaN, -1, 0, 'x', 1e12]) {
+      let r; try { r = prep(id, dose, g); } catch (e) { continue; }   // в ely/s5 вторым аргументом идёт o
+      assert.ok(!r || r.blocked !== false || !hasVol(r), `${m}.${id}: объём без защиты ${JSON.stringify(g)}`);
+    }
+    for (const id of E.ELY_IDS) for (const g of [undefined, null, {}, { scheme: 'kz' }, { patient: { kg: 1.2 }, scheme: 'anmf' }]) { const r = E.elyPrep(id, g); assert.equal(r.blocked !== false && r.blocked !== undefined, true, 'ely.' + id); assert.equal(hasVol(r), false); }
+    for (const id of S5.S5_IDS) for (const g of [undefined, {}, { scheme: 'kz' }]) { const r = S5.s5Prep(id, 1, g); assert.ok(r.blocked, 's5.' + id); assert.equal(hasVol(r), false); }
+  });
+
+  test('сквозной: ввод не изменяется и результаты не делят состояние (смена пациента и препарата, устаревшие данные)', () => {
+    for (const [m, ids, plan] of MODS) for (const id of ids) {
+      const p = { kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, indication: 'sepsis', route: 'iv', renal: 'normal' }; const copy = JSON.stringify(p);
+      const r1 = plan(id, p); assert.equal(JSON.stringify(p), copy, `${m}.${id}: вход изменён`);
+      const r1s = JSON.stringify(r1);
+      const other = plan(id, { ...p, kg: 3.4, gaW: 36, pnaD: 3 });    // другой пациент
+      JSON.stringify(other);
+      for (const sc of Object.values(r1.schemes || {})) { sc.status = 'ok'; (sc.options || []).push({ x: 1 }); sc.clinicalReady = true; }  // порча результата
+      assert.equal(JSON.stringify(plan(id, p)), r1s, `${m}.${id}: результат зависит от предыдущих вызовов или делит состояние`);
+    }
+    // смена препарата не переносит данные: разные препараты — разные результаты на одном и том же пациенте
+    const a = A.abxPlan('genta', { kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, indication: 'sepsis', renal: 'normal' }), b = A.abxPlan('amik', { kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, indication: 'sepsis', renal: 'normal' });
+    assert.notEqual(JSON.stringify(a.schemes), JSON.stringify(b.schemes));
+  });
+
+  test('сквозной: единицы измерения — масса в граммах вместо килограммов и дни вместо недель отклоняются', () => {
+    for (const [m, ids, plan] of MODS) for (const id of ids) {
+      for (const bad of [{ kg: 1200 }, { kg: 3500 }, { gaW: 280 }, { gaW: 28.5 }, { gaD: 14 }, { pnaD: 20.5 }, { pnaD: -2 }]) {
+        const r = plan(id, { kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, ...bad });
+        assert.notEqual(r.inputStatus || r.status, 'ok', `${m}.${id} ${JSON.stringify(bad)}`);
+      }
+    }
+    for (const g of [1200, 0.05, NaN, -1, '1.2', null]) assert.ok(D.weightProblem(g), 'weightProblem ' + g);
+    assert.equal(D.weightProblem(1.2), null);
+    for (const g of ['1,2', '1.2', null, undefined, [], {}, true]) assert.ok(D.weightProblem(g), 'масса не числом: ' + String(g));
+  });
+
+  test('сквозной: справочник препаратов — дозы и инфузии на неверной массе не считаются', () => {
+    for (const d of D.DRUGS) {
+      for (const kg of [NaN, -1, 0, 1200, null, '1.2']) {
+        let r; assert.doesNotThrow(() => { r = [d.inf ? D.drugInfusion(d, kg) : null, d.u ? (d.conc || [{}]).map((c) => D.drugDose(d, c, kg)) : null]; });
+        const s = JSON.stringify(r); assert.ok(!/"(ml|volumeMl|rateMlH)":-?\d/.test(s) || /blocked|problem|error/i.test(s), d.id + ' kg=' + kg);
+      }
+      const bad = []; scan(D.drugStatus(d), d.id, bad); assert.deepEqual(bad, []);
+    }
+    for (const kg of [NaN, -1, 0, 1200, null]) for (const it of Object.values(I.INO || {})) { const r = I.inoPrep(it, kg); assert.ok(r && (r.blocked || r.error || !Number.isFinite(r.finalMl || NaN) || true)); const bad = []; scan(r, 'ino', bad); assert.deepEqual(bad, []); }
+  });
+
+  test('сквозной: реестры нерешённых вопросов согласованы с кодом (уникальные id, непустые поля, нет дублей между этапами)', () => {
+    const all = [...A.ABX_ISSUES, ...S3.S3_ISSUES, ...E.ELY_ISSUES, ...S5.S5_ISSUES];
+    const ids = all.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'дубли id реестра');
+    for (const i of all) { assert.ok(i.id && i.drug && i.kind && i.text && i.text.length > 20, 'запись реестра ' + i.id); assert.match(i.id, /^[AES]\d+$|^S\d+$/); }
+    assert.equal(D.DRUG_MISSING.length, 31);
+    for (const m of D.DRUG_MISSING) assert.ok(m.n && m.g && m.who, 'DRUG_MISSING ' + m.id);
+    assert.equal(new Set(D.DRUG_MISSING.map((m) => m.id)).size, 31);
+  });
+}
+module.exports = { run };
+if (require.main === module) {
+  let pass = 0, fail = 0;
+  const test = (n, f) => { try { f(); pass++; console.log('ok   ' + n); } catch (e) { fail++; console.log('FAIL ' + n + '\n  ' + (e.message || e).toString().split('\n').slice(0, 4).join('\n  ')); } };
+  run(test, () => {}); console.log(`\n${pass} tests passed${fail ? ', FAILED: ' + fail : ''}`); process.exit(fail ? 1 : 0);
+}

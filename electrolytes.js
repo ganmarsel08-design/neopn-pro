@@ -370,10 +370,13 @@ function saltPrep(id, drug, o, sc, kg, B) {
   if (rate < ELY_MIN_RATE_ML_H) return B(`скорость ${rate.toFixed(3)} мл/ч ниже шага дозатора`);
   if (op.rateMmolKgH !== undefined && rateMmolKgH > op.rateMmolKgH + 1e-9) return B(`скорость ${eRu(rateMmolKgH, 3)} ммоль/кг/ч превышает максимум варианта ${op.rateMmolKgH} ммоль/кг/ч`);
   // объём жидкости (E19)
-  const times = op.perDay ? 1 : o.timesPerDay;
+  // E29: критическая коррекция KCl — один эпизод; расписание повторных введений по одному анализу не формируется
+  if (op.critical === true && o.timesPerDay !== undefined && o.timesPerDay !== 1) return B('критическая коррекция калия рассчитывается как один эпизод (timesPerDay = 1): повторное введение — только после повторного анализа и оценки врача, расписание по одному анализу не формируется (E29)');
+  const times = op.perDay ? 1 : op.critical === true ? 1 : o.timesPerDay;
   if (!op.perDay && !(Number.isInteger(times) && times >= 1 && times <= 24)) return B('число введений в сутки (целое 1–24) не введено: суточный объём не проверен');
   const fg = fluidGuard(o, fv * times); if (fg) return B(fg);
   if (id === 'kcl') {
+    if (op.critical === true) warnings.push('Один эпизод критической коррекции: следующее введение — только после повторного анализа калия и оценки врача (E29).');
     if (o.access !== 'peripheral' && o.access !== 'central') return B('не указан венозный доступ: peripheral или central');
     if (o.diluent !== 'nacl' && o.diluent !== 'glucose') return B('не указан растворитель: nacl или glucose');
     if (typeof o.ecgMonitoring !== 'boolean') return B('не указан режим мониторинга (ЭКГ): подтвердите true или false');
