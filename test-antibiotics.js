@@ -9,6 +9,15 @@ const { ABX, ABX_ISSUES, abxPlan, abxTdm, abxPrep, abxPatientCheck } = A;
 // Базовый пациент: все обязательные ответы даны явно
 const P = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 3, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', ...o });
 const sch = (id, p, s) => abxPlan(id, p).schemes[s];
+const H = 3600e3, T0 = Date.parse('2026-12-10T08:00:00Z');
+// Корректный по времени контекст ТЛМ: все номера и времена заданы и совпадают с источником
+const TD = (id, type, value, o = {}) => {
+  const x = { type, value, typeConfirmed: true, patient: P() };
+  if (type === 'level22') Object.assign(x, { doseNumber: 2, doseStart: T0, infusionEnd: T0 + 0.5 * H, sampleTime: T0 + 22 * H });
+  if (type === 'trough') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + 0.5 * H, nextDoseTime: T0 + 12 * H, sampleTime: T0 + 11.5 * H });
+  if (type === 'peak') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + (id === 'vanco' ? 1 : 0.5) * H, sampleTime: T0 + (id === 'vanco' ? 2 : 1) * H });
+  return { ...x, ...o };
+};
 
 function run(test, close) {
   // ── вход: строгая проверка
@@ -71,21 +80,20 @@ function run(test, close) {
     const a = sch('genta', P({ pnaD: 28 }), 'kz'); assert.equal(a.status, 'ambiguous'); assert.equal(a.options.length, 2); assert.match(a.reason, /перекры/i);
     const b = sch('genta', P({ gaW: 32, pnaD: 7 }), 'kz'); assert.equal(b.status, 'ambiguous'); assert.ok(b.options.length >= 1); assert.match(b.reason, /не отнесен|не входит|пропуск/i);
   });
-  test('гентамицин РК при НЭК: 2,5–4 мг/кг, интервал 36 ч, но «в сутки» при 36-часовом интервале противоречиво — пометка и запись в реестр проблем', () => {
-    const k = sch('genta', P({ indication: 'nec' }), 'kz'); assert.ok(k.options.length >= 1);
-    assert.ok(k.warnings.some((w) => /сут/.test(w)));
+  test('гентамицин РК при НЭК: схема заблокирована из-за противоречия «мг/кг/сут» и интервала 36 ч (подробно — в test-antibiotics-review, AB05)', () => {
+    const k = sch('genta', P({ indication: 'nec' }), 'kz'); assert.equal(k.status, 'blocked'); assert.deepEqual(k.options, []);
     assert.ok(ABX_ISSUES.some((i) => i.drug === 'genta' && /НЭК/.test(i.text)));
   });
   test('гентамицин: ТЛМ ANMF — концентрация через 22 ч: ≤1,2 → 24 ч; 1,3–2,6 → 36; 2,7–3,5 → 48; ≥3,6 → пропустить дозу; значение между границами — неоднозначно', () => {
-    assert.match(abxTdm('genta', { type: 'level22', value: 1.2 }).action, /24/);
-    assert.match(abxTdm('genta', { type: 'level22', value: 2 }).action, /36/);
-    assert.match(abxTdm('genta', { type: 'level22', value: 3.5 }).action, /48/);
-    assert.match(abxTdm('genta', { type: 'level22', value: 3.6 }).action, /пропустить|не вводить/i);
-    assert.equal(abxTdm('genta', { type: 'level22', value: 1.25 }).status, 'ambiguous');
-    assert.equal(abxTdm('genta', { type: 'trough', value: 1.9 }).status, 'ok');
-    assert.match(abxTdm('genta', { type: 'trough', value: 2 }).action, /не вводить|пропустить/i);
-    for (const bad of [NaN, Infinity, -1, 'x']) assert.equal(abxTdm('genta', { type: 'trough', value: bad }).status, 'invalid');
-    assert.equal(abxTdm('genta', { type: 'bad', value: 1 }).status, 'invalid');
+    assert.match(abxTdm('genta', TD('genta', 'level22', 1.2)).action, /24/);
+    assert.match(abxTdm('genta', TD('genta', 'level22', 2)).action, /36/);
+    assert.match(abxTdm('genta', TD('genta', 'level22', 3.5)).action, /48/);
+    assert.match(abxTdm('genta', TD('genta', 'level22', 3.6)).action, /пропустить|не вводить/i);
+    assert.equal(abxTdm('genta', TD('genta', 'level22', 1.25)).status, 'ambiguous');
+    assert.equal(abxTdm('genta', TD('genta', 'trough', 1.9)).status, 'ok');
+    assert.match(abxTdm('genta', TD('genta', 'trough', 2)).action, /не вводить|пропустить/i);
+    for (const bad of [NaN, Infinity, -1, 'x']) assert.equal(abxTdm('genta', TD('genta', 'trough', bad)).status, 'invalid');
+    assert.equal(abxTdm('genta', TD('genta', 'bad', 1)).status, 'invalid');
   });
   test('гентамицин: при гипотермии, нарушении функции почек или лечении ≥7 сут — остаточная концентрация перед каждой дозой (ANMF)', () => {
     assert.ok(sch('genta', P({ gaW: 39, hypothermia: true }), 'anmf').tdm.some((t) => /перед каждой/i.test(t)));
@@ -108,10 +116,10 @@ function run(test, close) {
     assert.ok(ABX_ISSUES.some((i) => i.drug === 'amik' && /28|29/.test(i.text)));
   });
   test('амикацин: целевые концентрации ANMF v3.0 — остаточная <5; пик 24–35 в разделе мониторинга и 20–35 (до 40) в практических указаниях — расхождение показано', () => {
-    const t = abxTdm('amik', { type: 'peak', value: 22 }); assert.equal(t.status, 'ambiguous'); assert.match(t.action, /24–35/); assert.match(t.action, /20–35/);
-    assert.equal(abxTdm('amik', { type: 'peak', value: 30 }).status, 'ok');
-    assert.match(abxTdm('amik', { type: 'trough', value: 5 }).action, /не вводить|пропустить/i);
-    assert.equal(abxTdm('amik', { type: 'trough', value: 4.9 }).status, 'ok');
+    const t = abxTdm('amik', TD('amik', 'peak', 22)); assert.equal(t.status, 'ambiguous'); assert.match(t.action, /24–35/); assert.match(t.action, /20–35/);
+    assert.equal(abxTdm('amik', TD('amik', 'peak', 30)).status, 'ok');
+    assert.match(abxTdm('amik', TD('amik', 'trough', 5)).action, /не вводить|пропустить/i);
+    assert.equal(abxTdm('amik', TD('amik', 'trough', 4.9)).status, 'ok');
     assert.ok(ABX_ISSUES.some((i) => i.drug === 'amik' && /24–35/.test(i.text) && /20–35/.test(i.text)));
     assert.ok(sch('amik', P(), 'anmf').warnings.some((w) => /гентамицин/i.test(w)));
   });
@@ -144,25 +152,25 @@ function run(test, close) {
     const p = sch('vanco', P({ indication: 'pneumonia' }), 'kz').options[0]; assert.equal(p.loadingMgKg, 15); assert.equal(p.doseMgKg.lo, 10); assert.equal(p.intervalH, 12); assert.equal(p.infusionMin, 60);
   });
   test('ванкомицин: ТЛМ по таблице ANMF — остаточная <5: +50–75 %; 5–9,9: +25–50 %; 10–20: без изменений; 20,1–25: −25–50 %; >25: не вводить; предпочтительнее менять частоту', () => {
-    assert.match(abxTdm('vanco', { type: 'trough', value: 4 }).action, /50–75/); assert.match(abxTdm('vanco', { type: 'trough', value: 7 }).action, /25–50/);
-    assert.match(abxTdm('vanco', { type: 'trough', value: 15 }).action, /без изменений/); assert.match(abxTdm('vanco', { type: 'trough', value: 22 }).action, /25–50/);
-    assert.match(abxTdm('vanco', { type: 'trough', value: 26 }).action, /не вводить|пропустить/i); assert.match(abxTdm('vanco', { type: 'trough', value: 15 }).note, /частот/);
-    assert.equal(abxTdm('vanco', { type: 'trough', value: 9.95 }).status, 'ambiguous'); assert.equal(abxTdm('vanco', { type: 'trough', value: 20.05 }).status, 'ambiguous');
-    assert.equal(abxTdm('vanco', { type: 'peak', value: 30 }).status, 'ok'); assert.equal(abxTdm('vanco', { type: 'peak', value: 50 }).status, 'out-of-target');
+    assert.match(abxTdm('vanco', TD('vanco', 'trough', 4)).action, /50–75/); assert.match(abxTdm('vanco', TD('vanco', 'trough', 7)).action, /25–50/);
+    assert.match(abxTdm('vanco', TD('vanco', 'trough', 15)).action, /без изменений/); assert.match(abxTdm('vanco', TD('vanco', 'trough', 22)).action, /25–50/);
+    assert.match(abxTdm('vanco', TD('vanco', 'trough', 26)).action, /не вводить|пропустить/i); assert.match(abxTdm('vanco', TD('vanco', 'trough', 15)).note, /частот/);
+    assert.equal(abxTdm('vanco', TD('vanco', 'trough', 9.95)).status, 'ambiguous'); assert.equal(abxTdm('vanco', TD('vanco', 'trough', 20.05)).status, 'ambiguous');
+    assert.equal(abxTdm('vanco', TD('vanco', 'peak', 30)).status, 'ok'); assert.equal(abxTdm('vanco', TD('vanco', 'peak', 50)).status, 'out-of-target');
   });
 
   // ── меропенем
   test('меропенем ANMF: 40 мг/кг каждые 8 ч независимо от ГВ и возраста; инфузия 3 ч; ограничение по показаниям; натрий 3,92 ммоль/г', () => {
-    const r = sch('mero', P({ indication: 'sepsis' }), 'anmf'); const o = r.options[0];
+    const r = sch('mero', P({ indication: 'sepsis', mdrGramNeg: true }), 'anmf'); const o = r.options[0];
     assert.equal(o.doseMgKg.lo, 40); assert.equal(o.intervalH, 8); assert.equal(o.infusionMin, 180); assert.ok(r.warnings.some((w) => /ограничен|резерв/i.test(w))); assert.ok(r.warnings.some((w) => /3,92/.test(w)));
-    assert.equal(sch('mero', P({ indication: 'pneumonia' }), 'anmf').status, 'not-applicable');
+    assert.equal(sch('mero', P({ indication: 'pneumonia', mdrGramNeg: true }), 'anmf').status, 'not-applicable');
   });
   test('меропенем ANMF: при нарушении функции почек нужна СКФ; 30–50 → 20–40 мг/кг/12 ч; 10–29 → 10–20/12 ч; <10 → 10–20/24 ч; без СКФ расчёта нет', () => {
-    assert.equal(sch('mero', P({ renal: 'impaired' }), 'anmf').status, 'incomplete');
-    const f = (e) => { const x = sch('mero', P({ renal: 'impaired', egfr: e }), 'anmf').options[0]; return [x.doseMgKg.lo, x.doseMgKg.hi, x.intervalH]; };
-    assert.deepEqual(f(40), [20, 40, 12]); assert.deepEqual(f(15), [10, 20, 12]); assert.deepEqual(f(5), [10, 20, 24]); assert.deepEqual(f(60), [40, 40, 8]);
-    assert.ok(sch('mero', P({ renal: 'impaired', egfr: 15 }), 'anmf').warnings.some((w) => /тяжёл.*сепсис/i.test(w)));
-    for (const bad of [NaN, -5, 0, 'x', 300]) assert.equal(sch('mero', P({ renal: 'impaired', egfr: bad }), 'anmf').options.length, 0, 'egfr ' + bad);
+    assert.equal(sch('mero', P({ renal: 'impaired', mdrGramNeg: true }), 'anmf').status, 'incomplete');
+    const f = (e) => { const x = sch('mero', P({ renal: 'impaired', egfr: e, mdrGramNeg: true }), 'anmf').options[0]; return [x.doseMgKg.lo, x.doseMgKg.hi, x.intervalH]; };
+    assert.deepEqual(f(40), [20, 40, 12]); assert.deepEqual(f(15), [10, 20, 12]); assert.deepEqual(f(5), [10, 20, 24]); assert.equal(sch('mero', P({ renal: 'impaired', egfr: 60, mdrGramNeg: true }), 'anmf').status, 'conflict');
+    assert.ok(sch('mero', P({ renal: 'impaired', egfr: 15, mdrGramNeg: true }), 'anmf').warnings.some((w) => /тяжёл.*сепсис/i.test(w)));
+    for (const bad of [NaN, -5, 0, 'x', 300]) assert.equal(sch('mero', P({ renal: 'impaired', egfr: bad, mdrGramNeg: true }), 'anmf').options.length, 0, 'egfr ' + bad);
   });
   test('меропенем РК: без менингита ГВ<32 <14 сут 20 мг/кг/12 ч; >14 сут 20/8 ч; ГВ>32 <14 сут 20/8; >14 сут 30/8; менингит 40 мг/кг; ровно 32 нед и 14 сут не отнесены', () => {
     const f = (o) => { const x = sch('mero', P(o), 'kz').options[0]; return [x.doseMgKg.lo, x.intervalH]; };
@@ -180,9 +188,8 @@ function run(test, close) {
     assert.equal(sch('piptaz', P({ indication: 'meningitis' }), 'anmf').status, 'not-applicable');
     assert.ok(sch('piptaz', P(), 'anmf').warnings.some((w) => /ванкомицин/i.test(w)));
   });
-  test('пиперациллин/тазобактам РК: 100 мг/кг; ГВ ≤29 <28 сут 12 ч, >28 сут 8 ч; 28-е сутки не отнесены', () => {
-    let o = sch('piptaz', P({ pnaD: 10 }), 'kz').options[0]; assert.equal(o.intervalH, 12); o = sch('piptaz', P({ pnaD: 40 }), 'kz').options[0]; assert.equal(o.intervalH, 8);
-    assert.equal(sch('piptaz', P({ pnaD: 28 }), 'kz').status, 'ambiguous');
+  test('пиперациллин/тазобактам РК: единица дозирования не подтверждена — схема заблокирована, строки таблицы только справочно (подробно — AB07)', () => {
+    const k = sch('piptaz', P({ pnaD: 10 }), 'kz'); assert.equal(k.status, 'blocked'); assert.deepEqual(k.options, []); assert.ok(k.reference.some((x) => /12 ч/.test(x)) && k.reference.some((x) => /8 ч/.test(x)));
   });
 
   // ── амоксициллин/клавуланат
@@ -195,7 +202,7 @@ function run(test, close) {
     assert.equal(sch('amoxclav', P({ indication: 'pneumonia', renal: 'impaired', crcl: 20 }), 'anmf').status, 'contraindicated');
     assert.equal(sch('amoxclav', P({ indication: 'pneumonia', renal: 'impaired' }), 'anmf').status, 'incomplete');
     assert.equal(sch('amoxclav', P({ indication: 'meningitis' }), 'anmf').status, 'not-applicable');
-    assert.ok(sch('amoxclav', P({ indication: 'pneumonia', renal: 'impaired', crcl: 40 }), 'anmf').warnings.some((w) => /интервал/i.test(w)));
+    assert.match(sch('amoxclav', P({ indication: 'pneumonia', renal: 'impaired', crcl: 40 }), 'anmf').reason, /интервал/i);
   });
 
   // ── метронидазол
@@ -211,9 +218,12 @@ function run(test, close) {
   });
 
   // ── порошок: восстановление, разведение, конечный объём
-  test('порошки: пока инструкция препарата отделения не подтверждена, объём в мл не считается; рецепт ANMF показан справочно с пометкой', () => {
+  test('порошки: пока инструкция препарата отделения не подтверждена, объём в мл не считается (при полностью валидном контексте); рецепт ANMF показан справочно', () => {
     for (const id of ['amik', 'vanco', 'mero', 'piptaz', 'amoxclav']) {
-      const r = abxPrep(id, 18, { access: 'central' }); assert.ok(r.blocked, id); assert.match(r.blocked, /восстановлен|инструкц/i); assert.ok(r.reference.length >= 1, id + ': справочный рецепт'); assert.equal(r.volumeMl, undefined);
+      const p = P({ gaW: 36, pnaD: 10, mdrGramNeg: true, indication: id === 'amoxclav' ? 'pneumonia' : 'sepsis', crcl: 80, severe: false });
+      const o = sch(id, p, 'anmf').options.find((x) => !x.route || x.route === 'iv' || /в\/в/.test(x.route)); assert.ok(o, id);
+      const r = abxPrep(id, o.doseMg.lo, { patient: p, scheme: 'anmf', infusionMin: o.infusionRange ? o.infusionRange[0] : 30, access: 'central' });
+      assert.ok(r.blocked, id); assert.match(r.blocked, /восстановлен|инструкц/i); assert.ok(r.reference.length >= 1, id + ': справочный рецепт'); assert.equal(r.volumeMl, undefined);
     }
     for (const id of ['amik', 'vanco', 'mero', 'piptaz', 'amoxclav']) assert.equal(ABX[id].prep.confirmed, false);
   });
@@ -225,25 +235,27 @@ function run(test, close) {
   });
   test('порошки (с условно подтверждённой инструкцией): объём к введению = доза / конечная концентрация; скорость = объём / время инфузии; доза больше конечного объёма — невозможное разведение', () => {
     const conf = JSON.parse(JSON.stringify(ABX.vanco)); conf.prep.confirmed = true;
-    const r = abxPrep(conf, 18, { recipe: 'std', access: 'peripheral', infusionMin: 60 }); assert.equal(r.blocked, undefined);
+    const c = (o) => ({ patient: P(), scheme: 'anmf', recipe: 'std', access: 'peripheral', infusionMin: 60, ...o });
+    const r = abxPrep(conf, 18, c()); assert.equal(r.blocked, undefined);
     close(r.volumeMl, 3.6, 1e-9); close(r.rateMlH, 3.6, 1e-9); assert.equal(r.finalMl, 20); close(r.finalConcMgMl, 5);
-    const big = abxPrep(conf, 150, { recipe: 'std', access: 'peripheral', infusionMin: 60 }); assert.match(big.blocked, /невозможн/i);
-    const c10 = abxPrep(conf, 18, { recipe: 'conc', access: 'peripheral', infusionMin: 60 }); assert.match(c10.blocked, /центральн/i);
-    assert.match(abxPrep(conf, 18, { recipe: 'conc', infusionMin: 60 }).blocked, /доступ/i);
-    assert.ok(abxPrep(conf, 18, { recipe: 'conc', access: 'central', infusionMin: 60 }).blocked === undefined);
-    assert.ok(abxPrep(conf, 0.3, { recipe: 'std', access: 'peripheral', infusionMin: 60 }).warnings.some((w) => /0,1 мл/.test(w)));
-    for (const bad of [NaN, Infinity, -1, 0, 'x']) assert.match(abxPrep(conf, bad, { recipe: 'std', access: 'central', infusionMin: 60 }).blocked, /доз/i);
-    for (const bad of [NaN, 0, -5]) assert.match(abxPrep(conf, 18, { recipe: 'std', access: 'central', infusionMin: bad }).blocked, /инфуз/i);
+    const big = abxPrep(conf, 150, c({ patient: P({ kg: 10 }) })); assert.match(big.blocked, /невозможн/i);
+    assert.match(abxPrep(conf, 18, c({ recipe: 'conc' })).blocked, /центральн/i);
+    assert.match(abxPrep(conf, 18, c({ recipe: 'conc', access: undefined })).blocked, /доступ/i);
+    assert.ok(abxPrep(conf, 18, c({ recipe: 'conc', access: 'central' })).blocked === undefined);
+    assert.match(abxPrep(conf, 0.3, c({ patient: P({ kg: 0.02 }) })).blocked, /масса|вне|входн/i);
+    for (const bad of [NaN, Infinity, -1, 0, 'x']) assert.match(abxPrep(conf, bad, c()).blocked, /доз/i);
+    for (const bad of [NaN, 0, -5]) assert.match(abxPrep(conf, 18, c({ infusionMin: bad })).blocked, /инфуз/i);
   });
   test('готовые растворы: гентамицин 40 мг/мл — 1 мл + 19 мл NaCl 0,9 % = 20 мл, 2 мг/мл (ANMF), мл считаются; метронидазол 5 мг/мл — без разведения', () => {
-    const g = abxPrep('genta', 6, { infusionMin: 30 }); assert.equal(g.blocked, undefined); close(g.stockMl, 0.15, 1e-9); close(g.volumeMl, 3, 1e-9); close(g.finalConcMgMl, 2); assert.equal(g.finalMl, 20);
-    const m = abxPrep('metro', 9, { infusionMin: 30 }); close(m.volumeMl, 1.8, 1e-9); close(m.rateMlH, 3.6, 1e-9);
+    const g = abxPrep('genta', 6, { patient: P(), scheme: 'anmf', infusionMin: 30 }); assert.equal(g.blocked, undefined); close(g.stockMl, 0.15, 1e-9); close(g.volumeMl, 3, 1e-9); close(g.finalConcMgMl, 2); assert.equal(g.finalMl, 20);
+    const mp = P({ gaW: 30, pnaD: 0, indication: 'nec' });
+    const m = abxPrep('metro', 9, { patient: mp, scheme: 'anmf', infusionMin: 30 }); close(m.volumeMl, 1.8, 1e-9); close(m.rateMlH, 3.6, 1e-9);
   });
 
   // ── матрица по всем семи препаратам
   test('матрица: 7 препаратов × массы 0,3/0,5/0,7 кг × ПМВ 24/30/40 — все числа конечны и положительны, мл только при подтверждённой концентрации', () => {
     for (const id of Object.keys(ABX)) for (const kg of [0.3, 0.5, 0.7]) for (const ga of [24, 30, 40]) for (const ind of ['sepsis', 'nec', 'pneumonia', 'meningitis']) {
-      const r = abxPlan(id, P({ kg, gaW: ga, pnaD: 5, indication: ind, renal: 'normal', crcl: 80, severe: false }));
+      const r = abxPlan(id, P({ kg, gaW: ga, pnaD: 5, indication: ind, renal: 'normal', crcl: 80, severe: false, mdrGramNeg: true }));
       for (const s of ['kz', 'anmf']) for (const o of r.schemes[s].options) {
         assert.ok(Number.isFinite(o.doseMg.lo) && o.doseMg.lo > 0, `${id} ${s} ${kg}`); assert.ok(Number.isFinite(o.intervalH) && o.intervalH > 0);
         const confirmed = ABX[id].stock && ABX[id].stock.ok === true; if (!confirmed) assert.equal(o.volumeMl, undefined, `${id}: мл без концентрации`);
@@ -256,6 +268,7 @@ function run(test, close) {
     assert.ok(ABX_ISSUES.some((i) => i.kind === 'outdated' && i.drug === 'metro')); assert.ok(ABX_ISSUES.some((i) => i.kind === 'overlap')); assert.ok(ABX_ISSUES.some((i) => i.kind === 'gap'));
     assert.equal(new Set(ABX_ISSUES.map((i) => i.id)).size, ABX_ISSUES.length);
   });
+  require('./test-antibiotics-review').run(test, close);
   test('антибиотики: ядро и справочник не затронуты; clinicalReady false; статус исследовательский', () => {
     assert.equal(A.ABX_CLINICAL_READY, false); assert.match(A.ABX_STATUS, /pending_validation|исследоват/i);
     const fs = require('node:fs'); for (const f of ['core.js', 'rules.js']) if (fs.existsSync(f)) assert.ok(!/ABX|antibiotics/.test(fs.readFileSync(f, 'utf8')), f);
