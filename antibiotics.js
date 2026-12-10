@@ -257,7 +257,7 @@ const ABX_ISSUES = [
   { id: 'A30', drug: 'metro', kind: 'source-conflict', src: 'КП РК НЭК и ANMF', text: 'РК: 7,5 мг/кг 2 раза в сутки без нагрузочной; ANMF: нагрузочная 15 мг/кг, интервал по ПМВ (24/12/8/6 ч). Схемы раздельные.' },
   { id: 'A33', drug: 'amik', kind: 'question', src: 'ANMF Amikacin v3.0', text: 'Колонка возраста названа «Postmenstrual age/corrected gestational age» без определения (ПМВ на сегодня или ГВ при рождении). Применена текущая ПМВ буквально: у ребёнка ГВ 28 нед на 28-е сутки ПМВ 32 нед и строка меняется на «30+0–34+6, ≥8 сут» (12 мг/кг каждые 24 ч).' },
   { id: 'A34', drug: 'all', kind: 'question', src: 'допущение разработчика (ANMF допусков не задаёт)', text: 'ТЛМ: допуски по времени — 22 ч после НАЧАЛА 2-й дозы ±30 мин; пик через 30 мин (гентамицин, амикацин) или 1 ч (ванкомицин) после конца инфузии ±15 мин; остаточная не раньше чем за 1 ч до следующей дозы (1 ч дан ANMF для амикацина, для гентамицина и ванкомицина перенесён). Вне допусков рекомендации по коррекции нет. Нужно подтвердить допуски и точку отсчёта 22 ч.' },
-  { id: 'A35', drug: 'all', kind: 'question', src: 'допущение разработчика', text: 'Точность отмеривания: наименьший точно отмеряемый объём 0,1 мл и наименьшая скорость 0,1 мл/ч приняты как шаг шприца и дозатора; фактические шаги отделения не подтверждены. Меньшие объём или скорость блокируются.' },
+  { id: 'A35', drug: 'all', kind: 'question', src: 'допущение разработчика', text: 'Точность отмеривания: наименьший точно отмеряемый объём 0,1 мл и наименьшая скорость 0,1 мл/ч приняты как шаг шприца и дозатора; фактические шаги отделения не подтверждены. Проверяется и отмеряемый объём концентрата (раствор из флакона/ампулы), а не только конечный объём; без указанного в источнике времени инфузии скорость не выдаётся. Меньшие объём или скорость блокируются.' },
   { id: 'A36', drug: 'amoxclav', kind: 'question', src: 'ANMF Amoxicillin-clavulanate v1.3', text: 'Умеренное нарушение функции почек: источник рекомендует рассмотреть другой антибиотик; порог КлКр для «умеренного» нарушения и число для увеличения интервала не указаны. Расчёт заблокирован, интервал — отдельное решение врача.' },
   { id: 'A37', drug: 'mero', kind: 'question', src: 'ANMF Meropenem v4.0', text: 'Применение ограничено тяжёлой полирезистентной грамотрицательной инфекцией (ESBL, карбапенем-устойчивые энтеробактерии): это условие расчёта (ответ врача, поле mdrGramNeg), а не только предупреждение. Определение «тяжёлой» и «полирезистентной» в источнике не формализовано.' },
   { id: 'A38', drug: 'all', kind: 'question', src: 'проверка согласованности входов', text: 'Противоречие «функция почек в норме» и СКФ ≤50 (меропенем) либо КлКр <30 (амоксициллин/клавуланат) блокирует расчёт; порог 50 мл/мин взят из таблицы ANMF меропенема.' },
@@ -393,6 +393,10 @@ function evalScheme(drug, key, p) {
   out.options = opts;
 
   // нарушение функции почек: стандартный интервал не представляется окончательно выбранным
+  if (key === 'anmf' && drug.id === 'vanco' && p.hypothermia === true && p.renal !== 'impaired') {
+    for (const o of out.options) { o.provisional = true; o.requiresTdmBeforeNextDose = true; }
+    if (out.status === 'ok') { out.status = 'provisional'; out.reason = 'Лечебная гипотермия: интервал — предварительный; остаточную определить перед 2-й дозой и дождаться результата, выбранным интервал считается только после него (AB11).'; }
+  }
   if (p.renal === 'impaired') {
     for (const o of out.options) o.provisional = true;
     if (key === 'anmf' && AMINO_VANCO.includes(drug.id)) {
@@ -433,6 +437,11 @@ function abxTdm(id, q) {
   if (!['genta', 'amik', 'vanco'].includes(id)) return R({ status: 'nodata', note: 'ТЛМ для препарата источниками не предусмотрен.' });
   if (q.type === 'level22' && id !== 'genta') return R({ status: 'nodata', note: 'Для этого препарата измерение через 22 ч в источнике не предусмотрено.' });
   if (q.typeConfirmed !== true) return R({ status: 'unconfirmed', note: 'Подтвердите, что тип измерения (' + { level22: 'через 22 ч после 2-й дозы', trough: 'остаточная перед дозой', peak: 'пик после инфузии' }[q.type] + ') соответствует взятому образцу. Без подтверждения рекомендации нет.' });
+  // AB10: ТЛМ привязан к клиническому контексту и режиму лечения
+  if (!q.patient) return R({ status: 'incomplete', missing: ['patient'], note: 'ТЛМ без данных пациента не интерпретируется: укажите пациента (все входные данные) — рекомендация связана с режимом лечения.' });
+  { const pc = abxPatientCheck(q.patient); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку: ' + pc.errors.concat(pc.missing).join('; ') }); }
+  { const sc = abxPlan(id, q.patient).schemes.anmf; if (!['ok', 'provisional'].includes(sc.status)) return R({ status: 'blocked', note: `Режим лечения по ANMF не выбран (${sc.status}${sc.reason ? ': ' + sc.reason : ''}) — таблицы ТЛМ к нему не применяются.` }); }
+  if (q.type === 'level22' && q.patient.renal === 'impaired') return R({ status: 'blocked', note: 'При нарушении функции почек интервал по концентрации через 22 ч не выдаётся: ANMF требует остаточную концентрацию перед каждой дозой — используйте тип «остаточная».' });
   const need = { level22: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'], trough: ['doseNumber', 'infusionEnd', 'nextDoseTime', 'sampleTime'], peak: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'] }[q.type];
   const miss = need.filter((k) => q[k] === undefined || q[k] === null);
   if (miss.length) return R({ status: 'incomplete', missing: miss, note: 'Не заполнено: ' + miss.join(', ') + '. Номер дозы и времена обязательны, рекомендации без них нет.' });
@@ -461,7 +470,7 @@ function abxTdm(id, q) {
     }
   }
   const r = tdmRecommend(id, q);
-  return R({ ...r, timing });
+  return R({ ...r, timing, tolerancesApproved: false });
 }
 function tdmRecommend(id, q) {
   const NOT = 'не вводить дозу; повторить остаточную перед следующей дозой; обсудить с инфекционистом или клиническим микробиологом';
@@ -517,17 +526,21 @@ function abxPrep(idOrDrug, doseMg, o) {
   if (o.optionIndex !== undefined) { cands = Number.isInteger(o.optionIndex) && sc.options[o.optionIndex] && ivOk(sc.options[o.optionIndex]) ? [sc.options[o.optionIndex]] : []; if (!cands.length) return B('неверный номер варианта схемы', { reference }); }
   else if (cands.length !== 1) return B(cands.length ? 'спорное место источника: нужен явный выбор варианта схемы врачом (optionIndex)' : 'в схеме нет в/в варианта', { reference });
   const opt = cands[0];
+  let noRate = false;
   const eq = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   const inRange = doseMg >= opt.doseMg.lo - 1e-9 && doseMg <= opt.doseMg.hi + 1e-9;
   if (!inRange && !(opt.loadingMg && eq(doseMg, opt.loadingMg))) return B(`доза ${doseMg} мг вне схемы источника (${opt.doseMg.lo.toFixed(3)}–${opt.doseMg.hi.toFixed(3)} мг${opt.loadingMg ? ', нагрузочная ' + opt.loadingMg.toFixed(3) + ' мг' : ''}) и не соответствует выбранному варианту`, { reference });
   if (!posNum(o.infusionMin)) return B('время инфузии, мин — положительное конечное число', { reference });
   if (opt.infusionRange) { const [a, b] = opt.infusionRange; if (o.infusionMin < a - 1e-9 || o.infusionMin > b + 1e-9) return B(`время инфузии ${o.infusionMin} мин вне допустимого времени инфузии по источнику (${a === b ? a : a + '–' + b} мин)`, { reference }); }
-  else warnings.push('Время инфузии в источнике не указано: введённое значение не проверено.');
+  else { noRate = true; warnings.push('Время инфузии в источнике не указано: скорость не выдаётся (введённое время не подтверждено источником, AB09).'); }
   if (sc.status === 'provisional') { warnings.push('Схема предварительная (нарушение функции почек): следующую дозу вводить только после результата ТЛМ.'); }
   const done = (x) => {
     for (const k of ['volumeMl', 'rateMlH', 'finalMl', 'finalConcMgMl']) if (x[k] !== undefined && !(Number.isFinite(x[k]) && x[k] > 0)) return B(`результат не конечен (${k}): расчёт отклонён`, { reference });
     if (x.volumeMl < MIN_MEASURABLE_ML) return B(`объём ${x.volumeMl.toFixed(4)} мл меньше ${String(MIN_MEASURABLE_ML).replace('.', ',')} мл: точно отмерить нельзя; нужна другая концентрация`, { reference });
-    if (x.rateMlH < MIN_RATE_ML_H) return B(`скорость ${x.rateMlH.toFixed(3)} мл/ч ниже шага дозатора ${String(MIN_RATE_ML_H).replace('.', ',')} мл/ч; нужна другая концентрация или время`, { reference });
+    if (x.rateMlH !== undefined && x.rateMlH < MIN_RATE_ML_H) return B(`скорость ${x.rateMlH.toFixed(3)} мл/ч ниже шага дозатора ${String(MIN_RATE_ML_H).replace('.', ',')} мл/ч; нужна другая концентрация или время`, { reference });
+    // A35 (AB-ревью 2): отмеряемый объём концентрата проверяется отдельно от конечного объёма
+    if (x.concDrawMl !== undefined && x.concDrawMl < MIN_MEASURABLE_ML) return B(`объём концентрата ${x.concDrawMl.toFixed(4)} мл меньше ${String(MIN_MEASURABLE_ML).replace('.', ',')} мл: точно отмерить нельзя; нужна другая концентрация`, { reference });
+    if (noRate) { x = { ...x }; delete x.rateMlH; }
     return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, scheme: o.scheme, option: opt.label, ...x, warnings: x.warnings.concat(warnings), reference };
   };
   if (prep.mode === 'powder') {
@@ -538,14 +551,14 @@ function abxPrep(idOrDrug, doseMg, o) {
     if (rec.centralOnly) { if (!o.access) return B('не указан венозный доступ (периферический/центральный)', { reference }); if (o.access !== 'central') return B('концентрация 10 мг/мл допустима только через центральный катетер', { reference }); }
     const vol = doseMg / rec.dilute.finalConcMgMl;
     if (vol > rec.dilute.finalMl) return B(`невозможное разведение: доза ${doseMg} мг при ${rec.dilute.finalConcMgMl} мг/мл — ${vol.toFixed(1)} мл, больше конечного объёма ${rec.dilute.finalMl} мл`, { reference });
-    return done({ reconstitute: rec.reconstitute, dilute: rec.dilute, finalMl: rec.dilute.finalMl, finalConcMgMl: rec.dilute.finalConcMgMl, volumeMl: vol, rateMlH: vol / (o.infusionMin / 60), warnings: [] });
+    return done({ concDrawMl: doseMg / rec.reconstitute.concMgMl, reconstitute: rec.reconstitute, dilute: rec.dilute, finalMl: rec.dilute.finalMl, finalConcMgMl: rec.dilute.finalConcMgMl, volumeMl: vol, rateMlH: vol / (o.infusionMin / 60), warnings: [] });
   }
   // готовый раствор отделения: считается только при подтверждённой концентрации
   if (!drug.stock || drug.stock.ok !== true) return B('концентрация раствора не подтверждена', { reference });
   if (!prep.recipe) { const vol = doseMg / drug.stock.mgMl; return done({ stockMl: vol, volumeMl: vol, finalConcMgMl: drug.stock.mgMl, finalMl: vol, rateMlH: vol / (o.infusionMin / 60), warnings: [] }); }
   const r = prep.recipe, vol = doseMg / r.finalConcMgMl;
   if (vol > r.finalMl) return B(`невозможное разведение: ${vol.toFixed(1)} мл больше конечного объёма ${r.finalMl} мл`, { reference: [prep.note] });
-  return done({ stockMl: doseMg / drug.stock.mgMl, volumeMl: vol, finalMl: r.finalMl, finalConcMgMl: r.finalConcMgMl, rateMlH: vol / (o.infusionMin / 60), warnings: [] });
+  return done({ concDrawMl: doseMg / drug.stock.mgMl, stockMl: doseMg / drug.stock.mgMl, volumeMl: vol, finalMl: r.finalMl, finalConcMgMl: r.finalConcMgMl, rateMlH: vol / (o.infusionMin / 60), warnings: [] });
 }
 
 

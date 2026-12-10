@@ -100,10 +100,13 @@ function run(test, close) {
     const r = abxPrep('metro', 7.5 * 0.3, { patient: tiny, scheme: 'anmf', infusionMin: 30 }); assert.equal(r.blocked, undefined); close(r.volumeMl, 0.45, 1e-9);
     const slow = abxPrep('metro', 7.5 * 0.3, { patient: tiny, scheme: 'anmf', infusionMin: 30 });
     assert.ok(Number.isFinite(slow.rateMlH) && slow.rateMlH > 0); assert.equal(slow.clinicalReady, false);
-    const g = abxPrep('genta', 1.5, { patient: P({ kg: 0.3, gaW: 24, pnaD: 2 }), scheme: 'anmf', infusionMin: 30 }); assert.equal(g.blocked, undefined); close(g.volumeMl, 0.75, 1e-9);
+    const g = abxPrep('genta', 1.5, { patient: P({ kg: 0.3, gaW: 24, pnaD: 2 }), scheme: 'anmf', infusionMin: 30 }); assert.match(g.blocked, /концентрат/); // 1,5 мг при 40 мг/мл = 0,0375 мл концентрата: точно не отмерить
+    const g2 = abxPrep('genta', 6, { patient: P({ kg: 1.2 }), scheme: 'anmf', infusionMin: 30 }); assert.equal(g2.blocked, undefined); close(g2.volumeMl, 3, 1e-9);
     const conf = JSON.parse(JSON.stringify(ABX.vanco)); conf.prep.confirmed = true;
     const t = abxPrep(conf, 4.5, { patient: P({ kg: 0.3 }), scheme: 'anmf', infusionMin: 60, recipe: 'std', access: 'peripheral' });
-    assert.equal(t.blocked, undefined); close(t.volumeMl, 0.9, 1e-9);
+    assert.match(t.blocked, /концентрат/); // 4,5 мг из 50 мг/мл = 0,09 мл концентрата (AB-ревью 2, A35)
+    const t2 = abxPrep(conf, 18, { patient: P({ kg: 1.2 }), scheme: 'anmf', infusionMin: 60, recipe: 'std', access: 'peripheral' });
+    assert.equal(t2.blocked, undefined); close(t2.volumeMl, 3.6, 1e-9); close(t2.concDrawMl, 0.36, 1e-9);
     const lo = abxPrep(conf, 0.06, { patient: P({ kg: 0.3 }), scheme: 'kz', infusionMin: 60, recipe: 'std', access: 'peripheral' }); assert.ok(lo.blocked);
     const v2 = JSON.parse(JSON.stringify(ABX.metro)); v2.prep.recipe = { drawMl: 1, addMl: 19, finalMl: 20, finalConcMgMl: 0.05, diluent: 'NaCl 0,9 %' };
     assert.match(abxPrep(v2, 2.25, { patient: tiny, scheme: 'anmf', infusionMin: 30 }).blocked, /невозможн|отмер|скорость/i);
@@ -152,6 +155,36 @@ function run(test, close) {
     r = abxTdm('vanco', base('vanco', 'trough', { value: 4, typeConfirmed: false })); assert.equal(r.action, undefined);
     r = abxTdm('vanco', base('vanco', 'trough', { value: 9.95, patient: P({ gaW: 36 }) })); assert.equal(r.status, 'ambiguous');
     assert.equal(abxTdm('metro', base('metro', 'trough')).status, 'nodata');
+  });
+
+  const TD = (id, type, value, o = {}) => {
+    const x = { type, value, typeConfirmed: true, patient: P() };
+    if (type === 'level22') Object.assign(x, { doseNumber: 2, doseStart: T0, infusionEnd: T0 + 0.5 * H, sampleTime: T0 + 22 * H });
+    return { ...x, ...o };
+  };
+
+  // ── AB09–AB12 (повторное ревью)
+  test('AB09: если время инфузии в источнике не указано, готовая скорость не выдаётся (даже при 0,001 мин)', () => {
+    const r = abxPrep('genta', 6, { patient: P(), scheme: 'kz', infusionMin: 0.001 });
+    assert.equal(r.blocked, undefined); assert.equal(r.rateMlH, undefined); assert.ok(r.warnings.some((w) => /скорость не выдаётся/.test(w))); assert.equal(r.clinicalReady, false);
+    const a = abxPrep('genta', 6, { patient: P(), scheme: 'anmf', infusionMin: 30 }); assert.ok(Number.isFinite(a.rateMlH));
+  });
+  test('AB10: ТЛМ без данных пациента или с невыбранным режимом лечения не интерпретируется; level22 при нарушении почек не даёт интервала', () => {
+    const q = TD('genta', 'level22', 2); delete q.patient;
+    assert.equal(abxTdm('genta', q).status, 'incomplete');
+    assert.equal(abxTdm('genta', { ...q, patient: P({ kg: NaN }) }).status, 'invalid');
+    const renal = abxTdm('genta', { ...q, patient: P({ renal: 'impaired' }) }); assert.equal(renal.status, 'blocked'); assert.equal(renal.action, undefined); assert.match(renal.note, /почек/);
+    assert.equal(abxTdm('genta', { ...q, patient: P({ gaW: 39, hypothermia: true, cox: true }) }).status, 'blocked'); // режим ANMF не выбран (две коррекции)
+    const ok = abxTdm('genta', TD('genta', 'level22', 2)); assert.equal(ok.status, 'ok'); assert.equal(ok.tolerancesApproved, false); assert.equal(ok.clinicalReady, false);
+  });
+  test('AB11: ванкомицин при гипотермии — предварительная схема (provisional), интервал выбранным не считается', () => {
+    const s = sch('vanco', P({ hypothermia: true, gaW: 36 }), 'anmf');
+    assert.equal(s.status, 'provisional'); assert.equal(s.selection, 'provisional'); assert.ok(s.options.every((o) => o.requiresTdmBeforeNextDose === true));
+    assert.equal(sch('vanco', P({ gaW: 36 }), 'anmf').status, 'ok');
+  });
+  test('A35 (повторное ревью): проверяется и объём концентрата, и конечный раствор', () => {
+    const r = abxPrep('genta', 0.3, { patient: P({ kg: 0.3, gaW: 24, pnaD: 2 }), scheme: 'anmf', infusionMin: 30 });
+    assert.match(r.blocked || '', /концентрат|в пределах|вне схем/);
   });
 
   // ── реестр
