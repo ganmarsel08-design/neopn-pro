@@ -7,12 +7,12 @@ const A = require('./antibiotics');
 const { ABX, ABX_ISSUES, abxPlan, abxTdm, abxPrep, abxPatientCheck } = A;
 
 // Базовый пациент: все обязательные ответы даны явно
-const P = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 3, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', ...o });
+const P = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 3, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', concurrentAminoglycoside: false, ...o });
 const sch = (id, p, s) => abxPlan(id, p).schemes[s];
 const H = 3600e3, T0 = Date.parse('2026-12-10T08:00:00Z');
 // Корректный по времени контекст ТЛМ: все номера и времена заданы и совпадают с источником
 const TD = (id, type, value, o = {}) => {
-  const x = { type, value, typeConfirmed: true, patient: P() };
+  const x = { type, value, typeConfirmed: true, patient: P(), doseNumberKind: { level22: 'given', peak: 'given', trough: 'upcoming' }[type], ...(id === 'vanco' ? { regimenContext: 'initial' } : {}) };
   if (type === 'level22') Object.assign(x, { doseNumber: 2, doseStart: T0, infusionEnd: T0 + 0.5 * H, sampleTime: T0 + 22 * H });
   if (type === 'trough') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + 0.5 * H, nextDoseTime: T0 + 12 * H, sampleTime: T0 + 11.5 * H });
   if (type === 'peak') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + (id === 'vanco' ? 1 : 0.5) * H, sampleTime: T0 + (id === 'vanco' ? 2 : 1) * H });

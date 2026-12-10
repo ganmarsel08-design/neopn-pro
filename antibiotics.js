@@ -250,7 +250,7 @@ const ABX_ISSUES = [
   { id: 'A23', drug: 'piptaz', kind: 'question', src: 'КП РК сепсис 2023', text: 'Не указано, 100 мг/кг даётся по пиперациллину или по сумме компонентов (ANMF — по пиперациллину). Расчёт по схеме РК заблокирован до согласования единицы; менингит схемой РК не охвачен.' },
   { id: 'A24', drug: 'piptaz', kind: 'outdated', src: 'ANMF Piperacillin-tazobactam v2.0', text: 'Срок пересмотра документа ANMF — 16.11.2025 (истёк к 10.12.2026). Проверить, нет ли новой версии.' },
   { id: 'A25', drug: 'piptaz', kind: 'product', src: 'перечень ОРИТН', text: 'Ревотаз 4,5 г: восстановление и содержание натрия по инструкции не подтверждены (ANMF: 2,35 ммоль Na на 1 г пиперациллина у других марок).' },
-  { id: 'A26', drug: 'amoxclav', kind: 'outdated', src: 'ANMF Amoxicillin-clavulanate v1.3', text: 'Срок пересмотра — 16.11.2025 (истёк); соответствие версий и дат в документе неоднозначно; глюкоза 5 % указана и среди совместимых, и среди несовместимых растворов.' },
+  { id: 'A26', drug: 'amoxclav', kind: 'outdated', src: 'ANMF Amoxicillin-clavulanate v1.3', text: 'ANMF Amoxicillin-clavulanate: версия v1.3 от 16.11.2020 с errata от 26.07.2023; срок пересмотра 16.11.2025 истёк — проверить, нет ли новой версии. Глюкоза 5 % указана только как совместимая при введении через тот же катетер (Y-site), но не как растворитель для приготовления; растворитель определяется по инструкции препарата отделения.' },
   { id: 'A27', drug: 'amoxclav', kind: 'gap', src: 'КП РК «Врождённая пневмония»', text: 'Доза в протоколе РК не указана — схемы РК нет.' },
   { id: 'A28', drug: 'amoxclav', kind: 'product', src: 'перечень ОРИТН', text: 'Маклав 600 / Линоклав 600 (500 + 100): объём восстановления по инструкции препарата не подтверждён; ANMF описывает флаконы 500/100 и 1000/200.' },
   { id: 'A29', drug: 'metro', kind: 'outdated', src: 'ANMF Metronidazole v2.1', text: 'Срок пересмотра — 17.05.2026 (истёк). Проверить новую версию.' },
@@ -264,14 +264,19 @@ const ABX_ISSUES = [
   { id: 'A39', drug: 'mero', kind: 'question', src: 'ANMF Meropenem, стр. 1', text: 'Единицы СКФ в таблице почечной коррекции меропенема — мл/мин/1,73 м² (подтверждено оригиналом предварительно). Подписи поля, сообщения и записи реестра приведены к этим единицам; КлКр — абсолютный, мл/мин. Ввод СКФ и КлКр раздельный, пересчёта между ними нет.' },
   { id: 'A31', drug: 'all', kind: 'question', src: 'КП РК сепсис 2023', text: 'Границы возраста РК в целых неделях применены как завершённые недели (≤29 = 29+6 и меньше); если протокол имеет в виду иное, строки смещаются.' },
   { id: 'A32', drug: 'all', kind: 'question', src: 'КП РК сепсис 2023', text: 'Приложения протокола (таблицы-изображения: ликвор, алгоритм NICE, длительность) не прочитаны.' },
+  { id: 'G9', drug: 'genta', kind: 'question', src: 'ANMF Gentamicin v4.0 (ТЛМ через 22 ч)', text: 'Гентамицин, концентрация через 22 ч: при гипотермии интервал по таблице не выдаётся (блок), как и при нарушении функции почек; отдельной строки таблицы ANMF для гипотермии нет, решение врача.' },
+  { id: 'G10', drug: 'all', kind: 'question', src: 'ANMF Gentamicin v4.0, Amikacin v3.0, Vancomycin v3.0 (ТЛМ)', text: 'ТЛМ: номер дозы имеет явный смысл — для уровня через 22 ч и пика это номер уже введённой дозы (doseNumberKind: given), для остаточной — номер предстоящей дозы (upcoming); несовпадение или отсутствие — нет рекомендации. Ванкомицин: обязателен regimenContext; после смены режима (changed) правило номера дозы источником не согласовано — блок, коэффициент не выдаётся. Правило остаётся открытым вопросом для врача и фармацевта.' },
+  { id: 'АМГ-2', drug: 'genta', kind: 'question', src: 'проверка клинической безопасности (v1.3)', text: 'Одновременное назначение гентамицина и амикацина: обязательный ответ concurrentAminoglycoside (значение по умолчанию не подставляется); при «да» план, приготовление и ТЛМ блокируются; решение за врачом.' },
 ];
 
 // ── вход
 const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
 const isBool = (v) => typeof v === 'boolean';
-function abxPatientCheck(p) {
+function abxPatientCheck(p, id) {
   const errors = [], missing = [];
   for (const k of REQUIRED) if (p[k] === undefined || p[k] === null) missing.push(k);
+  // АМГ-2: для гентамицина и амикацина обязателен явный ответ — вводится ли одновременно второй аминогликозид; значение по умолчанию не подставляется
+  if (id === 'genta' || id === 'amik') { if (p.concurrentAminoglycoside === undefined || p.concurrentAminoglycoside === null) missing.push('concurrentAminoglycoside'); else if (!isBool(p.concurrentAminoglycoside)) errors.push('concurrentAminoglycoside: только да/нет'); }
   const has = (k) => p[k] !== undefined && p[k] !== null;
   if (has('kg') && !(typeof p.kg === 'number' && Number.isFinite(p.kg) && p.kg >= 0.3 && p.kg <= 10)) errors.push('масса: число 0,3–10 кг (граммы не принимаются)');
   if (has('gaW') && !(isInt(p.gaW) && p.gaW >= 22 && p.gaW <= 44)) errors.push('ГВ: целые недели 22–44');
@@ -322,6 +327,7 @@ const AMINO_VANCO = ['genta', 'amik', 'vanco'];
 function evalScheme(drug, key, p) {
   const s = drug[key];
   const out = { scheme: key, src: s.src, url: s.url, version: s.version, status: 'ok', options: [], warnings: [], tdm: [], questions: [], reason: null };
+  if ((drug.id === 'genta' || drug.id === 'amik') && p.concurrentAminoglycoside === true) { out.status = 'blocked'; out.reason = 'Одновременное назначение двух аминогликозидов (гентамицин и амикацин) — риск суммарной нефро- и ототоксичности; расчёт не выдаётся, решение за врачом (АМГ-2).'; return fin(out); }
   const ctx = { gaV: s.floor ? p.gaW : p.gaW + p.gaD / 7, pnaD: p.pnaD, pma: p.gaW + p.gaD / 7 + p.pnaD / 7 };
   ctx.pmaV = s.floor ? Math.floor(ctx.pma) : ctx.pma;
   if (s.reviewDue && s.reviewDue < ABX_CHECKED_ON) out.warnings.push(`Документ ANMF: срок пересмотра (${s.reviewDue.split('-').reverse().join('.')}) истёк — проверить, нет ли новой версии.`);
@@ -413,7 +419,7 @@ function evalScheme(drug, key, p) {
 function abxPlan(id, p) {
   const drug = ABX[id]; if (!drug) throw new Error('неизвестный препарат: ' + id);
   p = p || {};
-  const { errors, missing } = abxPatientCheck(p);
+  const { errors, missing } = abxPatientCheck(p, id);
   const blank = (st, extra) => ({ status: st, inputStatus: st, clinicalReady: false, missing, errors, schemes: Object.fromEntries(['kz', 'anmf'].map((k) => [k, fin({ scheme: k, src: drug[k].src, url: drug[k].url, version: drug[k].version, status: st, options: [], warnings: [], tdm: [], questions: [], reason: extra })])) });
   if (errors.length) return blank('invalid', 'Входные данные не прошли проверку: ' + errors.join('; '));
   if (missing.length) return blank('incomplete', 'Не указано: ' + missing.join(', ') + '. Значения по умолчанию не подставляются.');
@@ -440,12 +446,27 @@ function abxTdm(id, q) {
   if (q.typeConfirmed !== true) return R({ status: 'unconfirmed', note: 'Подтвердите, что тип измерения (' + { level22: 'через 22 ч после 2-й дозы', trough: 'остаточная перед дозой', peak: 'пик после инфузии' }[q.type] + ') соответствует взятому образцу. Без подтверждения рекомендации нет.' });
   // AB10: ТЛМ привязан к клиническому контексту и режиму лечения
   if (!q.patient) return R({ status: 'incomplete', missing: ['patient'], note: 'ТЛМ без данных пациента не интерпретируется: укажите пациента (все входные данные) — рекомендация связана с режимом лечения.' });
-  { const pc = abxPatientCheck(q.patient); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку: ' + pc.errors.concat(pc.missing).join('; ') }); }
+  { const pc = abxPatientCheck(q.patient, id); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку: ' + pc.errors.concat(pc.missing).join('; ') }); }
   { const sc = abxPlan(id, q.patient).schemes.anmf; if (!['ok', 'provisional'].includes(sc.status)) return R({ status: 'blocked', note: `Режим лечения по ANMF не выбран (${sc.status}${sc.reason ? ': ' + sc.reason : ''}) — таблицы ТЛМ к нему не применяются.` }); }
   if (q.type === 'level22' && q.patient.renal === 'impaired') return R({ status: 'blocked', note: 'При нарушении функции почек интервал по концентрации через 22 ч не выдаётся: ANMF требует остаточную концентрацию перед каждой дозой — используйте тип «остаточная».' });
-  const need = { level22: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'], trough: ['doseNumber', 'infusionEnd', 'nextDoseTime', 'sampleTime'], peak: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'] }[q.type];
+  if (q.type === 'level22' && q.patient.hypothermia === true) return R({ status: 'blocked', note: 'При гипотермии интервал по концентрации через 22 ч не выдаётся (G9): таблица ANMF для гипотермии отдельной строки не содержит, клиренс снижен; нужна остаточная концентрация перед следующей дозой и решение врача.' });
+  const need = { level22: ['doseNumber', 'doseNumberKind', 'doseStart', 'infusionEnd', 'sampleTime'], trough: ['doseNumber', 'doseNumberKind', 'infusionEnd', 'nextDoseTime', 'sampleTime'], peak: ['doseNumber', 'doseNumberKind', 'doseStart', 'infusionEnd', 'sampleTime'] }[q.type];
+  if (id === 'vanco') need.push('regimenContext');
   const miss = need.filter((k) => q[k] === undefined || q[k] === null);
   if (miss.length) return R({ status: 'incomplete', missing: miss, note: 'Не заполнено: ' + miss.join(', ') + '. Номер дозы и времена обязательны, рекомендации без них нет.' });
+  // G10: смысл номера дозы задан явно — уровень через 22 ч и пик относятся к УЖЕ ВВЕДЁННОЙ дозе (given), остаточная — к ПРЕДСТОЯЩЕЙ (upcoming)
+  { const kindOk = { level22: 'given', peak: 'given', trough: 'upcoming' }[q.type];
+    if (!['given', 'upcoming'].includes(q.doseNumberKind)) return R({ status: 'invalid', note: 'doseNumberKind: given (номер уже введённой дозы) или upcoming (номер предстоящей дозы).' });
+    if (q.doseNumberKind !== kindOk) return R({ status: 'invalid', note: `Для измерения «${{ level22: 'через 22 ч', trough: 'остаточная', peak: 'пик' }[q.type]}» номер дозы — это номер ${kindOk === 'given' ? 'УЖЕ ВВЕДЁННОЙ дозы (doseNumberKind: given)' : 'ПРЕДСТОЯЩЕЙ дозы, перед которой взят образец (doseNumberKind: upcoming)'}; указано «${q.doseNumberKind}» — хронология не подтверждена, рекомендации нет (G10).` });
+    if (id === 'vanco') {
+      if (!['initial', 'changed'].includes(q.regimenContext)) return R({ status: 'invalid', note: 'regimenContext: initial (начальный режим) или changed (режим менялся).' });
+      if (q.regimenContext === 'changed') {
+        if (q.dosesSinceChange === undefined || q.dosesSinceChange === null) return R({ status: 'incomplete', missing: ['dosesSinceChange'], note: 'Режим менялся: укажите число введений после смены режима (dosesSinceChange).' });
+        if (!(Number.isInteger(q.dosesSinceChange) && q.dosesSinceChange >= 1)) return R({ status: 'invalid', note: 'dosesSinceChange: целое ≥1.' });
+        return R({ status: 'blocked', note: 'После смены режима правило номера дозы для остаточной и пиковой концентрации ванкомицина источником не согласовано: коэффициент не выдаётся, решение врача (G10).' });
+      }
+    }
+  }
   const tD = q.doseStart === undefined || q.doseStart === null ? undefined : parseT(q.doseStart), tE = parseT(q.infusionEnd), tS = parseT(q.sampleTime), tN = q.nextDoseTime === undefined || q.nextDoseTime === null ? undefined : parseT(q.nextDoseTime);
   if (!Number.isInteger(q.doseNumber) || q.doseNumber < 1 || [tD, tE, tS, tN].some((x) => x !== undefined && !Number.isFinite(x))) return R({ status: 'invalid', note: 'Номер дозы — целое ≥1; времена — корректные дата и время.' });
   if (tD !== undefined && tE < tD) return R({ status: 'invalid', note: 'Конец инфузии раньше начала дозы.' });
@@ -465,7 +486,7 @@ function abxTdm(id, q) {
     if (timing.beforeNextDoseH < 0 || timing.beforeNextDoseH > TDM_TOL_H.trough) return mm(`Остаточную берут перед следующей дозой (не раньше чем за ${TDM_TOL_H.trough} ч); образец взят за ${timing.beforeNextDoseH.toFixed(1)} ч до неё — рекомендации нет.`);
     if (id === 'vanco') {
       if (!q.patient) return R({ status: 'incomplete', missing: ['patient'], note: 'Для ванкомицина номер дозы зависит от пациента (ПМВ, гипотермия, почки): укажите данные пациента.' });
-      const pc = abxPatientCheck(q.patient); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку.' });
+      const pc = abxPatientCheck(q.patient, id); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку.' });
       const early = q.patient.gaW + q.patient.gaD / 7 + q.patient.pnaD / 7 < 29 || q.patient.hypothermia === true || q.patient.renal === 'impaired', need2 = early ? 2 : 3;
       if (q.doseNumber < need2) return mm(`Остаточную ванкомицина определяют перед ${need2}-й дозой${early ? ' (ПМВ <29+0, гипотермия или нарушение почек)' : ''}; указана доза №${q.doseNumber} — рекомендации нет.`);
     }

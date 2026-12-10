@@ -1,21 +1,34 @@
 'use strict';
 // Тесты этапа 5: фитоменадион, Виталипид, витамин E, Ферровит-С, фуросемид, Иммунорел, Амфолип, ганцикловир, офтальмологические и остальные. Запуск отдельно: node test-stage5.js
 const assert = require('node:assert/strict');
-const { S5, S5_IDS, S5_ISSUES, s5Plan, s5Prep, s5Check, s5Keys } = require('./stage5');
+const { S5, S5_IDS, S5_ISSUES, s5Plan, s5Prep: s5PrepRaw, s5Check, s5Keys } = require('./stage5');
+const { DRUGS } = require('./drugs');
+// v1.3 (S85/S93): подтверждение концентрации — число, равное используемому. Фикстуры старых тестов, где stockConfirmed===true, дополняются
+// формой и числом, равным используемой концентрации; тест несоответствия — в test-v13.js. Входы без stockConfirmed не трогаются.
+const s5Prep = (id, dose, ctx) => {
+  if (!ctx || ctx.stockConfirmed !== true) return s5PrepRaw(id, dose, ctx);
+  const c = ((DRUGS.find((d) => d.id === id) || {}).conc || [])[0] || {};
+  const add = { stockForm: 'форма отделения' };
+  if (ctx.capsuleIU !== undefined) add.stockConfirmedIU = ctx.capsuleIU;
+  else if (ctx.ironMgPerMl !== undefined) add.stockConfirmedMgMl = ctx.ironMgPerMl;
+  else if (ctx.pharmacyConcMgMl !== undefined) add.stockConfirmedMgMl = ctx.pharmacyConcMgMl;
+  else if (c.g) add.stockConfirmedGMl = c.g; else if (c.mg) add.stockConfirmedMgMl = c.mg;
+  return s5PrepRaw(id, dose, { ...add, ...ctx });
+};
 
 const B = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, ...o });
 const safe = { severeHypoK: false, severeHypoNa: false, hypovolaemia: false, hypotension: false, severeJaundice: false, hypersensitivity: false };
 const mk = {
   vitk: (o) => B({ birthKg: 2, indication: 'prophylaxis', route: 'im', givenMg24h: 0, prophylaxisGiven: false, ...o }),
-  vitalip: (o) => B({ lipidEmulsionPrescribed: true, ...o }),
+  vitalip: (o) => B({ lipidEmulsionPrescribed: true, hypervitaminosis: false, hypersensitivity: false, ...o }),
   vite: (o) => B({ route: 'oral', ...o }),
   iron: (o) => B({ indication: 'prophylaxis', ferritin: 100, multipleTransfusions: false, transfusionLast7d: false, birthKg: 1.2, dietIronKnown: true, dietIronMgKgDay: 0, ...o }),
   furo: (o) => B({ indication: 'other', route: 'iv', mode: 'bolus', firstDose: true, ...safe, ...o }),
-  ivig: (o) => B({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, ...o }),
+  ivig: (o) => B({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, priorAnaphylaxis: false, ...o }),
   amphol: (o) => B({ formLipidComplex: true, ampIndicationConfirmed: true, candidiasisSite: 'systemic', renalFunctionChecked: true, monitoringPlanned: true, ...o }),
   ganc: (o) => B({ kg: 2.5, birthKg: 2.4, cmvForm: 'congenital', gaW: 36, anc: 2, platelets: 150, hbGL: 150, hypersensitivity: false, symptomatic: true, cmvIndicationConfirmed: true, cmvSeverityConfirmed: true, renalFunctionNormal: true, liverChecked: true, cbcCurrentConfirmed: true, previousDosesChecked: true, courseDays: 0, cbcHoursAgo: 12, ...o }),
   mydr: (o) => B({ ophthalmologistOrder: true, ...o }), rani: (o) => B({ ophthalmologistOrder: true, ...o }),
-  levo: (o) => B(o), bud: (o) => B({ cldConfirmed: true, courseDay: 3, ...o }), metoc: (o) => B(o), etam: (o) => B(o),
+  levo: (o) => B(o), bud: (o) => B({ cldConfirmed: true, courseDay: 3, hypersensitivity: false, ...o }), metoc: (o) => B(o), etam: (o) => B(o),
 };
 const C = { stockConfirmed: true, stockSource: 'инструкция препарата, серия 1, проверил фармацевт' };
 const FB = { fluidBudgetMlKgDay: 150 };
@@ -229,7 +242,7 @@ function run(test, close) {
   });
 
   test('реестр этапа 5: номера S50–S95 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
-    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.equal(ids[ids.length - 1], 'S95'); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
+    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.ok(ids.includes('S95')); assert.deepEqual(ids.slice(-4), ['G8', 'G15', 'G16', 'G17']); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
     for (const id of S5_IDS) assert.ok(S5[id] && S5[id].name, id);
     for (const re of [/Конвентиональн|конвенциональн/, /Privigen/, /1500 г|1,5 кг/, /Амри-К/, /капсул/, /Ферровит/, /тромбоцит/i, /Мидримакс/, /метоклопрамид/i, /ЕД/]) assert.ok(S5_ISSUES.some((i) => re.test(i.text)), String(re));
     const texts = S5_ISSUES.map((i) => i.text).join(' '); assert.match(texts, /прошёл/);

@@ -126,7 +126,7 @@ function run(test, close) {
   test('сквозной: реестры нерешённых вопросов согласованы с кодом (уникальные id, непустые поля, нет дублей между этапами)', () => {
     const all = [...A.ABX_ISSUES, ...S3.S3_ISSUES, ...E.ELY_ISSUES, ...S5.S5_ISSUES];
     const ids = all.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'дубли id реестра');
-    for (const i of all) { assert.ok(i.id && i.drug && i.kind && i.text && i.text.length > 20, 'запись реестра ' + i.id); assert.match(i.id, /^[AES]\d+$|^S\d+$/); }
+    for (const i of all) { assert.ok(i.id && i.drug && i.kind && i.text && i.text.length > 20, 'запись реестра ' + i.id); assert.match(i.id, /^[AESG]\d+$|^АМГ-\d+$/); }
     assert.equal(D.DRUG_MISSING.length, 31);
     for (const m of D.DRUG_MISSING) assert.ok(m.n && m.g && m.who, 'DRUG_MISSING ' + m.id);
     assert.equal(new Set(D.DRUG_MISSING.map((m) => m.id)).size, 31);

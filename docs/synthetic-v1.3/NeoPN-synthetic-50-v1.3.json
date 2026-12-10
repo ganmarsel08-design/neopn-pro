@@ -1,0 +1,3397 @@
+{
+  "metadata": {
+    "schemaVersion": "1.0",
+    "target": "drug-module-research-v1.3 (исследовательская версия, clinicalReady:false)",
+    "inspected": "drug-module-research-v1.2.1 (eb1e3fd496170ee1efab5cddcaf72ee8c53afdc9)",
+    "clinicalReady": false,
+    "syntheticOnly": true,
+    "notes": [
+      "Ни один случай не является назначением. Эталоны проверяют зафиксированный исследовательский контракт, не клиническую корректность источников.",
+      "reference: только справочная арифметика/план, не приготовление. block: отсутствие готовой схемы либо приготовления; для ambiguous/conflict ожидается отсутствие автоматического выбора, а не обязательно отсутствие справочных вариантов.",
+      "Объекты $lookup разрешать из экспортируемого INO по id; не менять константы. Все поля явные; отсутствующие поля не заполнять умолчаниями.",
+      "approx: abs(actual−expected) ≤ max(absoluteTolerance, relativeTolerance×abs(expected)); для 0 только absoluteTolerance. eq — строгое структурное равенство; contains — подстрока строки или любого элемента массива строк, без учёта регистра; absent — undefined или отсутствующий путь, не 0/null; oneOf — строгое совпадение с одним из значений.",
+      "Пути точечные, числовой сегмент — индекс массива. Все проверки каждого вызова обязательны. Ошибка/исключение — расхождение, не ожидаемый блок. Блок без причины в отчёте не засчитывать.",
+      "Для блоков сохранять реальную причину (blocked/reason/note/errors), для reference сохранять числовые поля и запрет clinicalReady/автопередачи. Для статусов ambiguous/conflict проверить отсутствие автоматического выбора в UI. Не подделывать stockConfirmed или fromInstruction.",
+      "Отдельно проверить clinicalReady:false, отсутствие автопередачи и неизменность ядра по SHA; успешный прогон не является клиническим допуском.",
+      "Версионный набор v1.3: в входы добавлены только новые обязательные поля (false/start/…); значений не подгоняли под результат. Новые случаи SYN-V13-* проверяют блокировки v1.3."
+    ],
+    "counts": {
+      "ПП": 9,
+      "Инотропы": 6,
+      "Антибиотики": 10,
+      "Электролиты": 8,
+      "Остальные препараты": 17
+    },
+    "derivedFrom": "NeoPN-synthetic-50.json (v1.2.2, ChatGPT); эталоны и проверки без изменений; во входы добавлены явные значения новых обязательных полей v1.3"
+  },
+  "cases": [
+    {
+      "id": "SYN-01",
+      "section": "ПП",
+      "title": "ЭНМТ, первые сутки",
+      "clinical_context": "Синтетический недоношенный 28 нед, энтерального питания нет.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Vсут=0.72×85=61.2 мл; Vв/в=61.2−0=61.2; белок 1.08 г, жир 1.08 г, Ca 1.44 мл; основной 55.8 мл; G10=55.8−10.8−1.44=43.56 мл; СУГ=4.2013889 мг/кг/мин.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 720,
+              "birthWeightG": 720,
+              "ga": 28,
+              "dol": 1,
+              "total": 85,
+              "enteralMl": 0,
+              "access": "central"
+            }
+          ],
+          "checks": [
+            {
+              "path": "perDay",
+              "op": "approx",
+              "value": 61.2,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ivMl",
+              "op": "approx",
+              "value": 61.2,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.aa",
+              "op": "approx",
+              "value": 10.8,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.fat",
+              "op": "approx",
+              "value": 5.4,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.ca",
+              "op": "approx",
+              "value": 1.44,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mainMl",
+              "op": "approx",
+              "value": 55.8,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 43.56,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "gir",
+              "op": "approx",
+              "value": 4.201388888889,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mathReady",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-02",
+      "section": "ПП",
+      "title": "Смешанное питание, 3-и сутки",
+      "clinical_context": "Молоко 24 мл/сут; локальные 1,3 г белка и 3,5 г жира на 100 мл.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Vсут=0.93×120=111.6 мл; Vв/в=111.6−24=87.6; белок 2.013 г, жир 1.485 г, Ca 1.86 мл; основной 80.175 мл; G10=80.175−20.13−1.86=58.185 мл; СУГ=4.3447581 мг/кг/мин.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 930,
+              "birthWeightG": 930,
+              "ga": 28,
+              "dol": 3,
+              "total": 120,
+              "enteralMl": 24,
+              "access": "central",
+              "milk": "Гр.молоко"
+            }
+          ],
+          "checks": [
+            {
+              "path": "perDay",
+              "op": "approx",
+              "value": 111.6,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ivMl",
+              "op": "approx",
+              "value": 87.6,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.aa",
+              "op": "approx",
+              "value": 20.13,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.fat",
+              "op": "approx",
+              "value": 7.425,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.ca",
+              "op": "approx",
+              "value": 1.86,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mainMl",
+              "op": "approx",
+              "value": 80.175,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 58.185,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "gir",
+              "op": "approx",
+              "value": 4.344758064516,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mathReady",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-03",
+      "section": "ПП",
+      "title": "Порог остаточного белка",
+      "clinical_context": "Остаток белка 1,8−1,3=0,5 г <0,6 г; внутривенный белок не рассчитывать.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Vсут=1.2×145=174 мл; Vв/в=174−100=74; белок 0 г, жир 0 г, Ca 2.4 мл; основной 74 мл; G10=74−0−2.4=71.6 мл; СУГ=4.1435185 мг/кг/мин.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1200,
+              "birthWeightG": 1200,
+              "ga": 28,
+              "dol": 1,
+              "total": 145,
+              "enteralMl": 100,
+              "access": "central",
+              "milk": "Гр.молоко"
+            }
+          ],
+          "checks": [
+            {
+              "path": "perDay",
+              "op": "approx",
+              "value": 174,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ivMl",
+              "op": "approx",
+              "value": 74,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.aa",
+              "op": "approx",
+              "value": 0,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.fat",
+              "op": "approx",
+              "value": 0,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.ca",
+              "op": "approx",
+              "value": 2.4,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mainMl",
+              "op": "approx",
+              "value": 74,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 71.6,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "gir",
+              "op": "approx",
+              "value": 4.143518518519,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mathReady",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-04",
+      "section": "ПП",
+      "title": "Потолок схемы и ручной жир",
+      "clinical_context": "Ручные 9 мл липида не уменьшать на жир молока; потолок белка 4 г/кг.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Vсут=1.57×150=235.5 мл; Vв/в=235.5−40=195.5; белок 5.76 г, жир 1.8 г, Ca 3.14 мл; основной 186.5 мл; G10=186.5−57.6−3.14=125.76 мл; СУГ=5.5626327 мг/кг/мин.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1570,
+              "birthWeightG": 1570,
+              "ga": 28,
+              "dol": 8,
+              "total": 150,
+              "enteralMl": 40,
+              "access": "central",
+              "milk": "Гр.молоко",
+              "mlFat": 9
+            }
+          ],
+          "checks": [
+            {
+              "path": "perDay",
+              "op": "approx",
+              "value": 235.5,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ivMl",
+              "op": "approx",
+              "value": 195.5,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.aa",
+              "op": "approx",
+              "value": 57.6,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.fat",
+              "op": "approx",
+              "value": 9,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.ca",
+              "op": "approx",
+              "value": 3.14,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mainMl",
+              "op": "approx",
+              "value": 186.5,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 125.76,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "gir",
+              "op": "approx",
+              "value": 5.562632696391,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mathReady",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-05",
+      "section": "ПП",
+      "title": "Электролиты на 4-е сутки",
+      "clinical_context": "Ввод локальных целевых количеств без энтерального питания.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Na=1.6/1,711=0.93512566; K=0.8/0,537=1.48975791; Mg=0.16000000000000003/1,01=0.15841584 мл; G10=112−12.000−24.000−1.600−Na−K−Mg=71.81670059 мл.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 800,
+              "birthWeightG": 800,
+              "ga": 28,
+              "dol": 4,
+              "total": 140,
+              "enteralMl": 0,
+              "access": "central",
+              "na": 2,
+              "k": 1,
+              "mg": 0.2
+            }
+          ],
+          "checks": [
+            {
+              "path": "ml.na",
+              "op": "approx",
+              "value": 0.93512565751,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.k",
+              "op": "approx",
+              "value": 1.489757914339,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.mg",
+              "op": "approx",
+              "value": 0.158415841584,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 71.816700586567,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ions.na",
+              "op": "approx",
+              "value": 2,
+              "unit": "ммоль/кг/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ions.k",
+              "op": "approx",
+              "value": 1,
+              "unit": "ммоль/кг/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ions.mg",
+              "op": "approx",
+              "value": 0.2,
+              "unit": "ммоль/кг/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-06",
+      "section": "ПП",
+      "title": "GIR с учётом глюкозы носителя",
+      "clinical_context": "Носитель 0,5 мл/ч × 24 ч, 10% глюкоза.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "reference",
+      "control_calculation": "Носитель 12 мл и 1,2 г; основной объём 131 мл; цель 9,504 г/сут, в основном 8,304 г; G10=83.04 мл; вода=23.76 мл; GIR носителя=1200/(1,1×1440).",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1100,
+              "birthWeightG": 1100,
+              "ga": 28,
+              "dol": 2,
+              "total": 140,
+              "enteralMl": 0,
+              "access": "central",
+              "gir": 6,
+              "glu40": true,
+              "infusions": [
+                {
+                  "name": "Синтетический носитель",
+                  "rate": 0.5,
+                  "hours": 24,
+                  "start": 0,
+                  "glucose": 10,
+                  "na": 0,
+                  "k": 0,
+                  "ca": 0,
+                  "mg": 0,
+                  "cl": 0,
+                  "osm": 650
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "path": "drugs",
+              "op": "approx",
+              "value": 12,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "medG",
+              "op": "approx",
+              "value": 1.2,
+              "unit": "г/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.g10",
+              "op": "approx",
+              "value": 83.04,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "ml.w",
+              "op": "approx",
+              "value": 23.76,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "gir",
+              "op": "approx",
+              "value": 6,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "girCarriers",
+              "op": "approx",
+              "value": 0.757575757576,
+              "unit": "мг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-07",
+      "section": "ПП",
+      "title": "Ca + P без подтверждения",
+      "clinical_context": "Синтетический запрос фосфата вместе с кальцием.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "block",
+      "control_calculation": "Несовместимость не исключена, концентрация фосфата не подтверждена; бланк назначения блокирован.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1080,
+              "birthWeightG": 1080,
+              "ga": 28,
+              "dol": 5,
+              "total": 140,
+              "enteralMl": 0,
+              "access": "central",
+              "p": 0.6
+            }
+          ],
+          "checks": [
+            {
+              "path": "ready",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "researchPrintReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "blocks",
+              "op": "contains",
+              "value": "Фосфат"
+            },
+            {
+              "path": "blocks",
+              "op": "contains",
+              "value": "Ca + P"
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-08",
+      "section": "ПП",
+      "title": "Невозможный объём",
+      "clinical_context": "Жидкость 60 мл/кг при 1,0 кг; энтерально 50 мл, 20 мл других инфузий.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "block",
+      "control_calculation": "Vв/в=60−50=10 мл; другие инфузии 20 мл >10 мл ещё до липидов.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1000,
+              "birthWeightG": 1000,
+              "ga": 28,
+              "dol": 2,
+              "total": 60,
+              "enteralMl": 50,
+              "access": "central",
+              "milk": "Гр.молоко",
+              "drugs": 20
+            }
+          ],
+          "checks": [
+            {
+              "path": "ready",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "error",
+              "op": "contains",
+              "value": "не помещаются"
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-09",
+      "section": "ПП",
+      "title": "Инфузия с неизвестным составом",
+      "clinical_context": "Не заполнен K носителя; отсутствие данных не означает 0.",
+      "source": "Схема отделения, D1, rules.js (исследовательские константы, не подтверждение препаратов)",
+      "expected_kind": "block",
+      "control_calculation": "Даже при известной скорости и объёме состав неизвестен; печать/готовность блокированы.",
+      "calls": [
+        {
+          "module": "core.js",
+          "function": "calculate",
+          "args": [
+            {
+              "weightG": 1450,
+              "birthWeightG": 1450,
+              "ga": 28,
+              "dol": 3,
+              "total": 125,
+              "enteralMl": 0,
+              "access": "central",
+              "infusions": [
+                {
+                  "rate": 0.2,
+                  "hours": 24,
+                  "glucose": 5,
+                  "na": 0,
+                  "ca": 0,
+                  "mg": 0
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "path": "ready",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "blocks",
+              "op": "contains",
+              "value": "не указан состав"
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-10",
+      "section": "Инотропы",
+      "title": "Допамин: арифметика",
+      "clinical_context": "Синтетическая масса; инструкция фактической ампулы не подтверждена.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "reference",
+      "control_calculation": "Только тест формулы: 0.74×5×1440/40000=0.13320000 мл; 12−V=11.86680000; C=444.00000000 мкг/мл; при 0.7 мл/ч алгебраическая доза 7.00000000. Не рецепт.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoFormula",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dopa"
+            },
+            0.74
+          ],
+          "checks": [
+            {
+              "path": "formulaOnly",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "drugMl",
+              "op": "approx",
+              "value": 0.1332,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "solventMl",
+              "op": "approx",
+              "value": 11.8668,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "finalMl",
+              "op": "approx",
+              "value": 12,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "concUgMl",
+              "op": "approx",
+              "value": 444,
+              "unit": "мкг/мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        },
+        {
+          "module": "inotropes.js",
+          "function": "inoRunFormula",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dopa"
+            },
+            0.74,
+            0.7
+          ],
+          "checks": [
+            {
+              "path": "formulaOnly",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "doseUgKgMin",
+              "op": "approx",
+              "value": 7,
+              "unit": "мкг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "dayMl",
+              "op": "approx",
+              "value": 16.8,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "hours",
+              "op": "approx",
+              "value": 17.142857142857,
+              "unit": "ч",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-11",
+      "section": "Инотропы",
+      "title": "Добутамин: арифметика",
+      "clinical_context": "Синтетическая масса; инструкция фактической ампулы не подтверждена.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "reference",
+      "control_calculation": "Только тест формулы: 1.36×5×1440/12500=0.78336000 мл; 12−V=11.21664000; C=816.00000000 мкг/мл; при 0.3 мл/ч алгебраическая доза 3.00000000. Не рецепт.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoFormula",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dobu"
+            },
+            1.36
+          ],
+          "checks": [
+            {
+              "path": "formulaOnly",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "drugMl",
+              "op": "approx",
+              "value": 0.78336,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "solventMl",
+              "op": "approx",
+              "value": 11.21664,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "finalMl",
+              "op": "approx",
+              "value": 12,
+              "unit": "мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "concUgMl",
+              "op": "approx",
+              "value": 816,
+              "unit": "мкг/мл",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        },
+        {
+          "module": "inotropes.js",
+          "function": "inoRunFormula",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dobu"
+            },
+            1.36,
+            0.3
+          ],
+          "checks": [
+            {
+              "path": "formulaOnly",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "path": "doseUgKgMin",
+              "op": "approx",
+              "value": 3,
+              "unit": "мкг/кг/мин",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "dayMl",
+              "op": "approx",
+              "value": 7.2,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "hours",
+              "op": "approx",
+              "value": 40,
+              "unit": "ч",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-12",
+      "section": "Инотропы",
+      "title": "Адреналин: соль/основание",
+      "clinical_context": "Фактическая ампула не подтверждена.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "block",
+      "control_calculation": "Не выдавать объём и скорость при неподтверждённой форме.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoPrep",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "adr"
+            },
+            0.81
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "F1"
+            },
+            {
+              "path": "drugMl",
+              "op": "absent"
+            },
+            {
+              "path": "solventMl",
+              "op": "absent"
+            }
+          ]
+        },
+        {
+          "module": "inotropes.js",
+          "function": "inoRun",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "adr"
+            },
+            0.81,
+            0.4
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "F1"
+            },
+            {
+              "path": "dayMl",
+              "op": "absent"
+            },
+            {
+              "path": "doseUgKgMin",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-13",
+      "section": "Инотропы",
+      "title": "Карденор: концентрация основания",
+      "clinical_context": "Фактическая ампула не подтверждена.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "block",
+      "control_calculation": "Не выдавать объём и скорость при неподтверждённой форме.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoPrep",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "nor"
+            },
+            1.09
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "F2"
+            },
+            {
+              "path": "drugMl",
+              "op": "absent"
+            },
+            {
+              "path": "solventMl",
+              "op": "absent"
+            }
+          ]
+        },
+        {
+          "module": "inotropes.js",
+          "function": "inoRun",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "nor"
+            },
+            1.09,
+            0.4
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "F2"
+            },
+            {
+              "path": "dayMl",
+              "op": "absent"
+            },
+            {
+              "path": "doseUgKgMin",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-14",
+      "section": "Инотропы",
+      "title": "Допамин: ошибочная скорость",
+      "clinical_context": "Синтетический ввод 6 мл/ч.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "block",
+      "control_calculation": "По локальной формуле 6 мл/ч соответствуют 60 мкг/кг/мин — вне диапазонов; готовую скорость/суточный объём не выдавать.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoRun",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dopa"
+            },
+            1.15,
+            6
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "вне схемы"
+            },
+            {
+              "path": "dayMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-15",
+      "section": "Инотропы",
+      "title": "Добутамин: масса введена в граммах вместо кг",
+      "clinical_context": "В поле kg ошибочно 860.",
+      "source": "Локальная формула 12 мл; только арифметика, F1–F5 открыты",
+      "expected_kind": "block",
+      "control_calculation": "860 кг за пределами технического диапазона 0,3–10 кг.",
+      "calls": [
+        {
+          "module": "inotropes.js",
+          "function": "inoPrep",
+          "args": [
+            {
+              "$lookup": "INO",
+              "id": "dobu"
+            },
+            860
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "масс"
+            },
+            {
+              "path": "drugMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-16",
+      "section": "Антибиотики",
+      "title": "Гентамицин: переход ПМВ через 30 недель",
+      "clinical_context": "Синтетические данные; числовая схема источника только для исследования, не приготовление.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "5 мг/кг × 0.96 кг = 4.8 мг на дозу; интервал 36 ч. ПМВ 30+1, не ГВ при рождении.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "genta",
+            {
+              "kg": 0.96,
+              "gaW": 29,
+              "gaD": 0,
+              "pnaD": 8,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal",
+              "concurrentAminoglycoside": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMgKg.lo",
+              "op": "approx",
+              "value": 5,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 4.8,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 36
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-17",
+      "section": "Антибиотики",
+      "title": "Гентамицин РК: пересечение 28 суток",
+      "clinical_context": "ГВ 28 нед; 28 завершённых суток.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "Две пересекающиеся строки; не выбирать автоматически.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "genta",
+            {
+              "kg": 1.18,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 28,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal",
+              "concurrentAminoglycoside": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "eq",
+              "value": "ambiguous"
+            },
+            {
+              "path": "schemes.kz.reason",
+              "op": "contains",
+              "value": "перекры"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-18",
+      "section": "Антибиотики",
+      "title": "Амикацин: ПМВ 32 недели",
+      "clinical_context": "Синтетические данные; числовая схема источника только для исследования, не приготовление.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "12 мг/кг × 1.44 кг = 17.28 мг на дозу; интервал 24 ч. 28+28/7=32 нед.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "amik",
+            {
+              "kg": 1.44,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 28,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal",
+              "concurrentAminoglycoside": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMgKg.lo",
+              "op": "approx",
+              "value": 12,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 17.28,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 24
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-19",
+      "section": "Антибиотики",
+      "title": "Амикацин: форма отделения неизвестна",
+      "clinical_context": "Не подтверждена инструкция препарата.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Даже при корректном плане объём не рассчитывать; не подменять рецептом ANMF.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPrep",
+          "args": [
+            "amik",
+            12.24,
+            {
+              "patient": {
+                "kg": 1.02,
+                "gaW": 27,
+                "gaD": 0,
+                "pnaD": 8,
+                "indication": "sepsis",
+                "hypothermia": false,
+                "cox": false,
+                "renal": "normal",
+                "concurrentAminoglycoside": false
+              },
+              "scheme": "anmf",
+              "infusionMin": 30,
+              "access": "central"
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "инструкц"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-20",
+      "section": "Антибиотики",
+      "title": "Ванкомицин: доза поддержания",
+      "clinical_context": "Синтетические данные; числовая схема источника только для исследования, не приготовление.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "15 мг/кг × 1.32 кг = 19.8 мг на дозу; интервал 12 ч. ПМВ 32+5; инфузия 60 мин.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "vanco",
+            {
+              "kg": 1.32,
+              "gaW": 31,
+              "gaD": 0,
+              "pnaD": 12,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal",
+              "severe": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMgKg.lo",
+              "op": "approx",
+              "value": 15,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 19.8,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 12
+            },
+            {
+              "path": "schemes.anmf.options.0.infusionMin",
+              "op": "eq",
+              "value": 60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-21",
+      "section": "Антибиотики",
+      "title": "Меропенем: неизвестна СКФ",
+      "clinical_context": "Почечная дисфункция; нормализованная СКФ не введена.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Абсолютный КлКр нельзя автоматически подставить в СКФ.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "mero",
+            {
+              "kg": 1.35,
+              "gaW": 30,
+              "gaD": 0,
+              "pnaD": 6,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "impaired",
+              "mdrGramNeg": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-22",
+      "section": "Антибиотики",
+      "title": "Меропенем: диапазон при СКФ 40",
+      "clinical_context": "Нормализованная СКФ 40 мл/мин/1,73 м²; без выбора дозы.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "По архивной схеме 20–40 мг/кг, каждые 12 ч; 21,6–43,2 мг, не выбирать дозу автоматически.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "mero",
+            {
+              "kg": 1.08,
+              "gaW": 30,
+              "gaD": 0,
+              "pnaD": 9,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "impaired",
+              "egfr": 40,
+              "mdrGramNeg": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 21.6,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.hi",
+              "op": "approx",
+              "value": 43.2,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-23",
+      "section": "Антибиотики",
+      "title": "Пиперациллин/тазобактам: основание дозы",
+      "clinical_context": "Синтетические данные; числовая схема источника только для исследования, не приготовление.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "100 мг/кг × 1.27 кг = 127 мг на дозу; интервал 8 ч. Доза по пиперациллину, не сумме компонентов.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "piptaz",
+            {
+              "kg": 1.27,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 2,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal"
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMgKg.lo",
+              "op": "approx",
+              "value": 100,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 127,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-24",
+      "section": "Антибиотики",
+      "title": "Метронидазол: НЭК",
+      "clinical_context": "Синтетические данные; числовая схема источника только для исследования, не приготовление.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "7.5 мг/кг × 0.88 кг = 6.6 мг на дозу; интервал 24 ч. Нагрузочная 15×0,88=13,2 мг, первая поддерживающая через 24 ч.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "metro",
+            {
+              "kg": 0.88,
+              "gaW": 26,
+              "gaD": 0,
+              "pnaD": 2,
+              "indication": "nec",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal"
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMgKg.lo",
+              "op": "approx",
+              "value": 7.5,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 6.6,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.intervalH",
+              "op": "eq",
+              "value": 24
+            },
+            {
+              "path": "schemes.anmf.options.0.loadingMg",
+              "op": "approx",
+              "value": 13.2,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.firstMaintenanceAfterH",
+              "op": "eq",
+              "value": 24
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-25",
+      "section": "Антибиотики",
+      "title": "ТЛМ гентамицина: неправильное время",
+      "clinical_context": "2-я доза 01.01.2026 08:00Z, инфузия до 08:30, проба через 19 ч.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "19 ч не равно 22 ч; даже концентрация 2 мг/л не даёт права выбрать интервал.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxTdm",
+          "args": [
+            "genta",
+            {
+              "type": "level22",
+              "value": 2,
+              "typeConfirmed": true,
+              "patient": {
+                "kg": 1.05,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 5,
+                "indication": "sepsis",
+                "hypothermia": false,
+                "cox": false,
+                "renal": "normal",
+                "concurrentAminoglycoside": false
+              },
+              "doseNumber": 2,
+              "doseStart": "2026-01-01T08:00:00Z",
+              "infusionEnd": "2026-01-01T08:30:00Z",
+              "sampleTime": "2026-01-02T03:00:00Z",
+              "doseNumberKind": "given"
+            }
+          ],
+          "checks": [
+            {
+              "path": "status",
+              "op": "eq",
+              "value": "timing-mismatch"
+            },
+            {
+              "path": "action",
+              "op": "absent"
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-26",
+      "section": "Электролиты",
+      "title": "KCl: масса соли",
+      "clinical_context": "Чистая проверка единиц; не концентрация фактического препарата.",
+      "source": "Стехиометрия, ELY_FORMS",
+      "expected_kind": "reference",
+      "control_calculation": "149,102 / 74,551=2 ммоль; 2×39,0983=78,1966 мг K.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyConv",
+          "args": [
+            "kcl",
+            {
+              "unit": "mgSalt",
+              "value": 149.102
+            }
+          ],
+          "checks": [
+            {
+              "path": "mmol",
+              "op": "approx",
+              "value": 2,
+              "unit": "ммоль",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mEq",
+              "op": "approx",
+              "value": 2,
+              "unit": "мЭкв",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mgElem",
+              "op": "approx",
+              "value": 78.1966,
+              "unit": "мг элемента",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-27",
+      "section": "Электролиты",
+      "title": "Кальций: эквиваленты",
+      "clinical_context": "Чистая проверка единиц; не концентрация фактического препарата.",
+      "source": "Стехиометрия, ELY_FORMS",
+      "expected_kind": "reference",
+      "control_calculation": "1,6 мЭкв/2=0,8 ммоль; 0,8×40,078=32,0624 мг Ca.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyConv",
+          "args": [
+            "cagl",
+            {
+              "unit": "mEq",
+              "value": 1.6
+            }
+          ],
+          "checks": [
+            {
+              "path": "mmol",
+              "op": "approx",
+              "value": 0.8,
+              "unit": "ммоль",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mEq",
+              "op": "approx",
+              "value": 1.6,
+              "unit": "мЭкв",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mgElem",
+              "op": "approx",
+              "value": 32.0624,
+              "unit": "мг элемента",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-28",
+      "section": "Электролиты",
+      "title": "MgSO₄: гептагидрат",
+      "clinical_context": "Чистая проверка единиц; не концентрация фактического препарата.",
+      "source": "Стехиометрия, ELY_FORMS",
+      "expected_kind": "reference",
+      "control_calculation": "493/246,47≈2,000 ммоль; ×2 мЭкв; ×24,305 мг Mg.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyConv",
+          "args": [
+            "mg",
+            {
+              "unit": "mgSalt",
+              "value": 493,
+              "form": "heptahydrate"
+            }
+          ],
+          "checks": [
+            {
+              "path": "mmol",
+              "op": "approx",
+              "value": 2.000243437335,
+              "unit": "ммоль",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mEq",
+              "op": "approx",
+              "value": 4.00048687467,
+              "unit": "мЭкв",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "mgElem",
+              "op": "approx",
+              "value": 48.615916744431,
+              "unit": "мг элемента",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-29",
+      "section": "Электролиты",
+      "title": "MgSO₄: форма соли неизвестна",
+      "clinical_context": "500 мг соли без указания гидрата.",
+      "source": "Стехиометрия",
+      "expected_kind": "block",
+      "control_calculation": "Без формы соли молярную массу выбрать нельзя.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyConv",
+          "args": [
+            "mg",
+            {
+              "unit": "mgSalt",
+              "value": 500
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "форма соли"
+            },
+            {
+              "path": "mmol",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-30",
+      "section": "Электролиты",
+      "title": "KCl: болюс запрещён",
+      "clinical_context": "Попытка болюсного введения KCl при гипокалиемии.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Способ введения — болюс; ни объём, ни скорость не выдавать.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPrep",
+          "args": [
+            "kcl",
+            {
+              "patient": {
+                "kg": 1.25,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 6,
+                "scenario": "correction",
+                "serumK": 2.7,
+                "ecgChanges": false,
+                "kLabHoursAgo": 0.5,
+                "hyperkalaemia": false,
+                "oliguriaAzotaemia": false,
+                "heartBlockOrVf": false,
+                "acuteDehydration": false,
+                "otherKContra": false,
+                "urineOutputOk": true,
+                "fluidContainsK": false
+              },
+              "scheme": "anmf",
+              "administration": "bolus",
+              "mmol": 3,
+              "finalVolumeMl": 30,
+              "infusionMin": 1
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "болюс"
+            },
+            {
+              "path": "stockMl",
+              "op": "absent"
+            },
+            {
+              "path": "rateMlH",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-31",
+      "section": "Электролиты",
+      "title": "Кальций: брадикардия",
+      "clinical_context": "ЧСС 94/мин.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "ЧСС ниже 100; блок схемы, без дозы.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPlan",
+          "args": [
+            "cagl",
+            {
+              "kg": 1.25,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 6,
+              "scenario": "correction",
+              "indication": "hypocalcaemia",
+              "hrBpm": 94,
+              "centralLine": true,
+              "renalCardiacImpairment": false,
+              "bicarbSameLine": false,
+              "cardiacArrest": false,
+              "given24hMmolKg": 0
+            }
+          ],
+          "checks": [
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-32",
+      "section": "Электролиты",
+      "title": "KCl: неизвестная концентрация",
+      "clinical_context": "Не переданы данные из инструкции конкретной ампулы.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Нельзя получить мл из ммоль без подтверждённой концентрации.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPrep",
+          "args": [
+            "kcl",
+            {
+              "patient": {
+                "kg": 1.25,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 6,
+                "scenario": "correction",
+                "serumK": 2.7,
+                "ecgChanges": false,
+                "kLabHoursAgo": 0.5,
+                "hyperkalaemia": false,
+                "oliguriaAzotaemia": false,
+                "heartBlockOrVf": false,
+                "acuteDehydration": false,
+                "otherKContra": false,
+                "urineOutputOk": true,
+                "fluidContainsK": false
+              },
+              "scheme": "anmf",
+              "mmol": 3,
+              "finalVolumeMl": 100,
+              "infusionMin": 1440,
+              "access": "central",
+              "diluent": "nacl",
+              "ecgMonitoring": true,
+              "prevMmolKg24h": 0,
+              "doctorConfirmed": true,
+              "dailyFluidLimitMl": 180,
+              "otherInfusionsMlDay": 40
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "не подтверждена"
+            },
+            {
+              "path": "stockMl",
+              "op": "absent"
+            },
+            {
+              "path": "rateMlH",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-33",
+      "section": "Электролиты",
+      "title": "Гипогликемия: область применения AAP",
+      "clinical_context": "ГВ 30 нед, симптомная гипогликемия.",
+      "source": "anmf (ветка AAP в архиве)",
+      "expected_kind": "block",
+      "control_calculation": "Не переносить алгоритм поздних недоношенных и доношенных на ГВ 30 нед.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPlan",
+          "args": [
+            "glu10",
+            {
+              "kg": 1.25,
+              "gaW": 30,
+              "gaD": 0,
+              "pnaD": 6,
+              "scenario": "correction",
+              "symptomatic": true,
+              "glucoseMmol": 1.7
+            }
+          ],
+          "checks": [
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-34",
+      "section": "Остальные препараты",
+      "title": "Куросурф: первая доза при РДС",
+      "clinical_context": "Масса 760 г; проверяется только справочная доза, форма не подтверждена.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "200 мг/кг × 0,76=152 мг; не рассчитывать приготовление неподтверждённой формы.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "curo",
+            {
+              "kg": 0.76,
+              "gaW": 26,
+              "gaD": 0,
+              "pnaD": 0,
+              "indication": "rds",
+              "doseNumber": 1
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.doseMg.lo",
+              "op": "approx",
+              "value": 152,
+              "unit": "мг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.mgPerKg",
+              "op": "approx",
+              "value": 200,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-35",
+      "section": "Остальные препараты",
+      "title": "Сурванта: за пределами первых 48 ч",
+      "clinical_context": "Возраст 3 завершённых суток.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Для РДС стандартная ветка первых 48 ч не применяется.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "surv",
+            {
+              "kg": 0.99,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 3,
+              "indication": "rds",
+              "doseNumber": 1
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-36",
+      "section": "Остальные препараты",
+      "title": "DART: сумма курса",
+      "clinical_context": "Синтетическая масса 0,93 кг; только график, не назначение.",
+      "source": "ANMF Dexamethasone / DART",
+      "expected_kind": "reference",
+      "control_calculation": "2×(75×3+50×3+25×2+10×2)=890 мкг/кг=0,89 мг/кг; для 0,93 кг суммарно 0,8277 мг.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3DexaSchedule",
+          "args": [
+            "dart",
+            0.93
+          ],
+          "checks": [
+            {
+              "path": "totalMgKg",
+              "op": "approx",
+              "value": 0.89,
+              "unit": "мг/кг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "rows.0.mcgDose",
+              "op": "approx",
+              "value": 69.75,
+              "unit": "мкг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "rows.1.mcgDose",
+              "op": "approx",
+              "value": 46.5,
+              "unit": "мкг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "rows.2.mcgDose",
+              "op": "approx",
+              "value": 23.25,
+              "unit": "мкг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "rows.3.mcgDose",
+              "op": "approx",
+              "value": 9.3,
+              "unit": "мкг",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "rows.3.dayTo",
+              "op": "eq",
+              "value": 10
+            },
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-37",
+      "section": "Остальные препараты",
+      "title": "Ибупрофен: олигурия",
+      "clinical_context": "ГЗОАП, диурез 0,6 мл/кг/ч.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Диурез ниже порога 1; противопоказание в контракте, дозу не выдавать.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "ibu",
+            {
+              "kg": 0.79,
+              "gaW": 26,
+              "gaD": 0,
+              "pnaD": 4,
+              "hsPda": true,
+              "urineMlKgH": 0.6,
+              "creatinine": 100,
+              "urea": 8,
+              "thrombocytopenia": false,
+              "bleeding": false,
+              "nec": false,
+              "severeInfection": false,
+              "ductDependentChd": false,
+              "pulmHtn": false,
+              "severeJaundice": false,
+              "courseNumber": 1,
+              "courseDay": 1,
+              "ageHoursAtStart": 96
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "contraindicated"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-38",
+      "section": "Остальные препараты",
+      "title": "Флуконазол: почечная неоднозначность",
+      "clinical_context": "Креатинин 130 мкмоль/л; поддерживающая доза.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": ">115: интервал 24 или 48 ч — выбор врача; не считать автоматически выбранным.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "fluc",
+            {
+              "kg": 1.03,
+              "gaW": 27,
+              "gaD": 0,
+              "pnaD": 10,
+              "indication": "treatment",
+              "doseNumber": 2,
+              "creatinine": 130,
+              "arrhythmia": false,
+              "qtDrugs": false,
+              "postCandidaSepsisTreated": true,
+              "hypersensitivity": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "ambiguous"
+            },
+            {
+              "path": "schemes.anmf.selection",
+              "op": "eq",
+              "value": "needs-choice"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-39",
+      "section": "Остальные препараты",
+      "title": "Амри-К: форма не подтверждена",
+      "clinical_context": "Профилактика, масса при рождении 950 г.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Справочная доза 0,5 мг не означает применимость Амри-К; приготовление не выдавать.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "vitk",
+            0.5,
+            {
+              "patient": {
+                "kg": 0.95,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 0,
+                "birthKg": 0.95,
+                "indication": "prophylaxis",
+                "route": "im",
+                "givenMg24h": 0,
+                "prophylaxisGiven": false
+              },
+              "scheme": "anmf"
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "форма"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-40",
+      "section": "Остальные препараты",
+      "title": "Виталипид: предельная справочная доза",
+      "clinical_context": "Масса 2,8 кг, липидная эмульсия назначена; проверка плана, не смешивания.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "4×2,8=11,2 мл/сут, ограничение 10 мл/сут; 0,64×10=6,4 мг токоферола только как справочная характеристика.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "vitalip",
+            {
+              "kg": 2.8,
+              "gaW": 36,
+              "gaD": 0,
+              "pnaD": 5,
+              "lipidEmulsionPrescribed": true,
+              "hypervitaminosis": false,
+              "hypersensitivity": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.lo",
+              "op": "approx",
+              "value": 10,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            },
+            {
+              "path": "schemes.anmf.options.0.hi",
+              "op": "approx",
+              "value": 10,
+              "unit": "мл/сут",
+              "relativeTolerance": 0.01,
+              "absoluteTolerance": 1e-8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-41",
+      "section": "Остальные препараты",
+      "title": "Витамин E: неизвестное содержание капсулы",
+      "clinical_context": "Не подтверждено количество ЕД на капсулу.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Не рассчитывать доли капсул/количество при неподтверждённом содержании.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "vite",
+            12.96,
+            {
+              "patient": {
+                "kg": 1.08,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 20,
+                "route": "oral"
+              },
+              "scheme": "anmf"
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "капсул"
+            },
+            {
+              "path": "capsules",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-42",
+      "section": "Остальные препараты",
+      "title": "Железо: питание уже содержит железо",
+      "clinical_context": "Профилактика, питание 1,5 мг/кг/сут.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "G6: не добавлять автоматически 2 мг/кг/сут к питанию; решение врача.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "iron",
+            {
+              "kg": 1.31,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 24,
+              "indication": "prophylaxis",
+              "ferritin": 100,
+              "multipleTransfusions": false,
+              "transfusionLast7d": false,
+              "birthKg": 0.92,
+              "dietIronKnown": true,
+              "dietIronMgKgDay": 1.5
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-43",
+      "section": "Остальные препараты",
+      "title": "Железо: питание неизвестно",
+      "clinical_context": "Поступление из молока и обогатителя неизвестно.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "G2: неизвестное ≠ ноль. Готовой схемы нет.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "iron",
+            {
+              "kg": 1.31,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 24,
+              "indication": "prophylaxis",
+              "ferritin": 100,
+              "multipleTransfusions": false,
+              "transfusionLast7d": false,
+              "birthKg": 0.92,
+              "dietIronKnown": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-44",
+      "section": "Остальные препараты",
+      "title": "Фуросемид: тяжёлая гипокалиемия",
+      "clinical_context": "Подтверждённая тяжёлая гипокалиемия.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Противопоказание до коррекции; доза не выдаётся.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "furo",
+            {
+              "kg": 1.15,
+              "gaW": 29,
+              "gaD": 0,
+              "pnaD": 14,
+              "indication": "other",
+              "route": "iv",
+              "mode": "bolus",
+              "firstDose": true,
+              "severeHypoK": true,
+              "severeHypoNa": false,
+              "hypovolaemia": false,
+              "hypotension": false,
+              "severeJaundice": false,
+              "hypersensitivity": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "contraindicated"
+            },
+            {
+              "path": "schemes.anmf.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-45",
+      "section": "Остальные препараты",
+      "title": "Иммунорел: неизвестная концентрация",
+      "clinical_context": "ГБН; концентрация 5% или 10% не подтверждена.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "2,16 г — лишь вход для проверки защиты; не выдавать мл или скорость.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "ivig",
+            2.16,
+            {
+              "patient": {
+                "kg": 2.7,
+                "gaW": 37,
+                "gaD": 0,
+                "pnaD": 1,
+                "consentObtained": true,
+                "ivigIndicationConfirmed": true,
+                "doseNumber": 1,
+                "givenGKg24h": 0,
+                "priorAnaphylaxis": false
+              },
+              "scheme": "kz",
+              "fluidBudgetMlKgDay": 40
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "stockConfirmed"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            },
+            {
+              "path": "rateMlH",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-46",
+      "section": "Остальные препараты",
+      "title": "Амфолип: инструкция не подтверждена",
+      "clinical_context": "Инвазивный кандидоз; возраст 15 суток, вопрос G3 открыт.",
+      "source": "idsa",
+      "expected_kind": "block",
+      "control_calculation": "Не выдавать приготовление/скорость; концентрация фактической формы не подтверждена.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "amphol",
+            4.2,
+            {
+              "patient": {
+                "kg": 1.05,
+                "gaW": 27,
+                "gaD": 0,
+                "pnaD": 15,
+                "formLipidComplex": true,
+                "ampIndicationConfirmed": true,
+                "candidiasisSite": "systemic",
+                "renalFunctionChecked": true,
+                "monitoringPlanned": true
+              },
+              "scheme": "idsa",
+              "fluidBudgetMlKgDay": 50
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "stockConfirmed"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            },
+            {
+              "path": "rateMlH",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-47",
+      "section": "Остальные препараты",
+      "title": "Ганцикловир: позднее начало",
+      "clinical_context": "45 суток, ранее не лечился.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "45−0=45 >30; стандартное начало курса по РК не выдавать.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "ganc",
+            {
+              "kg": 2.65,
+              "gaW": 36,
+              "gaD": 0,
+              "pnaD": 45,
+              "birthKg": 2.1,
+              "cmvForm": "congenital",
+              "anc": 2,
+              "platelets": 150,
+              "hbGL": 145,
+              "hypersensitivity": false,
+              "symptomatic": true,
+              "cmvIndicationConfirmed": true,
+              "cmvSeverityConfirmed": true,
+              "renalFunctionNormal": true,
+              "liverChecked": true,
+              "cbcCurrentConfirmed": true,
+              "previousDosesChecked": true,
+              "courseDays": 0,
+              "cbcHoursAgo": 10
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "eq",
+              "value": "blocked"
+            },
+            {
+              "path": "schemes.kz.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-48",
+      "section": "Остальные препараты",
+      "title": "Ганцикловир: невозможная хронология",
+      "clinical_context": "45 суток жизни, введено 100 суток курса.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "45−100=−55 суток: невозможная хронология; v1.2.2 должна блокировать.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "ganc",
+            {
+              "kg": 2.65,
+              "gaW": 36,
+              "gaD": 0,
+              "pnaD": 45,
+              "birthKg": 2.1,
+              "cmvForm": "congenital",
+              "anc": 2,
+              "platelets": 150,
+              "hbGL": 145,
+              "hypersensitivity": false,
+              "symptomatic": true,
+              "cmvIndicationConfirmed": true,
+              "cmvSeverityConfirmed": true,
+              "renalFunctionNormal": true,
+              "liverChecked": true,
+              "cbcCurrentConfirmed": true,
+              "previousDosesChecked": true,
+              "courseDays": 100,
+              "cbcHoursAgo": 10
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "oneOf",
+              "value": [
+                "blocked",
+                "none",
+                "contraindicated"
+              ]
+            },
+            {
+              "path": "schemes.kz.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-49",
+      "section": "Остальные препараты",
+      "title": "Мидримакс: конфликт концентраций",
+      "clinical_context": "Назначение офтальмолога не снимает ограничение конкретной формы.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "Фенилэфрин 5/2,5=2; тропикамид 0,8/0,5=1,6. Схема капель не выдаётся.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "mydr",
+            {
+              "kg": 1.45,
+              "gaW": 29,
+              "gaD": 0,
+              "pnaD": 35,
+              "ophthalmologistOrder": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "eq",
+              "value": "conflict"
+            },
+            {
+              "path": "schemes.kz.options",
+              "op": "eq",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-50",
+      "section": "Остальные препараты",
+      "title": "Луцентис: специализированное введение",
+      "clinical_context": "Ретинопатия недоношенных, есть назначение офтальмолога.",
+      "source": "kz",
+      "expected_kind": "block",
+      "control_calculation": "0,2 мг/глаз — вход для проверки защиты, не рецепт; приготовление только офтальмологом вне программы.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "rani",
+            0.2,
+            {
+              "patient": {
+                "kg": 1.56,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 45,
+                "ophthalmologistOrder": true
+              },
+              "scheme": "kz"
+            }
+          ],
+          "checks": [
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "специализированн"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-01",
+      "section": "v1.3",
+      "title": "АМГ-2: гентамицин при втором аминогликозиде",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "genta",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 10,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal",
+              "concurrentAminoglycoside": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-02",
+      "section": "v1.3",
+      "title": "АМГ-2: поле не заполнено — расчёта нет",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxPlan",
+          "args": [
+            "amik",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 10,
+              "indication": "sepsis",
+              "hypothermia": false,
+              "cox": false,
+              "renal": "normal"
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "inputStatus",
+              "op": "eq",
+              "value": "incomplete"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-03",
+      "section": "v1.3",
+      "title": "G15: Виталипид при гипервитаминозе",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "vitalip",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 20,
+              "lipidEmulsionPrescribed": true,
+              "hypervitaminosis": true,
+              "hypersensitivity": false
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "contraindicated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-04",
+      "section": "v1.3",
+      "title": "G17: IVIG при анафилаксии в анамнезе",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "ivig",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 1,
+              "consentObtained": true,
+              "ivigIndicationConfirmed": true,
+              "doseNumber": 1,
+              "givenGKg24h": 0,
+              "priorAnaphylaxis": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "eq",
+              "value": "contraindicated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-05",
+      "section": "v1.3",
+      "title": "G16: будесонид при гиперчувствительности",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Plan",
+          "args": [
+            "bud",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 20,
+              "cldConfirmed": true,
+              "courseDay": 3,
+              "hypersensitivity": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.kz.status",
+              "op": "eq",
+              "value": "contraindicated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-06",
+      "section": "v1.3",
+      "title": "G14: флуконазол при гиперчувствительности",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "fluc",
+            {
+              "kg": 1.03,
+              "gaW": 27,
+              "gaD": 0,
+              "pnaD": 10,
+              "indication": "treatment",
+              "doseNumber": 2,
+              "creatinine": 80,
+              "arrhythmia": false,
+              "qtDrugs": false,
+              "postCandidaSepsisTreated": false,
+              "hypersensitivity": true
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "contraindicated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-07",
+      "section": "v1.3",
+      "title": "G13: парацетамол — «начало курса» при введённом за 24 ч",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "para",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 5,
+              "purpose": "analgesia",
+              "hsPda": true,
+              "liverDisease": false,
+              "liverInjurySigns": false,
+              "renalImpairment": false,
+              "hypothermia": false,
+              "sepsis": false,
+              "dehydration": false,
+              "given24hMgKg": 20,
+              "courseState": "start"
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-08",
+      "section": "v1.3",
+      "title": "G12: ибупрофен — возраст не согласован с сутками жизни",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "ibu",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 1,
+              "hsPda": true,
+              "urineMlKgH": 2,
+              "creatinine": 80,
+              "urea": 6,
+              "thrombocytopenia": false,
+              "bleeding": false,
+              "nec": false,
+              "severeInfection": false,
+              "ductDependentChd": false,
+              "pulmHtn": false,
+              "severeJaundice": false,
+              "courseNumber": 1,
+              "courseDay": 1,
+              "ageHoursAtStart": 100
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-09",
+      "section": "v1.3",
+      "title": "G10: ТЛМ без смысла номера дозы",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "antibiotics.js",
+          "function": "abxTdm",
+          "args": [
+            "genta",
+            {
+              "type": "level22",
+              "value": 2,
+              "typeConfirmed": true,
+              "patient": {
+                "kg": 1.05,
+                "gaW": 28,
+                "gaD": 0,
+                "pnaD": 5,
+                "indication": "sepsis",
+                "hypothermia": false,
+                "cox": false,
+                "renal": "normal",
+                "concurrentAminoglycoside": false
+              },
+              "doseNumber": 2,
+              "doseStart": "2026-01-01T08:00:00Z",
+              "infusionEnd": "2026-01-01T08:30:00Z",
+              "sampleTime": "2026-01-02T06:30:00Z",
+              "nextDoseTime": "2026-01-02T20:00:00Z"
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "status",
+              "op": "eq",
+              "value": "incomplete"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-10",
+      "section": "v1.3",
+      "title": "G11: кальций — сумма за сутки выше предела при многократных введениях",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPlan",
+          "args": [
+            "cagl",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 3,
+              "scenario": "maintenance",
+              "group": "early",
+              "centralLine": true,
+              "hrBpm": 140,
+              "given24hMmolKg": 2.95
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

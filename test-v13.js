@@ -152,7 +152,8 @@ function run(test, close) {
     assert.match(s3Plan('ibu', without(cd2(), 'hoursSinceCourseStart')).schemes.anmf.reason, /hoursSinceCourseStart/);
     assert.equal(sc3('ibu', cd2({ pnaD: 1 }), 'anmf').status, 'blocked'); // 54 ч не лежат в [24;48)
     assert.equal(sc3('ibu', cd2({ hoursSinceCourseStart: 20, hoursSincePrev: 24 }), 'anmf').status, 'blocked'); // от старта прошло меньше, чем от предыдущей дозы
-    assert.equal(sc3('ibu', cd2({ ageHoursAtStart: 30, hoursSinceCourseStart: 42, pnaD: 3 }), 'anmf').status, 'blocked'); // 72 ч → pnaD 3 допустим по диапазону? 72∈[72;96) → pnaD 3 OK, но второе введение через 42 ч от старта при prev 24: допустимо
+    assert.equal(sc3('ibu', cd2({ hoursSinceCourseStart: 42, pnaD: 3 }), 'anmf').status, 'provisional'); // 30 + 42 = 72 ч → ровно 3-и завершённые сутки: нижняя граница включается
+    assert.equal(sc3('ibu', cd2({ hoursSinceCourseStart: 41.9, pnaD: 3 }), 'anmf').status, 'blocked'); // 71,9 ч — ещё 2-е сутки
   });
 
   // ───────────── G13: парацетамол — начало курса / продолжение
@@ -247,7 +248,7 @@ function run(test, close) {
 
   // ───────────── реестры содержат записи новых дефектов
   test('v1.3 реестры: G8–G17 и АМГ-2 внесены в реестры кода', () => {
-    const all = [].concat(A.ABX_ISSUES, S3.S3_ISSUES, E.ELY_ISSUES, S5.S5_ISSUES).map((x) => x.text).join('\n');
+    const all = [].concat(A.ABX_ISSUES, S3.S3_ISSUES, E.ELY_ISSUES, S5.S5_ISSUES).map((x) => x.id).join('\n');
     for (const g of ['G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'АМГ-2']) assert.ok(all.includes(g), g);
   });
 }

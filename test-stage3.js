@@ -7,8 +7,8 @@ const B = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 1, ...o });
 const SU = (o = {}) => B({ indication: 'rds', doseNumber: 1, ...o });
 const DX = (o = {}) => B({ pnaD: 10, untreatedInfection: false, nsaid: false, ...o });
 const IB = (o = {}) => B({ hsPda: true, urineMlKgH: 2, creatinine: 80, urea: 6, thrombocytopenia: false, bleeding: false, nec: false, severeInfection: false, ductDependentChd: false, pulmHtn: false, severeJaundice: false, courseNumber: 1, courseDay: 1, ageHoursAtStart: 30, ...o });
-const PA = (o = {}) => B({ purpose: 'pda', hsPda: true, liverDisease: false, liverInjurySigns: false, renalImpairment: false, hypothermia: false, sepsis: false, dehydration: false, given24hMgKg: 0, ...o });
-const FL = (o = {}) => B({ indication: 'treatment', doseNumber: 1, creatinine: 90, arrhythmia: false, qtDrugs: false, postCandidaSepsisTreated: true, ...o });
+const PA = (o = {}) => B({ purpose: 'pda', hsPda: true, liverDisease: false, liverInjurySigns: false, renalImpairment: false, hypothermia: false, sepsis: false, dehydration: false, given24hMgKg: 0, courseState: 'start', ...o });
+const FL = (o = {}) => B({ indication: 'treatment', doseNumber: 1, creatinine: 90, arrhythmia: false, qtDrugs: false, postCandidaSepsisTreated: true, hypersensitivity: false, ...o });
 const mk = { curo: SU, surv: SU, dexa: DX, ibu: IB, para: PA, fluc: FL };
 const sc = (id, p, s) => s3Plan(id, p).schemes[s];
 
@@ -94,19 +94,19 @@ function run(test, close) {
   // ── ибупрофен
   test('ибупрофен (ГЗОАП): схема по возрасту при начале курса (S34), РК — конфликт двух таблиц; GA ≥34 нед и неподтверждённый ГЗОАП — не применимо', () => {
     assert.equal(sc('ibu', IB(), 'kz').status, 'conflict'); assert.equal(sc('ibu', IB(), 'kz').options.length, 0);
-    const y = sc('ibu', IB({ ageHoursAtStart: 71.9 }), 'anmf'); assert.equal(y.status, 'provisional'); assert.equal(y.options[0].mgPerKg, 10); close(y.options[0].doseMg.lo, 12, 1e-9);
-    const o = sc('ibu', IB({ ageHoursAtStart: 72 }), 'anmf'); assert.equal(o.status, 'ambiguous'); assert.deepEqual(o.options.map((x) => x.mgPerKg), [20, 10]);
+    const y = sc('ibu', IB({ ageHoursAtStart: 71.9, pnaD: 2 }), 'anmf'); assert.equal(y.status, 'provisional'); assert.equal(y.options[0].mgPerKg, 10); close(y.options[0].doseMg.lo, 12, 1e-9);
+    const o = sc('ibu', IB({ ageHoursAtStart: 72, pnaD: 3 }), 'anmf'); assert.equal(o.status, 'ambiguous'); assert.deepEqual(o.options.map((x) => x.mgPerKg), [20, 10]);
     assert.equal(sc('ibu', IB({ gaW: 34 }), 'anmf').status, 'not-applicable'); assert.equal(sc('ibu', IB({ gaW: 33, gaD: 6 }), 'anmf').status, 'provisional');
     assert.equal(sc('ibu', IB({ hsPda: false }), 'anmf').status, 'not-applicable'); assert.equal(sc('ibu', IB({ hsPda: false }), 'kz').status, 'not-applicable');
     assert.ok(o.options.every((x) => x.mgPerKg <= 20));
   });
   test('ибупрофен: курс — день, предыдущие введения, время, возраст на начало; схема не переключается на 72 ч в ходе курса; повторный курс требует переоценки ГЗОАП', () => {
-    const d3 = (o) => sc('ibu', IB({ ageHoursAtStart: 60, pnaD: 4, courseDay: 3, prevDosesMgKg: [10, 5], hoursSincePrev: 24, ...o }), 'anmf');
+    const d3 = (o) => sc('ibu', IB({ ageHoursAtStart: 60, pnaD: 4, hoursSinceCourseStart: 48, courseDay: 3, prevDosesMgKg: [10, 5], hoursSincePrev: 24, ...o }), 'anmf');
     assert.equal(d3().status, 'provisional'); assert.equal(d3().options[0].mgPerKg, 5); assert.equal(d3().options[0].courseGivenMgKg, 15); // возраст сейчас >72 ч, но схема — «<72 ч на начало курса»
     assert.equal(sc('ibu', IB({ courseDay: 2 }), 'anmf').status, 'none'); assert.equal(s3Plan('ibu', IB({ courseDay: 2 })).inputStatus, 'incomplete');
     assert.equal(d3({ prevDosesMgKg: [10] }).status, 'blocked'); assert.equal(d3({ prevDosesMgKg: [12, 5] }).status, 'blocked');
     assert.equal(d3({ hoursSincePrev: 19.9 }).status, 'blocked'); assert.equal(d3({ hoursSincePrev: 20 }).status, 'provisional'); assert.ok(d3({ hoursSincePrev: 29 }).warnings.some((w) => /24 ч/.test(w)));
-    const hi = (o) => sc('ibu', IB({ ageHoursAtStart: 100, courseDay: 2, prevDosesMgKg: [20], hoursSincePrev: 24, ...o }), 'anmf');
+    const hi = (o) => sc('ibu', IB({ ageHoursAtStart: 100, pnaD: 5, hoursSinceCourseStart: 24, courseDay: 2, prevDosesMgKg: [20], hoursSincePrev: 24, ...o }), 'anmf');
     assert.equal(hi().options.length, 1); assert.equal(hi().options[0].mgPerKg, 10); assert.equal(hi({ prevDosesMgKg: [15] }).status, 'blocked');
     assert.equal(sc('ibu', IB({ courseNumber: 2 }), 'anmf').status, 'none'); assert.equal(s3Plan('ibu', IB({ courseNumber: 2 })).inputStatus, 'incomplete');
     assert.equal(sc('ibu', IB({ courseNumber: 2, pdaReassessed: false }), 'anmf').status, 'blocked'); assert.equal(sc('ibu', IB({ courseNumber: 2, pdaReassessed: true }), 'anmf').status, 'provisional');
@@ -126,12 +126,12 @@ function run(test, close) {
     assert.match(s3Prep('ibu', 12, ctx({ route: 'iv' })).blocked, /Caldolor|аргинин/); assert.match(s3Prep('ibu', 12, ctx({ route: 'rectal' })).blocked, /внутрь/);
     assert.equal(s3Prep('ibu', 11.9, ctx()).blocked, undefined); // вниз в пределах 1 %
     assert.match(s3Prep('ibu', 12.1, ctx()).blocked, /превышает максимум/); // вверх даже на 0,8 % — нельзя
-    const big = { patient: IB({ ageHoursAtStart: 100 }), scheme: 'anmf', route: 'oral' };
+    const big = { patient: IB({ ageHoursAtStart: 100, pnaD: 4 }), scheme: 'anmf', route: 'oral' };
     assert.equal(s3Prep('ibu', 24, big).blocked, undefined); assert.match(s3Prep('ibu', 24.2, big).blocked, /превышает максимум/); assert.match(s3Prep('ibu', 18, big).blocked, /не совпадает/);
     assert.match(s3Prep('ibu', 24, { ...big, optionIndex: 1 }).blocked, /не совпадает/); assert.match(s3Prep('ibu', 24, { ...big, optionIndex: 99 }).blocked, /номер/);
     assert.match(s3Prep('ibu', 12, { patient: IB({ ageHoursAtStart: 47 }), scheme: 'kz', route: 'oral' }).blocked, /не выбрана/);
     assert.ok(r.warnings.some((w) => /5 кг/.test(w)));
-    const tiny = s3Prep('ibu', 1.5, { patient: IB({ ageHoursAtStart: 47, kg: 0.3, courseDay: 2, prevDosesMgKg: [10], hoursSincePrev: 24 }), scheme: 'anmf', route: 'oral' }); assert.match(tiny.blocked, /0,1/); // 1,5 мг / 20 мг/мл = 0,075 мл
+    const tiny = s3Prep('ibu', 1.5, { patient: IB({ ageHoursAtStart: 47, pnaD: 2, hoursSinceCourseStart: 24, kg: 0.3, courseDay: 2, prevDosesMgKg: [10], hoursSincePrev: 24 }), scheme: 'anmf', route: 'oral' }); assert.match(tiny.blocked, /0,1/); // 1,5 мг / 20 мг/мл = 0,075 мл
   });
 
   // ── парацетамол
@@ -149,8 +149,8 @@ function run(test, close) {
     assert.notEqual(sc('para', PA({ alt: 50 }), 'anmf').status, 'blocked');
     for (const k of ['renalImpairment', 'hypothermia', 'sepsis', 'dehydration']) { const x = sc('para', PA({ purpose: 'analgesia', [k]: true }), 'anmf'); assert.equal(x.status, 'provisional', k); assert.equal(x.requiresDoctorDecision, true); assert.ok(x.warnings.some((w) => /Факторы риска/.test(w))); assert.equal(s3Plan('para', PA({ [k]: undefined })).inputStatus, 'incomplete'); }
     assert.equal(sc('para', PA({ hsPda: false }), 'anmf').status, 'not-applicable'); assert.equal(s3Plan('para', PA({ hsPda: undefined })).inputStatus, 'incomplete'); assert.equal(s3Plan('para', PA({ purpose: 'analgesia', hsPda: undefined })).inputStatus, 'ok');
-    assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 45 }), 'anmf').options[0].loadingMg, undefined); assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 55 }), 'anmf').status, 'blocked'); assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 52.5 }), 'anmf').status, 'ok');
-    assert.match(s3Prep('para', 9, { patient: PA({ purpose: 'analgesia', given24hMgKg: 53 }), scheme: 'anmf', route: 'oral' }).blocked, /не выбрана/); assert.equal(s3Prep('para', 9, { patient: PA({ purpose: 'analgesia', given24hMgKg: 52.5 }), scheme: 'anmf', route: 'oral' }).blocked, undefined);
+    assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 45, courseState: 'continuation', hoursSincePrev: 6 }), 'anmf').options[0].loadingMg, undefined); assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 55, courseState: 'continuation', hoursSincePrev: 6 }), 'anmf').status, 'blocked'); assert.equal(sc('para', PA({ purpose: 'analgesia', given24hMgKg: 52.5, courseState: 'continuation', hoursSincePrev: 6 }), 'anmf').status, 'ok');
+    assert.match(s3Prep('para', 9, { patient: PA({ purpose: 'analgesia', given24hMgKg: 53, courseState: 'continuation', hoursSincePrev: 6 }), scheme: 'anmf', route: 'oral' }).blocked, /не выбрана/); assert.equal(s3Prep('para', 9, { patient: PA({ purpose: 'analgesia', given24hMgKg: 52.5, courseState: 'continuation', hoursSincePrev: 6 }), scheme: 'anmf', route: 'oral' }).blocked, undefined);
     assert.equal(sc('para', PA(), 'anmf').status, 'provisional'); assert.equal(sc('para', PA({ purpose: 'analgesia' }), 'anmf').status, 'ok');
     assert.ok(sc('para', PA(), 'anmf').warnings.some((w) => /высокого риска/.test(w)));
   });

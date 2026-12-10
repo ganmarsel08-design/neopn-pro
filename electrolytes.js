@@ -342,10 +342,14 @@ function saltPrep(id, drug, o, sc, kg, B) {
   if (op.mmolPerKg.lo > 0 && perKg < op.mmolPerKg.lo * 0.99 - 1e-12) return B(`доза ${eRu(perKg, 4)} ммоль/кг ниже варианта схемы (${eRu(op.mmolPerKg.lo, 4)}–${eRu(op.mmolPerKg.hi, 4)} ммоль/кг): допуск 1 % действует только вниз`);
   if (op.mmolPerKg.hi > 0 && perKg > op.mmolPerKg.hi + 1e-9) return B(`доза ${eRu(perKg, 4)} ммоль/кг превышает максимум схемы ${eRu(op.mmolPerKg.hi, 4)} ммоль/кг`);
   const given = id === 'cagl' ? o.patient.given24hMmolKg : o.prevMmolKg24h;
-  if (op.perDay || op.maxDailyMmolKg !== undefined || id === 'kcl') {
+  if (op.perDay || op.maxDailyMmolKg !== undefined || id === 'kcl' || id === 'cagl') {
     if (!eNonNeg(given)) return B('не введено поступление этого электролита за последние 24 ч, ммоль/кг (0, если не вводился): суммарная суточная доза не проверена');
+    // G11: для кальция проверка суточной суммы обязательна для любого режима и учитывает число введений в сутки; предел не берётся из лекарственных схем ПП
+    let nDoses = 1;
+    if (id === 'cagl' && !op.perDay) { nDoses = o.timesPerDay; if (!(Number.isInteger(nDoses) && nDoses >= 1 && nDoses <= 24)) return B('число введений в сутки (целое 1–24) не введено: суточная сумма кальция не проверена (G11)'); }
     const lim = op.maxDailyMmolKg !== undefined ? op.maxDailyMmolKg : op.mmolPerKg.hi;
-    if (!op.critical && given + perKg > lim + 1e-9) return B(`суточная сумма ${eRu(given + perKg, 3)} ммоль/кг превысила бы максимум ${eRu(lim, 3)} ммоль/кг/сут`);
+    if (id === 'cagl' && !(typeof lim === 'number' && lim > 0)) return B('суточный предел кальция в варианте схемы не определён: расчёт не выдаётся (G11)');
+    if (!op.critical && given + perKg * nDoses > lim + 1e-9) return B(`суточная сумма ${eRu(given + perKg * nDoses, 3)} ммоль/кг превысила бы максимум ${eRu(lim, 3)} ммоль/кг/сут`);
   }
   // продукт
   const prod = o.product || drug.product;
@@ -509,6 +513,7 @@ const ELY_ISSUES = [
   { id: 'E26', drug: 'все', kind: 'численная устойчивость', text: 'Конечность проверяется не только у входов, но и у всех результатов (мг, мЭкв, концентрации, скорости, суммы); значения вида Number.MAX_VALUE блокируются.' },
   { id: 'E27', drug: 'все', kind: 'допущение разработчика', text: 'Согласованность фазы водно-электролитного обмена и возраста: фаза II или III в первые сутки жизни — предупреждение (РК относит убыль массы 2–5 суток к фазе I); фаза определяется врачом, границы в РК по дням не заданы.' },
   { id: 'E28', drug: 'glu10', kind: 'неполный источник', text: 'AAP 2011 (Pediatrics 127:575): страница издателя недоступна из среды, реферат подтверждает область применения (поздние недоношенные и доношенные) и отсутствие единого порога гликемии; пороги и алгоритм сверить по полному тексту.' },
+  { id: 'G11', drug: 'cagl', kind: 'исправлено в v1.3', text: 'Кальций: проверка суточной суммы обязательна для любого варианта и учитывает число введений в сутки (поступление за 24 ч + доза × число введений ≤ предела варианта); число введений — целое 1–24, иначе блок. Лекарственные пределы на ПП не переносятся.' },
 ];
 
 if (typeof module !== 'undefined') module.exports = { ely, ELY_IDS, ELY_NAMES, ELY_STATUS, ELY_CHECKED_ON, ELY_ISSUES, ELY_FORMS, ELY_ELEM, KZ_PN, KZ_CAPMG, elyConv, elyMmolPerMl, elyCheck, elyPlan, elyPrep, elyPnCheck };

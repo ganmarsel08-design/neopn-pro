@@ -2,7 +2,7 @@
 // Тесты по замечаниям независимого ревью этапа 2 (AB01–AB08). Подключается из test-antibiotics.js.
 const assert = require('node:assert/strict');
 const { ABX, ABX_ISSUES, abxPlan, abxTdm, abxPrep } = require('./antibiotics');
-const P = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 3, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', ...o });
+const P = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 3, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', concurrentAminoglycoside: false, ...o });
 const sch = (id, p, s) => abxPlan(id, p).schemes[s];
 const H = 3600e3, T0 = Date.parse('2026-12-10T08:00:00Z');
 
@@ -120,7 +120,7 @@ function run(test, close) {
   // ── AB02: ТЛМ
   const iso = (ms) => ms;
   const base = (id, type, o = {}) => {
-    const x = { type, value: 1, typeConfirmed: true, patient: P(), ...o };
+    const x = { type, value: 1, typeConfirmed: true, patient: P(), doseNumberKind: { level22: 'given', peak: 'given', trough: 'upcoming' }[type], ...(id === 'vanco' ? { regimenContext: 'initial' } : {}), ...o };
     if (type === 'level22') Object.assign(x, { doseNumber: 2, doseStart: T0, infusionEnd: T0 + 0.5 * H, sampleTime: T0 + 22 * H }, o);
     if (type === 'trough') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + 0.5 * H, nextDoseTime: T0 + 12 * H, sampleTime: T0 + 11.5 * H }, o);
     if (type === 'peak') Object.assign(x, { doseNumber: 3, doseStart: T0, infusionEnd: T0 + (id === 'vanco' ? 1 : 0.5) * H, sampleTime: T0 + (id === 'vanco' ? 2 : 1) * H }, o);
@@ -158,7 +158,7 @@ function run(test, close) {
   });
 
   const TD = (id, type, value, o = {}) => {
-    const x = { type, value, typeConfirmed: true, patient: P() };
+    const x = { type, value, typeConfirmed: true, patient: P(), doseNumberKind: { level22: 'given', peak: 'given', trough: 'upcoming' }[type], ...(id === 'vanco' ? { regimenContext: 'initial' } : {}) };
     if (type === 'level22') Object.assign(x, { doseNumber: 2, doseStart: T0, infusionEnd: T0 + 0.5 * H, sampleTime: T0 + 22 * H });
     return { ...x, ...o };
   };

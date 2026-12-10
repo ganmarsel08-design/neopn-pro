@@ -90,7 +90,7 @@ function run(test, close) {
     assert.match(elyPrep('cagl', CP({ patient: CA({ given24hMmolKg: 2.95 }) })).blocked, /суточная сумма/);
     assert.match(elyPrep('cagl', CP({ infusionMin: 5 })).blocked, /быстрое/);
     assert.match(elyPrep('cagl', CP({ timesPerDay: undefined })).blocked, /число введений/);
-    assert.match(elyPrep('cagl', CP({ timesPerDay: 24, finalVolumeMl: 20, dailyFluidLimitMl: 400 })).blocked, /превышает допустимый|выше 0,1/);
+    assert.match(elyPrep('cagl', CP({ timesPerDay: 6, finalVolumeMl: 70, dailyFluidLimitMl: 400 })).blocked, /превышает допустимый|выше 0,1/);
     const m = (o) => CA({ scenario: 'maintenance', group: 'early', ...o });
     const mp = (o) => elyPrep('cagl', CP({ patient: m(), scheme: 'kz', mmol: 3, finalVolumeMl: 30, ...o }));
     assert.equal(a(m(), 'kz').status, 'ok'); assert.equal(a(m(), 'kz').options[0].perDay, true);
@@ -158,8 +158,8 @@ function run(test, close) {
     const e = elyPnCheck({ ...p, phase: 'II', pnaD: 0 }, { Na: { pn: 3, extra: 0 } }); assert.ok(e.warnings.some((w) => /E27/.test(w)));
     assert.ok(elyPnCheck(p, { Na: { pn: Infinity, extra: 0 } }).blocked);
   });
-  test('этап 4: реестр E01–E28 и проверка единицы значений', () => {
-    assert.equal(ELY_ISSUES.length, 28); ELY_ISSUES.forEach((x, i) => { assert.equal(x.id, 'E' + String(i + 1).padStart(2, '0')); assert.ok(x.text.length > 20); });
+  test('этап 4: реестр E01–E28, G11 и проверка единицы значений', () => {
+    assert.equal(ELY_ISSUES.length, 29); ELY_ISSUES.forEach((x, i) => { assert.equal(x.id, i < 28 ? 'E' + String(i + 1).padStart(2, '0') : 'G11'); assert.ok(x.text.length > 20); });
     assert.deepEqual(elyCheck('kcl', null).errors, ['нет данных пациента']);
     assert.equal(elyPlan('cagl', CA({ indication: 'xx' })).inputStatus, 'invalid');
     assert.equal(elyPlan('kcl', K({ urineOutputOk: 'да' })).inputStatus, 'invalid');

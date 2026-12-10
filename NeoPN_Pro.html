@@ -44,12 +44,12 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом; в расчёт ПП ничего не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
-<label>Показание<select id="ab-i"><option value="">— выберите —</option></select></label><label>Гипотермия<select id="ab-h"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Ибупрофен/индометацин<select id="ab-c"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Функция почек<select id="ab-r"><option value="">—</option><option value="normal">без нарушения</option><option value="impaired">нарушена</option></select></label>
+<label>Показание<select id="ab-i"><option value="">— выберите —</option></select></label><label>Гипотермия<select id="ab-h"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Одновременно назначен другой аминогликозид (гентамицин/амикацин)<select id="ab-ag"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Ибупрофен/индометацин<select id="ab-c"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Функция почек<select id="ab-r"><option value="">—</option><option value="normal">без нарушения</option><option value="impaired">нарушена</option></select></label>
 <label>СКФ, мл/мин/1,73 м²<input id="ab-e" inputmode="decimal"></label><label>КлКр (абсолютный), мл/мин<input id="ab-k" inputmode="decimal"></label><label>Тяжёлое состояние<select id="ab-sv"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Полирезистентная грам(−) инфекция (меропенем ANMF)<select id="ab-md"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label></div>
 <div id="ab-out"></div></div>
 <div id="view-s3" class="noprint" hidden><div class="dg-res"><b>Сурфактанты, дексаметазон, ГЗОАП, флуконазол.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; спорные места не разрешаются молча; пока не заполнены все поля, расчёта нет; мл считаются только для подтверждённой формы и концентрации. В расчёт ПП ничего не передаётся. Результат — кандидат для проверки врачом, не назначение.</div>
 <div class="ab-f"><label>Препарат<select id="s3-d"></select></label></div><div class="ab-f" id="s3-f"></div><div id="s3-out"></div>
-<div class="ab-c" style="margin-top:12px"><h3>Объём и приготовление</h3><div class="ab-f"><label>Схема источника<select id="s3p-s"><option value="">— выберите —</option><option value="kz">Протокол РК</option><option value="anmf">ANMF</option></select></label><label>Вариант схемы<select id="s3p-o"><option value="">авто (если один)</option></select></label><label>Доза, мг<input id="s3p-d" inputmode="decimal" autocomplete="off"></label><label>Способ<select id="s3p-r"></select></label><label id="s3p-il">Время инфузии, мин<input id="s3p-i" inputmode="decimal" autocomplete="off"></label></div><div id="s3p-out"></div></div>
+<div class="ab-c" style="margin-top:12px"><h3>Объём и приготовление</h3><div class="ab-f"><label>Схема источника<select id="s3p-s"><option value="">— выберите —</option><option value="kz">Протокол РК</option><option value="anmf">ANMF</option></select></label><label>Вариант схемы<select id="s3p-o"><option value="">авто (если один)</option></select></label><label>Доза, мг<input id="s3p-d" inputmode="decimal" autocomplete="off"></label><label>Способ<select id="s3p-r"></select></label><label id="s3p-il">Время инфузии, мин<input id="s3p-i" inputmode="decimal" autocomplete="off"></label><label>Нагрузочная доза парацетамола одобрена врачом<select id="s3p-la"><option value="">—</option><option value="1">да</option></select></label></div><div id="s3p-out"></div></div>
 <div id="s3-iss"></div></div>
 <div id="view-s5" class="noprint" hidden><div class="dg-res"><b>Витамины, железо, фуросемид, Иммунорел, Амфолип, ганцикловир, глазные и прочие.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы РК и ANMF (и справочника отделения) показаны <b>раздельно</b>; у каждого препарата один путь расчёта; пока не заполнены все поля, расчёта нет; мл — только при подтверждённой форме и концентрации. Скорости Privigen на Иммунорел и данные одной формы амфотерицина на другую не переносятся. В расчёт ПП ничего не передаётся. Результат — кандидат для проверки врачом, не назначение.</div>
 <div class="ab-f"><label>Препарат<select id="s5-d"></select></label><button type="button" id="s5-reset">Сбросить весь ввод</button></div><div class="ab-f" id="s5-f"></div><div id="s5-out"></div>
@@ -1410,7 +1410,7 @@ const ABX_ISSUES = [
   { id: 'A23', drug: 'piptaz', kind: 'question', src: 'КП РК сепсис 2023', text: 'Не указано, 100 мг/кг даётся по пиперациллину или по сумме компонентов (ANMF — по пиперациллину). Расчёт по схеме РК заблокирован до согласования единицы; менингит схемой РК не охвачен.' },
   { id: 'A24', drug: 'piptaz', kind: 'outdated', src: 'ANMF Piperacillin-tazobactam v2.0', text: 'Срок пересмотра документа ANMF — 16.11.2025 (истёк к 10.12.2026). Проверить, нет ли новой версии.' },
   { id: 'A25', drug: 'piptaz', kind: 'product', src: 'перечень ОРИТН', text: 'Ревотаз 4,5 г: восстановление и содержание натрия по инструкции не подтверждены (ANMF: 2,35 ммоль Na на 1 г пиперациллина у других марок).' },
-  { id: 'A26', drug: 'amoxclav', kind: 'outdated', src: 'ANMF Amoxicillin-clavulanate v1.3', text: 'Срок пересмотра — 16.11.2025 (истёк); соответствие версий и дат в документе неоднозначно; глюкоза 5 % указана и среди совместимых, и среди несовместимых растворов.' },
+  { id: 'A26', drug: 'amoxclav', kind: 'outdated', src: 'ANMF Amoxicillin-clavulanate v1.3', text: 'ANMF Amoxicillin-clavulanate: версия v1.3 от 16.11.2020 с errata от 26.07.2023; срок пересмотра 16.11.2025 истёк — проверить, нет ли новой версии. Глюкоза 5 % указана только как совместимая при введении через тот же катетер (Y-site), но не как растворитель для приготовления; растворитель определяется по инструкции препарата отделения.' },
   { id: 'A27', drug: 'amoxclav', kind: 'gap', src: 'КП РК «Врождённая пневмония»', text: 'Доза в протоколе РК не указана — схемы РК нет.' },
   { id: 'A28', drug: 'amoxclav', kind: 'product', src: 'перечень ОРИТН', text: 'Маклав 600 / Линоклав 600 (500 + 100): объём восстановления по инструкции препарата не подтверждён; ANMF описывает флаконы 500/100 и 1000/200.' },
   { id: 'A29', drug: 'metro', kind: 'outdated', src: 'ANMF Metronidazole v2.1', text: 'Срок пересмотра — 17.05.2026 (истёк). Проверить новую версию.' },
@@ -1424,14 +1424,19 @@ const ABX_ISSUES = [
   { id: 'A39', drug: 'mero', kind: 'question', src: 'ANMF Meropenem, стр. 1', text: 'Единицы СКФ в таблице почечной коррекции меропенема — мл/мин/1,73 м² (подтверждено оригиналом предварительно). Подписи поля, сообщения и записи реестра приведены к этим единицам; КлКр — абсолютный, мл/мин. Ввод СКФ и КлКр раздельный, пересчёта между ними нет.' },
   { id: 'A31', drug: 'all', kind: 'question', src: 'КП РК сепсис 2023', text: 'Границы возраста РК в целых неделях применены как завершённые недели (≤29 = 29+6 и меньше); если протокол имеет в виду иное, строки смещаются.' },
   { id: 'A32', drug: 'all', kind: 'question', src: 'КП РК сепсис 2023', text: 'Приложения протокола (таблицы-изображения: ликвор, алгоритм NICE, длительность) не прочитаны.' },
+  { id: 'G9', drug: 'genta', kind: 'question', src: 'ANMF Gentamicin v4.0 (ТЛМ через 22 ч)', text: 'Гентамицин, концентрация через 22 ч: при гипотермии интервал по таблице не выдаётся (блок), как и при нарушении функции почек; отдельной строки таблицы ANMF для гипотермии нет, решение врача.' },
+  { id: 'G10', drug: 'all', kind: 'question', src: 'ANMF Gentamicin v4.0, Amikacin v3.0, Vancomycin v3.0 (ТЛМ)', text: 'ТЛМ: номер дозы имеет явный смысл — для уровня через 22 ч и пика это номер уже введённой дозы (doseNumberKind: given), для остаточной — номер предстоящей дозы (upcoming); несовпадение или отсутствие — нет рекомендации. Ванкомицин: обязателен regimenContext; после смены режима (changed) правило номера дозы источником не согласовано — блок, коэффициент не выдаётся. Правило остаётся открытым вопросом для врача и фармацевта.' },
+  { id: 'АМГ-2', drug: 'genta', kind: 'question', src: 'проверка клинической безопасности (v1.3)', text: 'Одновременное назначение гентамицина и амикацина: обязательный ответ concurrentAminoglycoside (значение по умолчанию не подставляется); при «да» план, приготовление и ТЛМ блокируются; решение за врачом.' },
 ];
 
 // ── вход
 const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
 const isBool = (v) => typeof v === 'boolean';
-function abxPatientCheck(p) {
+function abxPatientCheck(p, id) {
   const errors = [], missing = [];
   for (const k of REQUIRED) if (p[k] === undefined || p[k] === null) missing.push(k);
+  // АМГ-2: для гентамицина и амикацина обязателен явный ответ — вводится ли одновременно второй аминогликозид; значение по умолчанию не подставляется
+  if (id === 'genta' || id === 'amik') { if (p.concurrentAminoglycoside === undefined || p.concurrentAminoglycoside === null) missing.push('concurrentAminoglycoside'); else if (!isBool(p.concurrentAminoglycoside)) errors.push('concurrentAminoglycoside: только да/нет'); }
   const has = (k) => p[k] !== undefined && p[k] !== null;
   if (has('kg') && !(typeof p.kg === 'number' && Number.isFinite(p.kg) && p.kg >= 0.3 && p.kg <= 10)) errors.push('масса: число 0,3–10 кг (граммы не принимаются)');
   if (has('gaW') && !(isInt(p.gaW) && p.gaW >= 22 && p.gaW <= 44)) errors.push('ГВ: целые недели 22–44');
@@ -1482,6 +1487,7 @@ const AMINO_VANCO = ['genta', 'amik', 'vanco'];
 function evalScheme(drug, key, p) {
   const s = drug[key];
   const out = { scheme: key, src: s.src, url: s.url, version: s.version, status: 'ok', options: [], warnings: [], tdm: [], questions: [], reason: null };
+  if ((drug.id === 'genta' || drug.id === 'amik') && p.concurrentAminoglycoside === true) { out.status = 'blocked'; out.reason = 'Одновременное назначение двух аминогликозидов (гентамицин и амикацин) — риск суммарной нефро- и ототоксичности; расчёт не выдаётся, решение за врачом (АМГ-2).'; return fin(out); }
   const ctx = { gaV: s.floor ? p.gaW : p.gaW + p.gaD / 7, pnaD: p.pnaD, pma: p.gaW + p.gaD / 7 + p.pnaD / 7 };
   ctx.pmaV = s.floor ? Math.floor(ctx.pma) : ctx.pma;
   if (s.reviewDue && s.reviewDue < ABX_CHECKED_ON) out.warnings.push(`Документ ANMF: срок пересмотра (${s.reviewDue.split('-').reverse().join('.')}) истёк — проверить, нет ли новой версии.`);
@@ -1573,7 +1579,7 @@ function evalScheme(drug, key, p) {
 function abxPlan(id, p) {
   const drug = ABX[id]; if (!drug) throw new Error('неизвестный препарат: ' + id);
   p = p || {};
-  const { errors, missing } = abxPatientCheck(p);
+  const { errors, missing } = abxPatientCheck(p, id);
   const blank = (st, extra) => ({ status: st, inputStatus: st, clinicalReady: false, missing, errors, schemes: Object.fromEntries(['kz', 'anmf'].map((k) => [k, fin({ scheme: k, src: drug[k].src, url: drug[k].url, version: drug[k].version, status: st, options: [], warnings: [], tdm: [], questions: [], reason: extra })])) });
   if (errors.length) return blank('invalid', 'Входные данные не прошли проверку: ' + errors.join('; '));
   if (missing.length) return blank('incomplete', 'Не указано: ' + missing.join(', ') + '. Значения по умолчанию не подставляются.');
@@ -1600,12 +1606,27 @@ function abxTdm(id, q) {
   if (q.typeConfirmed !== true) return R({ status: 'unconfirmed', note: 'Подтвердите, что тип измерения (' + { level22: 'через 22 ч после 2-й дозы', trough: 'остаточная перед дозой', peak: 'пик после инфузии' }[q.type] + ') соответствует взятому образцу. Без подтверждения рекомендации нет.' });
   // AB10: ТЛМ привязан к клиническому контексту и режиму лечения
   if (!q.patient) return R({ status: 'incomplete', missing: ['patient'], note: 'ТЛМ без данных пациента не интерпретируется: укажите пациента (все входные данные) — рекомендация связана с режимом лечения.' });
-  { const pc = abxPatientCheck(q.patient); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку: ' + pc.errors.concat(pc.missing).join('; ') }); }
+  { const pc = abxPatientCheck(q.patient, id); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку: ' + pc.errors.concat(pc.missing).join('; ') }); }
   { const sc = abxPlan(id, q.patient).schemes.anmf; if (!['ok', 'provisional'].includes(sc.status)) return R({ status: 'blocked', note: `Режим лечения по ANMF не выбран (${sc.status}${sc.reason ? ': ' + sc.reason : ''}) — таблицы ТЛМ к нему не применяются.` }); }
   if (q.type === 'level22' && q.patient.renal === 'impaired') return R({ status: 'blocked', note: 'При нарушении функции почек интервал по концентрации через 22 ч не выдаётся: ANMF требует остаточную концентрацию перед каждой дозой — используйте тип «остаточная».' });
-  const need = { level22: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'], trough: ['doseNumber', 'infusionEnd', 'nextDoseTime', 'sampleTime'], peak: ['doseNumber', 'doseStart', 'infusionEnd', 'sampleTime'] }[q.type];
+  if (q.type === 'level22' && q.patient.hypothermia === true) return R({ status: 'blocked', note: 'При гипотермии интервал по концентрации через 22 ч не выдаётся (G9): таблица ANMF для гипотермии отдельной строки не содержит, клиренс снижен; нужна остаточная концентрация перед следующей дозой и решение врача.' });
+  const need = { level22: ['doseNumber', 'doseNumberKind', 'doseStart', 'infusionEnd', 'sampleTime'], trough: ['doseNumber', 'doseNumberKind', 'infusionEnd', 'nextDoseTime', 'sampleTime'], peak: ['doseNumber', 'doseNumberKind', 'doseStart', 'infusionEnd', 'sampleTime'] }[q.type];
+  if (id === 'vanco') need.push('regimenContext');
   const miss = need.filter((k) => q[k] === undefined || q[k] === null);
   if (miss.length) return R({ status: 'incomplete', missing: miss, note: 'Не заполнено: ' + miss.join(', ') + '. Номер дозы и времена обязательны, рекомендации без них нет.' });
+  // G10: смысл номера дозы задан явно — уровень через 22 ч и пик относятся к УЖЕ ВВЕДЁННОЙ дозе (given), остаточная — к ПРЕДСТОЯЩЕЙ (upcoming)
+  { const kindOk = { level22: 'given', peak: 'given', trough: 'upcoming' }[q.type];
+    if (!['given', 'upcoming'].includes(q.doseNumberKind)) return R({ status: 'invalid', note: 'doseNumberKind: given (номер уже введённой дозы) или upcoming (номер предстоящей дозы).' });
+    if (q.doseNumberKind !== kindOk) return R({ status: 'invalid', note: `Для измерения «${{ level22: 'через 22 ч', trough: 'остаточная', peak: 'пик' }[q.type]}» номер дозы — это номер ${kindOk === 'given' ? 'УЖЕ ВВЕДЁННОЙ дозы (doseNumberKind: given)' : 'ПРЕДСТОЯЩЕЙ дозы, перед которой взят образец (doseNumberKind: upcoming)'}; указано «${q.doseNumberKind}» — хронология не подтверждена, рекомендации нет (G10).` });
+    if (id === 'vanco') {
+      if (!['initial', 'changed'].includes(q.regimenContext)) return R({ status: 'invalid', note: 'regimenContext: initial (начальный режим) или changed (режим менялся).' });
+      if (q.regimenContext === 'changed') {
+        if (q.dosesSinceChange === undefined || q.dosesSinceChange === null) return R({ status: 'incomplete', missing: ['dosesSinceChange'], note: 'Режим менялся: укажите число введений после смены режима (dosesSinceChange).' });
+        if (!(Number.isInteger(q.dosesSinceChange) && q.dosesSinceChange >= 1)) return R({ status: 'invalid', note: 'dosesSinceChange: целое ≥1.' });
+        return R({ status: 'blocked', note: 'После смены режима правило номера дозы для остаточной и пиковой концентрации ванкомицина источником не согласовано: коэффициент не выдаётся, решение врача (G10).' });
+      }
+    }
+  }
   const tD = q.doseStart === undefined || q.doseStart === null ? undefined : parseT(q.doseStart), tE = parseT(q.infusionEnd), tS = parseT(q.sampleTime), tN = q.nextDoseTime === undefined || q.nextDoseTime === null ? undefined : parseT(q.nextDoseTime);
   if (!Number.isInteger(q.doseNumber) || q.doseNumber < 1 || [tD, tE, tS, tN].some((x) => x !== undefined && !Number.isFinite(x))) return R({ status: 'invalid', note: 'Номер дозы — целое ≥1; времена — корректные дата и время.' });
   if (tD !== undefined && tE < tD) return R({ status: 'invalid', note: 'Конец инфузии раньше начала дозы.' });
@@ -1625,7 +1646,7 @@ function abxTdm(id, q) {
     if (timing.beforeNextDoseH < 0 || timing.beforeNextDoseH > TDM_TOL_H.trough) return mm(`Остаточную берут перед следующей дозой (не раньше чем за ${TDM_TOL_H.trough} ч); образец взят за ${timing.beforeNextDoseH.toFixed(1)} ч до неё — рекомендации нет.`);
     if (id === 'vanco') {
       if (!q.patient) return R({ status: 'incomplete', missing: ['patient'], note: 'Для ванкомицина номер дозы зависит от пациента (ПМВ, гипотермия, почки): укажите данные пациента.' });
-      const pc = abxPatientCheck(q.patient); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку.' });
+      const pc = abxPatientCheck(q.patient, id); if (pc.errors.length || pc.missing.length) return R({ status: 'invalid', note: 'Данные пациента не прошли проверку.' });
       const early = q.patient.gaW + q.patient.gaD / 7 + q.patient.pnaD / 7 < 29 || q.patient.hypothermia === true || q.patient.renal === 'impaired', need2 = early ? 2 : 3;
       if (q.doseNumber < need2) return mm(`Остаточную ванкомицина определяют перед ${need2}-й дозой${early ? ' (ПМВ <29+0, гипотермия или нарушение почек)' : ''}; указана доза №${q.doseNumber} — рекомендации нет.`);
     }
@@ -1792,18 +1813,20 @@ const S3_FIELDS = {
   courseDay: [(v) => s3Int(v) && v >= 1 && v <= 3, 'день курса: целое 1–3'],
   ageHoursAtStart: [(v) => s3Num(v) && v >= 0 && v <= 8760, 'возраст при начале курса: часы жизни 0–8760'],
   given24hMgKg: [(v) => s3Num(v) && v >= 0 && v <= 60, 'введено за последние 24 ч: 0–60 мг/кг'],
+  hoursSinceCourseStart: [(v) => s3Num(v) && v >= 0 && v <= 240, 'часов с первого введения курса: 0–240 (фактическое время, не условный график 24 ч)'],
+  courseState: [(v) => ['start', 'continuation'].includes(v), 'состояние курса: start (начало) или continuation (продолжение)'],
   prevDosesMgKg: [(v) => Array.isArray(v) && v.every((x) => s3Num(x) && x > 0 && x <= 20), 'предыдущие введения курса: список доз мг/кг, каждая >0 и ≤20'],
 };
-const S3_BOOLS = ['hsPda', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'liverDisease', 'untreatedInfection', 'nsaid', 'arrhythmia', 'qtDrugs', 'highFungalRateUnit', 'pdaReassessed', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'liverInjurySigns', 'postCandidaSepsisTreated'];
+const S3_BOOLS = ['hsPda', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'liverDisease', 'untreatedInfection', 'nsaid', 'arrhythmia', 'qtDrugs', 'highFungalRateUnit', 'pdaReassessed', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'liverInjurySigns', 'postCandidaSepsisTreated', 'hypersensitivity'];
 const S3_IND = { curo: ['rds', 'mas', 'prophylaxis'], surv: ['rds', 'mas', 'prophylaxis'], fluc: ['treatment', 'prophylaxis'] };
 const S3_BASE = ['kg', 'gaW', 'gaD', 'pnaD'];
 function s3Required(id, p) {
   const r = S3_BASE.slice();
   if (id === 'curo' || id === 'surv') { r.push('indication', 'doseNumber'); if (s3Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev'); }
   if (id === 'dexa') r.push('untreatedInfection', 'nsaid');
-  if (id === 'ibu') { r.push('hsPda', 'urineMlKgH', 'creatinine', 'urea', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'courseNumber', 'courseDay', 'ageHoursAtStart'); if (s3Int(p.courseNumber) && p.courseNumber > 1) r.push('pdaReassessed'); if (s3Int(p.courseDay) && p.courseDay > 1) r.push('prevDosesMgKg', 'hoursSincePrev'); }
-  if (id === 'para') { r.push('purpose', 'liverDisease', 'liverInjurySigns', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'given24hMgKg'); if (p.purpose === 'pda') r.push('hsPda'); }
-  if (id === 'fluc') { r.push('indication', 'creatinine', 'arrhythmia', 'qtDrugs'); if (p.indication === 'treatment') r.push('doseNumber'); if (p.indication === 'prophylaxis') r.push('birthKg', 'highFungalRateUnit', 'postCandidaSepsisTreated'); }
+  if (id === 'ibu') { r.push('hsPda', 'urineMlKgH', 'creatinine', 'urea', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'courseNumber', 'courseDay', 'ageHoursAtStart'); if (s3Int(p.courseDay) && p.courseDay > 1) r.push('hoursSinceCourseStart'); if (s3Int(p.courseNumber) && p.courseNumber > 1) r.push('pdaReassessed'); if (s3Int(p.courseDay) && p.courseDay > 1) r.push('prevDosesMgKg', 'hoursSincePrev'); }
+  if (id === 'para') { r.push('purpose', 'liverDisease', 'liverInjurySigns', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'given24hMgKg', 'courseState'); if (p.courseState === 'continuation') r.push('hoursSincePrev'); if (p.purpose === 'pda') r.push('hsPda'); }
+  if (id === 'fluc') { r.push('indication', 'creatinine', 'arrhythmia', 'qtDrugs', 'hypersensitivity'); if (p.indication === 'treatment') r.push('doseNumber'); if (p.indication === 'prophylaxis') r.push('birthKg', 'highFungalRateUnit', 'postCandidaSepsisTreated'); }
   return r;
 }
 function s3Check(id, p) {
@@ -1950,6 +1973,15 @@ function evalIbu(key, p) {
   if (s3Expired(meta)) w.push(`Срок пересмотра версии ANMF (${meta.reviewDue}) прошёл; актуальная версия не проверена (S04).`);
   w.push('Пороги тромбоцитов и билирубина источник не называет: ответы «нет» — суждение врача (S19).');
   const route = 'в/в или внутрь', cn = p.courseNumber, cd = p.courseDay, ageH = p.ageHoursAtStart, prev = cd > 1 ? p.prevDosesMgKg : [];
+  { // G12: завершённые сутки pnaD задают полуоткрытый диапазон возраста [pnaD×24; (pnaD+1)×24) часов; условный график 24 ч не подставляется
+    const lo = p.pnaD * 24, hi = (p.pnaD + 1) * 24, bad = (m) => s3Scheme(meta, 'blocked', { reason: 'Невозможная хронология курса: ' + m + ' Проверьте ввод; расчёт не выдаётся, время между введениями не достраивается условным графиком 24 ч (G12).', requiresDoctorDecision: true, warnings: w, reference: ref });
+    if (cd === 1 && !(ageH >= lo && ageH < hi)) return bad(`возраст при начале курса ${s3Ru(ageH, 1)} ч не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
+    if (cd > 1) {
+      if (p.hoursSinceCourseStart < p.hoursSincePrev) return bad(`с первого введения прошло ${s3Ru(p.hoursSinceCourseStart, 1)} ч, что меньше, чем с предыдущего (${s3Ru(p.hoursSincePrev, 1)} ч).`);
+      const nowH = ageH + p.hoursSinceCourseStart;
+      if (!(nowH >= lo && nowH < hi)) return bad(`возраст на момент введения (${s3Ru(ageH, 1)} + ${s3Ru(p.hoursSinceCourseStart, 1)} = ${s3Ru(nowH, 1)} ч) не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
+    }
+  }
   if (cn > 1 && !p.pdaReassessed) return s3Scheme(meta, 'blocked', { reason: `Курс №${cn}: ANMF — повторный курс при сохраняющемся ГЗОАП; повторная оценка ГЗОАП врачом (эхо) не подтверждена, расчёт не выдаётся (S34).`, warnings: w, reference: ref });
   if (cn === 3) w.push('Третий курс: данных мало (ANMF).');
   if (cd > 1 && prev.length !== cd - 1) return s3Scheme(meta, 'blocked', { reason: `День курса ${cd}: нужно ${cd - 1} предыдущих введений, указано ${prev.length}.`, warnings: w, reference: ref });
@@ -1974,6 +2006,9 @@ function evalPara(key, p) {
   if (p.purpose === 'pda' && !p.hsPda) return s3Scheme(meta, 'not-applicable', { reason: 'ГЗОАП врачом не подтверждён: парацетамол по сценарию ГЗОАП не рассчитывается.', reference: ref });
   if (p.liverDisease) return s3Scheme(meta, 'contraindicated', { reason: 'ANMF: противопоказание — активное заболевание печени.', reference: ref });
   if (p.liverInjurySigns || (s3Num(p.alt) && p.alt > 50)) return s3Scheme(meta, 'blocked', { reason: 'Признаки повреждения печени' + (s3Num(p.alt) && p.alt > 50 ? ` (АЛТ ${s3Ru(p.alt, 0)} Ед/л >50)` : '') + ': обычный расчёт не выдаётся без отдельного решения врача; ANMF отсылает к формуляру ацетилцистеина и токсикологии (S39).', requiresDoctorDecision: true, warnings: ['Не продолжать расчёт без решения врача.'], reference: ref });
+  if (p.courseState === 'start' && p.given24hMgKg > 0) return s3Scheme(meta, 'blocked', { reason: `Противоречие: курс отмечен как начало, но за последние 24 ч уже введено ${s3Ru(p.given24hMgKg, 1)} мг/кг. Нулевое поступление за 24 ч само по себе не доказывает новый курс, а ненулевое исключает начало; расчёт не выдаётся (G13).`, requiresDoctorDecision: true, reference: ref });
+  if (p.courseState === 'continuation' && p.hoursSincePrev < 6) return s3Scheme(meta, 'blocked', { reason: `Продолжение курса: с предыдущей дозы прошло ${s3Ru(p.hoursSincePrev, 1)} ч <6 ч (интервал источника); допуск не вводится (G13).`, requiresDoctorDecision: true, reference: ref });
+  if (p.courseState === 'continuation' && p.given24hMgKg === 0 && p.hoursSincePrev < 24) return s3Scheme(meta, 'blocked', { reason: `Противоречие: продолжение курса с предыдущей дозой ${s3Ru(p.hoursSincePrev, 1)} ч назад, но за последние 24 ч введено 0 мг/кг (G13).`, requiresDoctorDecision: true, reference: ref });
   w.push('Парацетамол в/в у новорождённых — препарат высокого риска: ошибка дозы в 10 раз давала гепатотоксичность; контроль печени и почек, пересмотр назначения каждые 24 ч. Антидот при передозировке — ацетилцистеин.');
   const risk = [['renalImpairment', 'нарушение функции почек'], ['hypothermia', 'гипотермия'], ['sepsis', 'сепсис'], ['dehydration', 'дегидратация']].filter(([k]) => p[k]).map((x) => x[1]);
   if (risk.length) w.push('Факторы риска накопления парацетамола и гепатотоксичности: ' + risk.join(', ') + '. Порог и поправку источник не задаёт (S39): доза требует решения врача.');
@@ -1989,7 +2024,7 @@ function evalPara(key, p) {
     status = 'provisional'; reason = 'ПМВ (CGA/PMA) и текущая масса — оси строки ANMF Paracetamol v4.0 (S24); данные безопасности при ГЗОАП ограничены.';
   }
   if (risk.length) { status = 'provisional'; reason = (reason ? reason + ' ' : '') + 'Факторы риска: ' + risk.join(', ') + ' — нужно решение врача.'; }
-  const g24 = p.given24hMgKg, withLoad = g24 === 0; // нагрузочная только в начале; при уже введённых дозах — поддерживающая
+  const g24 = p.given24hMgKg, withLoad = p.courseState === 'start' && g24 === 0; // G13: нагрузочная предлагается только при подтверждённом начале курса; автоматически не выбирается (см. s3Prep)
   const first24 = load + maint * 3; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч
   if (maint * 4 > 60 + 1e-9 || first24 > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
   if (g24 + (withLoad ? load : maint) > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: `За последние 24 ч уже введено ${s3Ru(g24, 1)} мг/кг: следующая доза превысила бы 60 мг/кг/сут.`, warnings: w, reference: ref });
@@ -2002,11 +2037,12 @@ function evalPara(key, p) {
 function evalFluc(key, p) {
   const d = S3.fluc, meta = d[key], w = [], ref = [];
   const safety = 'Ограничение безопасности действует независимо от выбора РК или ANMF (ANMF Fluconazole).';
+  if (p.hypersensitivity) return s3Scheme(meta, 'contraindicated', { reason: 'Гиперчувствительность к флуконазолу, другим азольным противогрибковым или вспомогательным веществам — противопоказание; решение врача, расчёт не выдаётся (G14). ' + safety, warnings: w, reference: ref });
   if (p.arrhythmia) return s3Scheme(meta, 'contraindicated', { reason: 'Противопоказан при нарушениях сердечного ритма (риск удлинения QT). ' + safety, warnings: w, reference: ref });
   if (p.qtDrugs) return s3Scheme(meta, 'blocked', { reason: 'Нельзя сочетать с препаратами, удлиняющими QT; решение о замене или отмене — за врачом. ' + safety, warnings: w, reference: ref });
   if (key === 'kz') {
     ref.push('РК, КП «Бактериальный сепсис» 2023: для профилактики грибковой инфекции при лечении поздних инфекций — нистатин внутрь; если внутрь нельзя — флуконазол в/в (доза в тексте не указана).');
-    if (p.indication === 'treatment') return s3Scheme(meta, 'nodata', { reason: 'В сохранённых текстах протоколов РК дозы флуконазола для лечения нет (S26).', reference: ref });
+    if (p.indication === 'treatment') return s3Scheme(meta, 'nodata', { reason: 'В сохранённых текстах протоколов РК дозы флуконазола для лечения нет: в КП «Врождённая пневмония» 2014 есть только «флуканозол» (опечатка) 5–10 мг/кг в/в без показания, кратности и длительности (S26).', reference: ref });
     if (!p.highFungalRateUnit) return s3Scheme(meta, 'not-applicable', { reason: 'РК: профилактика только в отделениях с высокой частотой инвазивных грибковых инфекций; для этого отделения врач ответил «нет».', reference: ref });
     const lowGa = p.gaW < 27 || (p.gaW === 27 && p.gaD === 0), edge = p.gaW === 27 && p.gaD > 0;
     const lowW = p.birthKg < 1.0;
@@ -2073,6 +2109,7 @@ function s3Prep(id, doseMg, o) {
   if (!okDose) return B(`доза ${s3Ru(doseMg, 2)} мг не совпадает с вариантом схемы источника (${s3Ru(c.mg, 2)} мг${c.loadingMg ? ', нагрузочная ' + s3Ru(c.loadingMg, 2) : ''}): допуск 1 %`);
   const loadHit = !!(c.loadingMg && near(doseMg, c.loadingMg) && !near(doseMg, c.mg)), cap = loadHit ? c.opt.loadMgPerKg : c.opt.mgPerKg, perKg = doseMg / o.patient.kg;
   if (cap && perKg > cap + 1e-9) return B(`доза ${s3Ru(perKg, 3)} мг/кг превышает максимум схемы ${s3Ru(cap, 3)} мг/кг: допуск 1 % действует только вниз`);
+  if (id === 'para' && loadHit && o.loadingDoseApproved !== true) return B('нагрузочная доза парацетамола не выбирается автоматически: начало курса и решение о нагрузочной дозе подтверждает врач (loadingDoseApproved:true); без этого рассчитывается только поддерживающая доза (G13)');
   if (id === 'ibu' && c.opt.courseTotalMgKg !== undefined && c.opt.courseGivenMgKg + perKg > c.opt.courseTotalMgKg + 1e-9) return B(`суммарная доза курса ${s3Ru(c.opt.courseGivenMgKg + perKg, 2)} мг/кг превысила бы ${s3Ru(c.opt.courseTotalMgKg, 2)} мг/кг`);
   if (id === 'para' && o.patient.given24hMgKg + perKg > 60 + 1e-9) return B(`суточная сумма ${s3Ru(o.patient.given24hMgKg + perKg, 2)} мг/кг превысила бы 60 мг/кг/сут`);
   const warnings = [], fin = (x) => {
@@ -2137,7 +2174,7 @@ const S3_ISSUES = [
   { id: 'S23', drug: 'para', kind: 'неподтверждённые формы', text: 'ANMF описывает в/в парацетамол 10 мг/мл. В перечне отделения только суспензия 50 мг/мл и свеча 80 мг. В/в и ректально не рассчитываются; РК парацетамола для новорождённых не содержит.' },
   { id: 'S24', drug: 'para', kind: 'допущение разработчика', text: 'ГЗОАП: строка «≥28 нед» принята как постменструальный возраст на сегодня; ось (ГВ или ПМВ) проверить по оригиналу. 15 мг/кг каждые 6 ч = 60 мг/кг/сут — на пределе максимума; данные безопасности у крайне недоношенных ограничены.' },
   { id: 'S25', drug: 'para', kind: 'пробел источника', text: 'ANMF: «суммарная доза» не заполнена; максимум 60 мг/кг/сут. Нагрузочная доза учитывается в первых 24 ч (нагрузочная + 3 поддерживающих). Порог АЛТ >50 — только предупреждение.' },
-  { id: 'S26', drug: 'fluc', kind: 'неподтверждённая доза РК', text: 'Справочник «Препараты» содержит «лечение: 5–10 мг/кг в/в» со ссылкой на КП «Врождённая пневмония» 2014; в сохранённом тексте протокола (и в КП сепсиса 2023) такой дозы нет — только упоминание флуконазола. Источник дозы подтвердить по полному тексту; для лечения РК не используется.' },
+  { id: 'S26', drug: 'fluc', kind: 'неподтверждённая доза РК', text: 'В КП РК «Врождённая пневмония» (2014, перечень дополнительных ЛС, строка 324) указан «флуканозол» (опечатка в названии) 5–10 мг/кг в/в без показания, кратности, длительности и нагрузочной дозы. Справочник «Препараты» ссылается на это как на «лечение: 5–10 мг/кг в/в»; в КП сепсиса 2023 дозы нет. Для расчёта не используется: для лечения схема РК не применяется.' },
   { id: 'S27', drug: 'fluc', kind: 'неясная граница', text: 'РК: профилактика при массе при рождении <1000 г или ГВ ≤27 нед, «в отделениях с высокой частотой инвазивных грибковых инфекций», 3 мг/кг 2 раза в неделю 6 недель с 1-го дня. Не определено: ГВ 27+1…27+6; частота, делающая отделение «высокой»; расстояние между двумя дозами в неделю.' },
   { id: 'S28', drug: 'fluc', kind: 'пробел источника', text: 'ANMF: длительность лечения не указана; креатинин >115 мкмоль/л → интервал 48 ч (дозы не меняются); нормы креатинина по возрасту не даны.' },
   { id: 'S29', drug: 'fluc', kind: 'расхождение показаний', text: 'Профилактика: РК — ELBW/≤27 нед с 1-го дня, 3 мг/кг; ANMF — 6 мг/кг 2 раза в неделю, для детей высокого риска после лечения кандидозного сепсиса. Схемы раздельны, не объединяются.' },
@@ -2152,6 +2189,9 @@ const S3_ISSUES = [
   { id: 'S38', drug: 'curo/surv/dexa/ibu/para/fluc', kind: 'замечание ревью: исправлено', text: 'Параллельный расчёт препаратов этапа 3 в общем справочнике отключён (curo, surv, dexa, ibuiv, ibupo, para, fluc): оставлены справка и кнопка перехода. Доза флуконазола 5–10 мг/кг в расчёте не используется; строка в drugs.js не менялась (S26).' },
   { id: 'S39', drug: 'para', kind: 'замечание ревью: исправлено', text: 'Парацетамол: добавлены подтверждение ГЗОАП, почки, печень, гипотермия, сепсис, дегидратация, введено за 24 ч. Признаки повреждения печени или АЛТ >50 — блок до решения врача; остальные факторы — предварительно, с решением врача. Пороги и поправки источник не называет — открыто.' },
   { id: 'S40', drug: 'ibu', kind: 'допущение разработчика', text: 'Ибупрофен: введение раньше 20 ч после предыдущего блокируется, позже 28 ч — предупреждение; ANMF называет только «раз в 24 ч», границы допущены разработчиком.' },
+  { id: 'G12', drug: 'ibu', kind: 'исправлено в v1.3', text: 'Ибупрофен: возраст при начале курса согласован с завершёнными сутками pnaD как полуоткрытый диапазон [pnaD×24; (pnaD+1)×24) ч (верхняя граница не включается); для дня курса >1 вводятся фактические часы с первого введения (hoursSinceCourseStart), условный график 24 ч не подставляется; недостаток данных — блок.' },
+  { id: 'G13', drug: 'para', kind: 'исправлено в v1.3', text: 'Парацетамол: обязательное состояние курса courseState (start/continuation). Нулевое поступление за 24 ч само по себе не доказывает новый курс; нагрузочная доза автоматически не выбирается — в приготовлении только при loadingDoseApproved:true. Продолжение: часы с предыдущей дозы обязательны, <6 ч — блок (допуск не вводится).' },
+  { id: 'G14', drug: 'fluc', kind: 'исправлено в v1.3', text: 'Флуконазол: обязательный ответ hypersensitivity; «да» — противопоказание в обеих схемах (РК и ANMF), для лечения и профилактики, до остальных проверок.' },
 ];
 
 
@@ -2498,10 +2538,14 @@ function saltPrep(id, drug, o, sc, kg, B) {
   if (op.mmolPerKg.lo > 0 && perKg < op.mmolPerKg.lo * 0.99 - 1e-12) return B(`доза ${eRu(perKg, 4)} ммоль/кг ниже варианта схемы (${eRu(op.mmolPerKg.lo, 4)}–${eRu(op.mmolPerKg.hi, 4)} ммоль/кг): допуск 1 % действует только вниз`);
   if (op.mmolPerKg.hi > 0 && perKg > op.mmolPerKg.hi + 1e-9) return B(`доза ${eRu(perKg, 4)} ммоль/кг превышает максимум схемы ${eRu(op.mmolPerKg.hi, 4)} ммоль/кг`);
   const given = id === 'cagl' ? o.patient.given24hMmolKg : o.prevMmolKg24h;
-  if (op.perDay || op.maxDailyMmolKg !== undefined || id === 'kcl') {
+  if (op.perDay || op.maxDailyMmolKg !== undefined || id === 'kcl' || id === 'cagl') {
     if (!eNonNeg(given)) return B('не введено поступление этого электролита за последние 24 ч, ммоль/кг (0, если не вводился): суммарная суточная доза не проверена');
+    // G11: для кальция проверка суточной суммы обязательна для любого режима и учитывает число введений в сутки; предел не берётся из лекарственных схем ПП
+    let nDoses = 1;
+    if (id === 'cagl' && !op.perDay) { nDoses = o.timesPerDay; if (!(Number.isInteger(nDoses) && nDoses >= 1 && nDoses <= 24)) return B('число введений в сутки (целое 1–24) не введено: суточная сумма кальция не проверена (G11)'); }
     const lim = op.maxDailyMmolKg !== undefined ? op.maxDailyMmolKg : op.mmolPerKg.hi;
-    if (!op.critical && given + perKg > lim + 1e-9) return B(`суточная сумма ${eRu(given + perKg, 3)} ммоль/кг превысила бы максимум ${eRu(lim, 3)} ммоль/кг/сут`);
+    if (id === 'cagl' && !(typeof lim === 'number' && lim > 0)) return B('суточный предел кальция в варианте схемы не определён: расчёт не выдаётся (G11)');
+    if (!op.critical && given + perKg * nDoses > lim + 1e-9) return B(`суточная сумма ${eRu(given + perKg * nDoses, 3)} ммоль/кг превысила бы максимум ${eRu(lim, 3)} ммоль/кг/сут`);
   }
   // продукт
   const prod = o.product || drug.product;
@@ -2665,6 +2709,7 @@ const ELY_ISSUES = [
   { id: 'E26', drug: 'все', kind: 'численная устойчивость', text: 'Конечность проверяется не только у входов, но и у всех результатов (мг, мЭкв, концентрации, скорости, суммы); значения вида Number.MAX_VALUE блокируются.' },
   { id: 'E27', drug: 'все', kind: 'допущение разработчика', text: 'Согласованность фазы водно-электролитного обмена и возраста: фаза II или III в первые сутки жизни — предупреждение (РК относит убыль массы 2–5 суток к фазе I); фаза определяется врачом, границы в РК по дням не заданы.' },
   { id: 'E28', drug: 'glu10', kind: 'неполный источник', text: 'AAP 2011 (Pediatrics 127:575): страница издателя недоступна из среды, реферат подтверждает область применения (поздние недоношенные и доношенные) и отсутствие единого порога гликемии; пороги и алгоритм сверить по полному тексту.' },
+  { id: 'G11', drug: 'cagl', kind: 'исправлено в v1.3', text: 'Кальций: проверка суточной суммы обязательна для любого варианта и учитывает число введений в сутки (поступление за 24 ч + доза × число введений ≤ предела варианта); число введений — целое 1–24, иначе блок. Лекарственные пределы на ПП не переносятся.' },
 ];
 
 
@@ -2763,7 +2808,7 @@ const S5_FIELDS = {
 };
 const S5_BOOLS = ['prophylaxisGiven', 'cannotUseImOral', 'doctorPresent', 'lipidEmulsionPrescribed', 'multipleTransfusions', 'transfusionLast7d', 'firstDose', 'severeHypoK', 'severeHypoNa',
   'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity', 'consentObtained', 'formLipidComplex', 'symptomatic', 'ophthalmologistOrder', 'cldConfirmed',
-  'ivigIndicationConfirmed', 'repeatNeeded', 'ampIndicationConfirmed', 'renalFunctionChecked', 'monitoringPlanned', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcCurrentConfirmed', 'previousDosesChecked', 'dietIronKnown'];
+  'ivigIndicationConfirmed', 'repeatNeeded', 'ampIndicationConfirmed', 'renalFunctionChecked', 'monitoringPlanned', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcCurrentConfirmed', 'previousDosesChecked', 'dietIronKnown', 'hypervitaminosis', 'priorAnaphylaxis'];
 const S5_ENUM = { vitk: { indication: ['prophylaxis', 'vkdb', 'hdn', 'rds'], route: ['im', 'iv'] }, vite: { route: ['oral', 'parenteral'] }, iron: { indication: ['prophylaxis', 'anemia'] },
   furo: { indication: ['oliguria', 'chd', 'other'], route: ['iv', 'oral'], mode: ['bolus', 'infusion'] },
   amphol: { candidiasisSite: ['systemic', 'urinary', 'other'] }, ganc: { cmvForm: ['congenital', 'severePostnatal'] } };
@@ -2771,14 +2816,14 @@ function s5Required(id, p) {
   const r = ['kg', 'gaW', 'gaD', 'pnaD'];
   const more = {
     vitk: () => { r.push('birthKg', 'indication', 'route', 'givenMg24h'); if (p.indication === 'prophylaxis') r.push('prophylaxisGiven'); if (p.route === 'iv') r.push('cannotUseImOral', 'doctorPresent'); if (p.indication === 'vkdb') { r.push('doseNumber'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev'); } },
-    vitalip: () => r.push('lipidEmulsionPrescribed'),
+    vitalip: () => r.push('lipidEmulsionPrescribed', 'hypervitaminosis', 'hypersensitivity'),
     vite: () => r.push('route'),
     iron: () => { r.push('indication', 'ferritin', 'multipleTransfusions', 'transfusionLast7d', 'dietIronKnown'); if (p.indication === 'prophylaxis') r.push('birthKg'); if (p.dietIronKnown === true) r.push('dietIronMgKgDay'); },
     furo: () => { r.push('indication', 'route', 'mode', 'firstDose', 'severeHypoK', 'severeHypoNa', 'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity'); if (p.indication === 'oliguria') r.push('urineMlKgH'); if (p.firstDose === false) r.push('hoursSincePrev'); },
-    ivig: () => { r.push('consentObtained', 'ivigIndicationConfirmed', 'doseNumber', 'givenGKg24h'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev', 'repeatNeeded'); },
+    ivig: () => { r.push('consentObtained', 'ivigIndicationConfirmed', 'doseNumber', 'givenGKg24h', 'priorAnaphylaxis'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev', 'repeatNeeded'); },
     amphol: () => r.push('formLipidComplex', 'ampIndicationConfirmed', 'candidiasisSite', 'renalFunctionChecked', 'monitoringPlanned'),
     ganc: () => r.push('birthKg', 'cmvForm', 'anc', 'platelets', 'hbGL', 'hypersensitivity', 'symptomatic', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcHoursAgo', 'cbcCurrentConfirmed', 'previousDosesChecked', 'courseDays'),
-    mydr: () => r.push('ophthalmologistOrder'), rani: () => r.push('ophthalmologistOrder'), bud: () => r.push('cldConfirmed', 'courseDay'),
+    mydr: () => r.push('ophthalmologistOrder'), rani: () => r.push('ophthalmologistOrder'), bud: () => r.push('cldConfirmed', 'courseDay', 'hypersensitivity'),
   }[id];
   if (more) more();
   return r;
@@ -2865,6 +2910,7 @@ function evalVitalip(key, p) {
   const d = S5.vitalip, meta = d[key], w = [], ref = [];
   w.push('Вводится только добавлением в липидную эмульсию (не в водный раствор), защищать от света; в расчёт ПП ядра не передаётся.');
   w.push('Уже содержит токоферол (0,64 мг dl-α-токоферола в 1 мл по ANMF Vitamin E): отдельный витамин Е не добавлять без решения врача (S55).');
+  if (p.hypervitaminosis || p.hypersensitivity) return s5Scheme(meta, 'contraindicated', { reason: 'Противопоказание к Виталипиду (инструкция Vitalipid N Infant): ' + [p.hypervitaminosis ? 'гипервитаминоз A, D, E или K' : null, p.hypersensitivity ? 'гиперчувствительность к компонентам' : null].filter(Boolean).join('; ') + '. Решение врача, расчёт не выдаётся; действует независимо от выбора РК или ANMF (G15).', warnings: w, reference: ref });
   if (!p.lipidEmulsionPrescribed) return s5Scheme(meta, 'blocked', { reason: 'Виталипид добавляют только в липидную эмульсию; назначение липидной эмульсии не подтверждено.', warnings: w, reference: ref });
   const per = 4 * p.kg;
   if (key === 'kz') {
@@ -2966,6 +3012,7 @@ function evalFuro(key, p) {
 function evalIvig(key, p) {
   const d = S5.ivig, meta = d[key], w = [], ref = [];
   w.push('Скорость инфузии Privigen (0,5/1/2/4 мл/кг/ч, не более 25 мл/ч) к Иммунорелу НЕ переносится: скорость блокируется до инструкции производителя Иммунорела (S66). Учесть объём в суточном балансе жидкости.');
+  if (p.priorAnaphylaxis) return s5Scheme(meta, 'contraindicated', { reason: 'Анафилаксия или тяжёлая реакция на иммуноглобулин или препараты крови в анамнезе — противопоказание; решение врача, расчёт не выдаётся; действует независимо от выбора РК или ANMF и до проверки согласия (G17).', warnings: w, reference: ref });
   if (!p.consentObtained) return s5Scheme(meta, 'blocked', { reason: 'Информированное согласие не подтверждено (требуется по РК).', warnings: w, reference: ref });
   if (!p.ivigIndicationConfirmed) return s5Scheme(meta, 'blocked', { reason: 'Показание к IVIG при ГБН врачом не подтверждено (S83).', requiresDoctorDecision: true, warnings: w, reference: ref });
   if (p.doseNumber > 1 && !p.repeatNeeded) return s5Scheme(meta, 'blocked', { reason: 'Клиническая необходимость повторного введения врачом не подтверждена (S83).', requiresDoctorDecision: true, warnings: w, reference: ref });
@@ -3022,7 +3069,8 @@ function evalGanc(key, p) {
   if (!p.cbcCurrentConfirmed) gb.push(`актуальность ОАК (${s5Ru(p.cbcHoursAgo, 0)} ч назад) врачом не подтверждена`);
   if (!p.previousDosesChecked) gb.push('предыдущие дозы ганцикловира не сверены');
   if (gb.length) return s5Scheme(meta, 'blocked', { reason: 'Расчёт не выдаётся: ' + gb.join('; ') + ' (S77).', requiresDoctorDecision: true, warnings: w, reference: ref });
-  if (p.platelets < 25) return s5Scheme(meta, 'blocked', { reason: `Тромбоциты ${s5Ru(p.platelets, 0)} ×10⁹/л <25: противопоказание ANMF, кроме тромбоцитопении, обусловленной ЦМВ — решение врача. ${safety}`, requiresDoctorDecision: true, warnings: w, reference: ref });
+  { const lim = key === 'kz' ? 50 : 25, srcN = key === 'kz' ? 'КП РК' : 'ANMF';
+    if (p.platelets < lim) return s5Scheme(meta, 'blocked', { reason: `Тромбоциты ${s5Ru(p.platelets, 0)} ×10⁹/л <${lim}: порог ${srcN} (пороги РК <50 и ANMF <25 не смешиваются); решение врача, в том числе при тромбоцитопении, обусловленной ЦМВ (G8). ${safety}`, requiresDoctorDecision: true, warnings: w, reference: ref }); }
   w.push('Цитотоксичен, высокий риск: готовит только аптека, на отделении не манипулировать; конечная концентрация не выше 10 мг/мл; инфузия 60 мин, лучше центральный доступ; не вводить с другими препаратами; совместимые растворы — глюкоза 5 %, NaCl 0,9 %.');
   w.push(`ОАК давностью ${s5Ru(p.cbcHoursAgo, 0)} ч; мониторинг ANMF: ОАК еженедельно ×6 нед, на 8-й неделе, затем ежемесячно; печёночные пробы ежемесячно; функция почек. Нейтропения (не из-за ЦМВ): отложить до ANC >0,75 и возобновить в половинной дозе.`);
   ref.push('Валганцикловир (РК — 16 мг/кг 2 раза в сутки после курса в/в) — отдельный препарат; в этом расчёте не участвует.');
@@ -3057,6 +3105,7 @@ function evalRani(key, p) {
 }
 function evalBud(key, p) {
   const meta = S5.bud[key], w = ['Глаза закрыть маской при ингаляции; не более 14 дней.'];
+  if (p.hypersensitivity) return s5Scheme(meta, 'contraindicated', { reason: 'Гиперчувствительность к будесониду или вспомогательным веществам — противопоказание; проверка действует независимо от выбора РК или ANMF и до проверки наличия схемы (G16).', src: meta ? undefined : KZ_NONE, warnings: w });
   if (key === 'kz') return s5Scheme(null, 'nodata', { reason: 'В протоколах РК и справочнике отделения схемы будесонида для новорождённых нет.', src: KZ_NONE });
   if (!p.cldConfirmed) return s5Scheme(meta, 'not-applicable', { reason: 'Схема — для хронического заболевания лёгких; диагноз врачом не подтверждён.', warnings: w });
   if (p.courseDay > 14) return s5Scheme(meta, 'blocked', { reason: `День курса ${p.courseDay}: источник — до 14 дней; продолжение за врачом.`, warnings: w });
@@ -3090,7 +3139,16 @@ function s5Plan(id, p) {
 }
 
 // подтверждение формы и концентрации по инструкции конкретного препарата (S85): флаг conc.ok справочника — не подтверждение
-const s5Confirm = (o) => (o.stockConfirmed === true && typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3 ? null : 'форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)');
+const S5_CONF_UNIT = { MgMl: 'мг/мл', GMl: 'г/мл', IU: 'ЕД в капсуле' };
+// S85/S93 (v1.3): числовое совпадение необходимо, но недостаточно — нужны ещё описание формы и подтверждённое по инструкции число, равное используемому в расчёте (допуска нет, значение не подставляется)
+const s5Confirm = (o, key, used) => {
+  if (!(o.stockConfirmed === true && typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3)) return 'форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)';
+  if (!(typeof o.stockForm === 'string' && o.stockForm.trim().length >= 3)) return 'не описана лекарственная форма конкретного препарата отделения (stockForm: форма, объём или масса во флаконе, производитель): совпадение числа концентрации необходимо, но недостаточно для подтверждения формы (S93)';
+  const f = 'stockConfirmed' + key, v = o[f], u = S5_CONF_UNIT[key];
+  if (!(typeof v === 'number' && Number.isFinite(v) && v > 0)) return `не введена концентрация, подтверждённая по инструкции (${f}, ${u}): число, равное используемой в расчёте; значение не подставляется автоматически (S93)`;
+  if (v !== used) return `подтверждённая по инструкции концентрация ${s5Ru(v, 4)} ${u} не совпадает с используемой в расчёте ${s5Ru(used, 4)} ${u}: допуска нет, значение автоматически не меняется (S93)`;
+  return null;
+};
 const S5_FLUID_DRUGS = ['ganc', 'iron', 'ivig', 'amphol'];
 // ── приготовление и объём: доза dose — в единице выбранного варианта схемы (мг, мл, г, ЕД, мг Fe); один путь расчёта
 function s5Prep(id, dose, o) {
@@ -3137,7 +3195,7 @@ function s5Prep(id, dose, o) {
     return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, confirmedSource: o.stockSource ? o.stockSource.trim() : undefined, scheme: o.scheme, option: opt.label, dose, unit: opt.unit, ...x, warnings: (x.warnings || []).concat(sc.status === 'provisional' ? ['Схема предварительная: ' + (sc.reason || 'см. причину в схеме')] : []) };
   };
   const stock = drug.stock;
-  const needStock = () => (stock && stock.ok ? s5Confirm(o) : 'концентрация препарата отделения не подтверждена');
+  const needStock = () => (stock && stock.ok ? (stock.gMl ? s5Confirm(o, 'GMl', stock.gMl) : s5Confirm(o, 'MgMl', stock.mgMl)) : 'концентрация препарата отделения не подтверждена');
   if (id === 'vitk') {
     if (o.formConfirmed !== true) return B('лекарственная форма Амри-К (10 мг/мл) не подтверждена как пригодная для схемы источника: ANMF описывает Konakion MM Paediatric (S50) — врач или фармацевт подтверждает форму (formConfirmed)');
     const m = needStock(); if (m) return B(m);
@@ -3155,7 +3213,7 @@ function s5Prep(id, dose, o) {
   if (id === 'vite') {
     const ci = o.capsuleIU, conf = o.capsuleConfirmed === true;
     if (!(s5Pos(ci) && conf)) return B('содержание витамина Е в капсуле отделения не подтверждено (укажите capsuleIU в ЕД и capsuleConfirmed): число капсул не рассчитывается (S59)');
-    const cm = s5Confirm(o); if (cm) return B(cm);
+    const cm = s5Confirm(o, 'IU', ci); if (cm) return B(cm);
     const n = dose / ci;
     if (Math.abs(n - Math.round(n)) > 0.01 * n || Math.round(n) < 1) return B(`дозе ${s5Ru(dose, 1)} ЕД соответствует ${s5Ru(n, 2)} капсулы: доли капсулы не считаются; нужна жидкая форма или другое содержание`);
     const cnt = Math.round(n), actual = cnt * ci; // после округления фактическая доза проверяется заново (S82)
@@ -3166,7 +3224,7 @@ function s5Prep(id, dose, o) {
   }
   if (id === 'iron') {
     if (!(s5Pos(o.ironMgPerMl) && o.contentConfirmed === true)) return B('содержание элементарного железа в 1 мл препарата не подтверждено (укажите ironMgPerMl и contentConfirmed по упаковке): мл не рассчитывается (S60)');
-    { const cm = s5Confirm(o); if (cm) return B(cm); }
+    { const cm = s5Confirm(o, 'MgMl', o.ironMgPerMl); if (cm) return B(cm); }
     if (P.dietIronMgKgDay > 0 && P.kg) { // итоговая выбранная доза + питание: трактовка суммарного максимума не разрешена (S94)
       const tot = dose / P.kg + P.dietIronMgKgDay;
       if (opt.capDayPerKg && tot > opt.capDayPerKg + 1e-9) return B(`выбранная доза ${s5Ru(dose / P.kg, 2)} мг Fe/кг/сут + питание ${s5Ru(P.dietIronMgKgDay, 1)} = ${s5Ru(tot, 2)} мг/кг/сут превышает максимум ANMF ${opt.capDayPerKg}: считается ли максимум суммарным, не решено — решение врача, объём не выдаётся (S94)`);
@@ -3206,7 +3264,7 @@ function s5Prep(id, dose, o) {
   if (id === 'ganc') {
     if (!(o.pharmacyPrepared === true && s5Pos(o.pharmacyConcMgMl))) return B('цитотоксик: раствор готовит аптека — укажите pharmacyPrepared и концентрацию аптечного раствора pharmacyConcMgMl; на отделении порошок не разводится (S70)');
     if (o.pharmacyConcMgMl > 10 + 1e-9) return B('концентрация выше 10 мг/мл (предел инструкции и ANMF)');
-    { const cm = s5Confirm(o); if (cm) return B(cm); }
+    { const cm = s5Confirm(o, 'MgMl', o.pharmacyConcMgMl); if (cm) return B(cm); }
     const ml = dose / o.pharmacyConcMgMl;
     return fin({ volumeMl: ml, rateMlH: ml, infusionMin: 60, pharmacyConcMgMl: o.pharmacyConcMgMl, warnings: ['Инфузия 60 мин, лучше центральный доступ; не вводить с другими препаратами.'] });
   }
@@ -3227,7 +3285,7 @@ const S5_ISSUES = [
   { id: 'S57', drug: 'vite', kind: 'расхождение единиц', text: 'РК (ПП): 2,8–3,5 мг/кг/сут, не более 11 мг/сут; ANMF: 3 ЕД/кг/сут (2,8–3,5 ЕД) парентерально; 1 ЕД = 0,67 мг d-α-токоферола, но форма токоферола в источниках различается. Единицы не переводятся; парентерально расчёт блокируется, поступление — через Виталипид и липидную эмульсию.' },
   { id: 'S58', drug: 'vite', kind: 'срок пересмотра', text: 'ANMF Vitamin E: срок пересмотра 15/09/2025 прошёл; актуальная версия не проверена. ANMF-препарат — Micel-E 104,7 мг/мл (156 ЕД/мл), с капсулой отделения не совпадает.' },
   { id: 'S59', drug: 'vite', kind: 'неподтверждённое содержание', text: 'Содержание витамина Е в капсуле отделения неизвестно (ЕД или мг, форма токоферола): число капсул считается только при подтверждённом содержании; доли капсулы не считаются.' },
-  { id: 'S60', drug: 'iron', kind: 'неподтверждённое содержание', text: 'Содержание элементарного железа в 1 мл Ферровита-С в перечне не указано. Ferro-Liquid (6 мг Fe/мл) и Maltofer (10 мг Fe/мл) из ANMF — другие препараты; их концентрации не переносятся. Мл и капли блокируются.' },
+  { id: 'S60', drug: 'iron', kind: 'неподтверждённое содержание', text: 'Содержание элементарного железа в 1 мл Ферровита-С в перечне отделения не указано. Документальная концентрация капель Ферровит-С во флаконе 25 мл: 237 мг Fe на 25 мл = 9,48 мг/мл — относится к документу, не к локальному флакону, и не используется для расчёта; объём капли не установлен. iron.stock остаётся пустым, мл и капли заблокированы. Ferro-Liquid (6 мг Fe/мл) и Maltofer (10 мг Fe/мл) из ANMF — другие препараты; их концентрации не переносятся.' },
   { id: 'S61', drug: 'iron', kind: 'клиническое решение', text: 'ANMF: «рассмотреть отсрочку или остановку» при ферритине >350 мкг/л, многократных трансфузиях (особенно >100 мл/кг) или трансфузии за последние 7 суток. Приложение блокирует расчёт и возвращает решение врачу. Железо в/в в приложении не рассчитывается.' },
   { id: 'S62', drug: 'furo', kind: 'уточнено по оригиналу', text: 'ANMF Furosemide v3.0 (errata 27/11/2025), стр. 1: интервал дан по «Corrected gestational age/Postmenstrual age»: <34 нед — 24 ч; ≥34 нед — 12–24 ч; term 0–30 сут — 12 ч; >30 сут — 8–12 ч. Для недоношенных используется текущая ПМВ (S79), «term» — ПМВ ≥37 нед. Неоднозначность: для бывшего недоношенного с ПМВ ≥37 нед источник не говорит, считать ли «0–30/>30 суток» от рождения или от срока — взят более редкий интервал (12 ч), решение врача.' },
   { id: 'S63', drug: 'furo', kind: 'пробел протокола РК', text: 'РК (справочник отделения): путь введения не указан, первоисточник не перепроверен. Ограничения безопасности ANMF (электролиты, гиповолемия, желтуха, интервал не короче ANMF) применены к обеим схемам.' },
@@ -3242,7 +3300,7 @@ const S5_ISSUES = [
   { id: 'S72', drug: 'mydr', kind: 'расхождение концентраций', text: 'Мидримакс крепче рекомендуемых новорождённым капель: фенилэфрин 5 % — в 2 раза выше 2,5 %, тропикамид 0,8 % — в 1,6 раза выше 0,5 %; возрастные ограничения — по инструкции конкретного препарата; схемы капель меньшей концентрации на Мидримакс не переносятся; РК описывает «фиксированную комбинацию», но в тексте — 2,5 % и 0,5 %. Число капель не выдаётся; решение офтальмолога.' },
   { id: 'S73', drug: 'rani', kind: 'неподтверждённый источник', text: 'Ранибизумаб 0,2 мг (0,02 мл) РК; 0,12–0,2 мг (справочник): доза 0,2 мг на глаз при РН подтверждена документацией EMA (предварительно, ссылка ⚠); универсальный минимум 0,1 мл к интравитреальному введению не применяется, приготовление — вне приложения (специализированное оборудование); вводит офтальмолог; КП РК № 166 от 05.08.2022 проверить.' },
   { id: 'S74', drug: 'bud', kind: 'неподтверждённый источник', text: 'Будесонид 500 мкг 2 раза в сутки до 14 дней (максимум 600 мкг): запись справочника, первоисточник не перепроверен.' },
-  { id: 'S75', drug: 'metoc/etam/levo', kind: 'нет данных или противопоказание', text: 'Метоклопрамид: противопоказан до 1 года (EMA 2013) — расчёт не выполняется. Этамзилат и левофлоксацин капли: дозы для новорождённых в источниках нет.' },
+  { id: 'S75', drug: 'metoc/etam/levo', kind: 'нет данных или противопоказание', text: 'Метоклопрамид: противопоказан до 1 года (EMA 2013) — расчёт не выполняется; запрет сохранён. Этамзилат: дозы для новорождённых в найденных источниках нет, источник этамзилата в этой проверке не рассматривался. Левофлоксацин капли: КП РК №166 от 05.08.2022 («Ретинопатия недоношенных») содержит послеоперационную схему глазных капель левофлоксацина или офлоксацина при РН (строки 239–240), а не общую схему для новорождённых; в расчёт не вводится.' },
   { id: 'S76', drug: 'все', kind: 'допущение разработчика', text: 'Минимальный объём 0,1 мл и скорость 0,1 мл/ч; допуск совпадения введённой дозы со схемой 1 % только вниз — допущения, как S31/S35. Подтвердить у фармацевта.' },
   { id: 'S77', drug: 'ganc', kind: 'защита расчёта', text: 'Ганцикловир считается только при подтверждённых: симптомная форма, показание, тяжесть ЦМВ-заболевания, нормальная функция почек (коррекцию при почечной недостаточности приложение не придумывает), печёночный статус, актуальность ОАК, сверка предыдущих доз.' },
   { id: 'S78', drug: 'все', kind: 'предельный объём', text: 'Для ганцикловира, железа, Иммунорела и Амфолипа расчёт требует введённый врачом доступный остаток жидкости — суточный объём за вычетом других назначенных инфузий (ПП, инотропы, антибиотики и др.), а не общий суточный объём, мл/кг/сут — и проверяет суточный объём препарата; при превышении — блок. Приложение другие инфузии само не суммирует: остаток считает врач (инотропы можно взять из вкладки «Инотропы», справочно). Предел ввода — технический (S87).' },
@@ -3252,7 +3310,7 @@ const S5_ISSUES = [
   { id: 'S82', drug: 'vite', kind: 'защита расчёта', text: 'После округления числа капсул повторно проверяется фактическая доза, минимум и суточный максимум; вверх не округляется.' },
   { id: 'S83', drug: 'ivig', kind: 'защита расчёта', text: 'Иммунорел: нужно подтверждение показания (ГБН), клинической необходимости повтора и суммы дозы за 24 ч; остаток до 2 г/кг/сут меньше 0,5 г/кг — блок. Скорости Privigen не переносятся.' },
   { id: 'S84', drug: 'amphol', kind: 'защита расчёта', text: 'Амфолип: нужны подтверждения показания, локализации кандидоза (поражение мочевыводящих путей блокирует: IDSA), функции почек и плана мониторинга. Схемы других форм амфотерицина не переносятся.' },
-  { id: 'S85', drug: 'все', kind: 'подтверждение концентрации', text: 'Флаг conc.ok в drugs.js не равен проверенной инструкции: объём считается только при stockConfirmed и stockSource (документ, серия/дата, кто подтвердил). Без подтверждения объём заблокирован.' },
+  { id: 'S85', drug: 'все', kind: 'подтверждение концентрации', text: 'Флаг conc.ok в drugs.js не равен проверенной инструкции. С v1.3 объём считается только при stockConfirmed, stockSource (документ, серия/дата, кто подтвердил), описании формы stockForm и подтверждённом числе (stockConfirmedMgMl, stockConfirmedGMl или stockConfirmedIU), точно равном используемому в расчёте; числовое совпадение необходимо, но недостаточно. Без подтверждения объём заблокирован.' },
   { id: 'S86', drug: 'vitk', kind: 'предыдущие дозы', text: 'Введённое за 24 ч (givenMg24h) учитывается: при профилактике >0 — противоречие и блок; при лечении VKDB введённое согласуется с номером дозы; суточный максимум не вводится, потому что ANMF его не задаёт («no information in neonates»).' },
   { id: 'S87', drug: 'все', kind: 'допущение разработчика', text: 'Технический предел ввода доступного остатка жидкости (больше 0 и не более 300 мл/кг/сут) и требование источника подтверждения не короче 3 символов — защита от опечаток, не клинические параметры.' },
   { id: 'S88', drug: 'ganc', kind: 'клиническое решение', text: '[журнал G1] Ветка РК: критерий «масса >1800 г» теперь по массе при рождении (КП РК № 185, стационарное лечение), поле birthKg обязательно; тяжёлая постнатальная ЦМВ у глубоко недоношенных выделена отдельным состоянием (cmvForm) — расчёт блокируется, нужен мультидисциплинарный консилиум, критерии врождённой ЦМВ не применяются. Открыто для врача: какую массу брать для дозы (приложение берёт текущую).' },
@@ -3263,6 +3321,10 @@ const S5_ISSUES = [
   { id: 'S93', drug: 'ivig', kind: 'неподтверждённая концентрация', text: 'Иммунорел: в перечне отделения 10 %, 50 мл; на сайте производителя Reliance Life Sciences найдена форма 5 % (ссылка ⚠). Инструкция именно для 10 % не подтверждена; потенциальная двукратная ошибка объёма — предварительный приоритет P1. Концентрацию 10 % на 5 % автоматически не заменять; приготовление и скорость заблокированы.' },
   { id: 'S94', drug: 'iron', kind: 'клиническое решение', text: '[журнал G6] Железо: профилактический уровень 2 мг/кг/сут обеспечивается питанием или препаратом (ANMF Iron v6.0, стр. 1–2); при поступлении из питания >0 схема профилактики блокируется (добавка сверху не предлагается), решение врача. Лечебная доза: итоговая выбранная доза + питание проверяется в s5Prep против максимума 6 мг/кг/сут; при превышении объём не выдаётся. Открыто: считается ли максимум суммарным.' },
   { id: 'S95', drug: 'ganc', kind: 'клиническое решение', text: '[журнал G7] Ганцикловир, ветка РК: КП МЗ РК 2023 ограничивает начало терапии симптомной среднетяжёлой и тяжёлой врождённой ЦМВ первыми 30 сутками жизни. Возраст начала курса = возраст − дни курса; >30 сут — блок и отдельное решение врача; продолжение курса, начатого в срок, отделено от начала. Допущение: дни курса введены врачом приблизительно. Дни курса больше возраста ребёнка — невозможная хронология, блок для обеих схем.' },
+  { id: 'G8', drug: 'ganc', kind: 'исправлено в v1.3', text: 'Ганцикловир: порог тромбоцитов раздельный — РК <50 ×10⁹/л, ANMF <25 ×10⁹/л; пороги не смешиваются, блок с решением врача. Нейтропения и возобновление терапии автоматически не решаются.' },
+  { id: 'G15', drug: 'vitalip', kind: 'исправлено в v1.3', text: 'Виталипид: обязательные hypervitaminosis и hypersensitivity; «да» — противопоказание в обеих схемах до проверки липидной эмульсии.' },
+  { id: 'G16', drug: 'bud', kind: 'исправлено в v1.3', text: 'Будесонид: обязательный hypersensitivity; «да» — противопоказание для обеих схем, в том числе там, где схемы РК нет.' },
+  { id: 'G17', drug: 'ivig', kind: 'исправлено в v1.3', text: 'Иммунорел: обязательный priorAnaphylaxis (анафилаксия на иммуноглобулин или препараты крови); «да» — противопоказание до проверки согласия и схемы; скорость остаётся заблокированной.' },
 ];
 
 
@@ -3332,7 +3394,7 @@ function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Пра�
 /* ── вкладка «Антибиотики»: ввод → abxPlan (две раздельные схемы), ТЛМ, приготовление */
 const abxN=v=>{const s=String(v).trim().replace(',','.');return s===''?undefined:Number(s)};
 const abxB=v=>v===''?undefined:v==='1';
-function abxRead(){const w=abxN($('ab-w').value);return{kg:w===undefined?undefined:w/1000,gaW:abxN($('ab-ga').value),gaD:abxN($('ab-gd').value),pnaD:abxN($('ab-pn').value),indication:$('ab-i').value||undefined,hypothermia:abxB($('ab-h').value),cox:abxB($('ab-c').value),renal:$('ab-r').value||undefined,severe:abxB($('ab-sv').value),mdrGramNeg:abxB($('ab-md').value),egfr:abxN($('ab-e').value),crcl:abxN($('ab-k').value)}}
+function abxRead(){const w=abxN($('ab-w').value);return{kg:w===undefined?undefined:w/1000,gaW:abxN($('ab-ga').value),gaD:abxN($('ab-gd').value),pnaD:abxN($('ab-pn').value),indication:$('ab-i').value||undefined,hypothermia:abxB($('ab-h').value),cox:abxB($('ab-c').value),renal:$('ab-r').value||undefined,severe:abxB($('ab-sv').value),concurrentAminoglycoside:abxB($('ab-ag').value),mdrGramNeg:abxB($('ab-md').value),egfr:abxN($('ab-e').value),crcl:abxN($('ab-k').value)}}
 const abxF=(x,d=1)=>{const r=Math.round(x*Math.pow(10,d))/Math.pow(10,d);return String(r).replace('.',',')};
 const abxR=(r,u,d)=>r.lo===r.hi?abxF(r.lo,d)+' '+u:abxF(r.lo,d)+'–'+abxF(r.hi,d)+' '+u;
 function abxOpt(o){let h=`<div class="ab-o"><b>${esc(o.label||'')}</b><br>${abxR(o.doseMgKg,'мг/кг',2)} → <b>${abxR(o.doseMg,'мг',2)}</b>${o.route?' · '+(o.route==='po'?'внутрь':'в/в'):''}`;
@@ -3349,16 +3411,16 @@ function abxScheme(s,title){const st={ok:'',ambiguous:'<span class="ab-s amb">с
  if((s.tdm||[]).length)h+=`<div class="ab-i"><b>ТЛМ / мониторинг:</b><br>${s.tdm.map(esc).join('<br>')}</div>`;return h+'</div>'}
 function abxRender(){const id=$('ab-d').value,p=abxRead(),pl=abxPlan(id,p),dr=ABX[id];let h='';
  if(pl.errors&&pl.errors.length)h+=`<div class="ab-c"><span class="ab-s bad">ошибка ввода</span> ${pl.errors.map(esc).join('; ')}</div>`;
- else if(pl.missing&&pl.missing.length)h+=`<div class="ab-c"><span class="ab-s amb">расчёта нет</span> Не заполнено: ${pl.missing.map(k=>({kg:'масса',gaW:'ГВ (недели)',gaD:'ГВ (дни)',pnaD:'возраст, сут',indication:'показание',hypothermia:'гипотермия',cox:'ибупрофен/индометацин',renal:'функция почек'}[k]||k)).join(', ')}. Значения по умолчанию не подставляются.</div>`;
+ else if(pl.missing&&pl.missing.length)h+=`<div class="ab-c"><span class="ab-s amb">расчёта нет</span> Не заполнено: ${pl.missing.map(k=>({kg:'масса',gaW:'ГВ (недели)',gaD:'ГВ (дни)',pnaD:'возраст, сут',indication:'показание',hypothermia:'гипотермия',cox:'ибупрофен/индометацин',renal:'функция почек',concurrentAminoglycoside:'одновременный второй аминогликозид'}[k]||k)).join(', ')}. Значения по умолчанию не подставляются.</div>`;
  else h+=`<div class="ab-i">ГВ ${p.gaW}+${p.gaD}, ПМВ сейчас ${abxF(pl.patient.pma,1)} нед, масса ${abxF(p.kg*1000,0)} г</div><div class="ab-g">${abxScheme(pl.schemes.kz,'Протокол РК')}${abxScheme(pl.schemes.anmf,'ANMF (международные)')}</div>`;
- if(['genta','amik','vanco'].includes(id))h+=`<div class="ab-c" style="margin-top:12px"><h3>Терапевтический лекарственный мониторинг (ANMF)</h3><div class="ab-i">Рекомендация выдаётся только при подтверждённом типе измерения и согласованных номере дозы и времени.</div><div class="ab-f"><label>Тип<select id="ab-tt">${id==='genta'?'<option value="level22">через 22 ч после 2-й дозы</option>':''}<option value="trough">остаточная (перед дозой)</option><option value="peak">пиковая</option></select></label><label>Концентрация, мг/л<input id="ab-tv" inputmode="decimal"></label><label>Номер дозы<input id="ab-tn" inputmode="numeric"></label><label>Начало дозы<input id="ab-t1" type="datetime-local"></label><label>Конец инфузии<input id="ab-t2" type="datetime-local"></label><label>Время забора<input id="ab-t3" type="datetime-local"></label><label>Следующая доза<input id="ab-t4" type="datetime-local"></label><label style="flex-direction:row;align-items:center;gap:5px"><input id="ab-tc" type="checkbox" style="min-width:0"> тип измерения подтверждаю</label></div><div id="ab-tr"></div></div>`;
+ if(['genta','amik','vanco'].includes(id))h+=`<div class="ab-c" style="margin-top:12px"><h3>Терапевтический лекарственный мониторинг (ANMF)</h3><div class="ab-i">Рекомендация выдаётся только при подтверждённом типе измерения и согласованных номере дозы и времени.</div><div class="ab-f"><label>Тип<select id="ab-tt">${id==='genta'?'<option value="level22">через 22 ч после 2-й дозы</option>':''}<option value="trough">остаточная (перед дозой)</option><option value="peak">пиковая</option></select></label><label>Концентрация, мг/л<input id="ab-tv" inputmode="decimal"></label><label>Номер дозы<input id="ab-tn" inputmode="numeric"></label><label>Номер дозы — это<select id="ab-tk"><option value="">—</option><option value="given">уже введённая</option><option value="upcoming">предстоящая</option></select></label>${id==='vanco'?'<label>Режим ванкомицина<select id="ab-tx"><option value="">—</option><option value="initial">начальный</option><option value="changed">после изменения режима</option></select></label><label>Доз после смены режима<input id="ab-td" inputmode="numeric"></label>':''}<label>Начало дозы<input id="ab-t1" type="datetime-local"></label><label>Конец инфузии<input id="ab-t2" type="datetime-local"></label><label>Время забора<input id="ab-t3" type="datetime-local"></label><label>Следующая доза<input id="ab-t4" type="datetime-local"></label><label style="flex-direction:row;align-items:center;gap:5px"><input id="ab-tc" type="checkbox" style="min-width:0"> тип измерения подтверждаю</label></div><div id="ab-tr"></div></div>`;
  h+=`<div class="ab-c" style="margin-top:12px"><h3>Приготовление и скорость</h3><div class="ab-i">${esc(dr.prep.note||'')}</div><div class="ab-f"><label>Схема источника<select id="ab-ps"><option value="">— выберите —</option><option value="kz">Протокол РК</option><option value="anmf">ANMF</option></select></label><label>Вариант схемы<select id="ab-po"><option value="">авто (если один)</option></select></label><label>Доза, мг<input id="ab-pd" inputmode="decimal"></label><label>Время инфузии, мин<input id="ab-pm" inputmode="decimal"></label>${(dr.prep.recipes||[]).length?`<label>Способ<select id="ab-pr"><option value="">— выберите —</option>${dr.prep.recipes.map(r=>`<option value="${esc(r.key)}">${esc(r.label)}</option>`).join('')}</select></label><label>Венозный доступ<select id="ab-pa"><option value="">—</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label>`:''}</div><div id="ab-pr-out"></div></div>`;
  const is=ABX_ISSUES.filter(i=>i.drug===id||i.drug==='all');
  h+=`<details class="ab-c" style="margin-top:12px"><summary><b>Спорные места и пробелы источников (${is.length})</b> — решает врач или фармацевт</summary>${is.map(i=>`<div class="ab-i"><b>${esc(i.id)}</b> · ${esc(i.kind)} · ${esc(i.src)}: ${esc(i.text)}</div>`).join('')}</details>`;
  $('ab-out').innerHTML=h;abxTdmRun();abxPrepRun()}
 function abxTdmRun(){const e=$('ab-tr');if(!e)return;const v=abxN($('ab-tv').value);if(v===undefined){e.innerHTML='<div class="ab-i">Введите концентрацию.</div>';return}
  const tm=k=>{const x=$(k).value;return x===''?undefined:Date.parse(x)};
- const q={type:$('ab-tt').value,value:v,typeConfirmed:$('ab-tc').checked,doseNumber:abxN($('ab-tn').value),doseStart:tm('ab-t1'),infusionEnd:tm('ab-t2'),sampleTime:tm('ab-t3'),nextDoseTime:tm('ab-t4'),patient:abxRead()};
+ const q={type:$('ab-tt').value,value:v,typeConfirmed:$('ab-tc').checked,doseNumber:abxN($('ab-tn').value),doseNumberKind:$('ab-tk').value||undefined,regimenContext:$('ab-tx')?($('ab-tx').value||undefined):undefined,dosesSinceChange:$('ab-td')?abxN($('ab-td').value):undefined,doseStart:tm('ab-t1'),infusionEnd:tm('ab-t2'),sampleTime:tm('ab-t3'),nextDoseTime:tm('ab-t4'),patient:abxRead()};
  const r=abxTdm($('ab-d').value,q);const lab={blocked:'заблокировано',ok:'в цели',ambiguous:'спорное место источника','out-of-target':'вне цели',invalid:'ошибка ввода',nodata:'нет данных',unconfirmed:'тип не подтверждён',incomplete:'не хватает данных','timing-mismatch':'время не соответствует типу измерения'}[r.status]||r.status;
  e.innerHTML=`<span class="ab-s ${r.status==='ok'?'':r.status==='ambiguous'||r.status==='incomplete'||r.status==='unconfirmed'?'amb':'bad'}">${esc(lab)}</span> ${r.action?esc(r.action):'<i>рекомендации нет</i>'}${r.note?`<div class="ab-i">${esc(r.note)}</div>`:''}`}
 function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').value,sc=$('ab-ps').value,p=abxRead(),pl=abxPlan(id,p),po=$('ab-po');
@@ -3370,8 +3432,8 @@ function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').val
  else h+=`<div class="ab-o">Взять <b>${abxF(r.volumeMl,3)} мл</b> раствора ${abxF(r.finalConcMgMl,2)} мг/мл (конечный объём ${abxF(r.finalMl,1)} мл); ${r.rateMlH===undefined?'<b>скорость не выдаётся</b> (время инфузии не подтверждено источником)':'скорость <b>'+abxF(r.rateMlH,2)+' мл/ч</b>'}${r.provisional?' · <i>схема предварительная</i>':''}</div>`+(r.reconstitute?`<div class="ab-i">1) восстановление: флакон ${r.reconstitute.vialMg} мг + ${abxF(r.reconstitute.addMl,1)} мл (${esc(r.reconstitute.diluent)}) → ${abxF(r.reconstitute.concMgMl,1)} мг/мл<br>2) разведение: взять ${abxF(r.dilute.drawMl,1)} мл + ${abxF(r.dilute.addMl,1)} мл (${esc(r.dilute.diluent)}) → ${abxF(r.dilute.finalMl,1)} мл, ${abxF(r.dilute.finalConcMgMl,1)} мг/мл</div>`:'')+(r.warnings||[]).map(w=>`<div class="ab-w">${esc(w)}</div>`).join('');
  if((r.reference||[]).length)h+=`<div class="ab-i"><b>Справочно (ANMF, не для расчёта):</b><br>${r.reference.map(esc).join('<br>')}</div>`;e.innerHTML=h}
 function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Object.values(ABX).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('ab-i').innerHTML+=INDICATIONS.map(k=>`<option value="${k}">${esc(IND_RU[k])}</option>`).join('')}
-document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
-document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
+document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
 rulesRender();
 const tabs={calc:['view-calc','tab-calc'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
 /* ── вкладка «Лёгкие · ОАП · флуконазол» (этап 3): ввод → s3Plan (две раздельные схемы), график дексаметазона, объём → s3Prep */
@@ -3379,9 +3441,9 @@ const S3_YN=[['1','да'],['0','нет']];
 const S3UI={
  curo:[['indication','Показание','sel',[['rds','РДС'],['mas','МАС'],['prophylaxis','профилактика']]],['doseNumber','Номер дозы','int'],['hoursSincePrev','Часов с предыдущей дозы','num']],
  dexa:[['untreatedInfection','Нелеченая системная инфекция','bool'],['nsaid','НПВП по поводу ОАП одновременно','bool'],['regimen','Схема (выбирает врач)','sel',[['dart','DART (низкая)'],['moderate','умеренная'],['high','высокая'],['preext','перед экстубацией']]]],
- ibu:[['hsPda','ГЗОАП подтверждён врачом','bool'],['urineMlKgH','Диурез за 8 ч, мл/кг/ч','num'],['creatinine','Креатинин, мкмоль/л','num'],['urea','Мочевина, ммоль/л','num'],['thrombocytopenia','Тромбоцитопения','bool'],['bleeding','Коагулопатия / кровотечение','bool'],['nec','НЭК / перфорация','bool'],['severeInfection','Тяжёлая инфекция','bool'],['ductDependentChd','Протокозависимый ВПС','bool'],['pulmHtn','Лёгочная гипертензия','bool'],['severeJaundice','Выраженная желтуха','bool'],['courseNumber','Номер курса (1–3)','int'],['courseDay','День курса (1–3)','int'],['ageHoursAtStart','Возраст при начале курса, часов жизни','num'],['pdaReassessed','ГЗОАП повторно оценён (для курса 2–3)','bool'],['prevDosesMgKg','Предыдущие введения курса, мг/кг через запятую (день 2–3)','list'],['hoursSincePrev','Часов с предыдущего введения (день 2–3)','num']],
- para:[['purpose','Цель','sel',[['pda','ГЗОАП'],['analgesia','обезболивание / жар']]],['hsPda','ГЗОАП подтверждён врачом (для цели ГЗОАП)','bool'],['liverDisease','Активное заболевание печени','bool'],['liverInjurySigns','Признаки повреждения печени','bool'],['alt','АЛТ, Ед/л (необязательно)','num'],['renalImpairment','Нарушение функции почек','bool'],['hypothermia','Гипотермия','bool'],['sepsis','Сепсис','bool'],['dehydration','Дегидратация','bool'],['given24hMgKg','Введено за последние 24 ч, мг/кг','num']],
- fluc:[['indication','Показание','sel',[['treatment','лечение'],['prophylaxis','профилактика']]],['doseNumber','Номер дозы (лечение)','int'],['creatinine','Креатинин, мкмоль/л','num'],['arrhythmia','Нарушения ритма','bool'],['qtDrugs','Препараты, удлиняющие QT','bool'],['birthKg','Масса при рождении, г (профилактика РК)','g'],['highFungalRateUnit','Отделение с высокой частотой инвазивных грибковых инфекций','bool'],['postCandidaSepsisTreated','Профилактика после курса лечения кандидозного сепсиса (ANMF)','bool']]};
+ ibu:[['hsPda','ГЗОАП подтверждён врачом','bool'],['urineMlKgH','Диурез за 8 ч, мл/кг/ч','num'],['creatinine','Креатинин, мкмоль/л','num'],['urea','Мочевина, ммоль/л','num'],['thrombocytopenia','Тромбоцитопения','bool'],['bleeding','Коагулопатия / кровотечение','bool'],['nec','НЭК / перфорация','bool'],['severeInfection','Тяжёлая инфекция','bool'],['ductDependentChd','Протокозависимый ВПС','bool'],['pulmHtn','Лёгочная гипертензия','bool'],['severeJaundice','Выраженная желтуха','bool'],['courseNumber','Номер курса (1–3)','int'],['courseDay','День курса (1–3)','int'],['ageHoursAtStart','Возраст при начале курса, часов жизни','num'],['hoursSinceCourseStart','Часов с начала курса (при дне курса >1)','num'],['pdaReassessed','ГЗОАП повторно оценён (для курса 2–3)','bool'],['prevDosesMgKg','Предыдущие введения курса, мг/кг через запятую (день 2–3)','list'],['hoursSincePrev','Часов с предыдущего введения (день 2–3)','num']],
+ para:[['purpose','Цель','sel',[['pda','ГЗОАП'],['analgesia','обезболивание / жар']]],['hsPda','ГЗОАП подтверждён врачом (для цели ГЗОАП)','bool'],['liverDisease','Активное заболевание печени','bool'],['liverInjurySigns','Признаки повреждения печени','bool'],['alt','АЛТ, Ед/л (необязательно)','num'],['renalImpairment','Нарушение функции почек','bool'],['hypothermia','Гипотермия','bool'],['sepsis','Сепсис','bool'],['dehydration','Дегидратация','bool'],['given24hMgKg','Введено за последние 24 ч, мг/кг','num'],['courseState','Состояние курса','sel',[['start','начало курса'],['continuation','продолжение курса']]],['hoursSincePrev','Часов с предыдущей дозы (при продолжении)','num']],
+ fluc:[['indication','Показание','sel',[['treatment','лечение'],['prophylaxis','профилактика']]],['doseNumber','Номер дозы (лечение)','int'],['creatinine','Креатинин, мкмоль/л','num'],['arrhythmia','Нарушения ритма','bool'],['qtDrugs','Препараты, удлиняющие QT','bool'],['birthKg','Масса при рождении, г (профилактика РК)','g'],['highFungalRateUnit','Отделение с высокой частотой инвазивных грибковых инфекций','bool'],['postCandidaSepsisTreated','Профилактика после курса лечения кандидозного сепсиса (ANMF)','bool'],['hypersensitivity','Гиперчувствительность к азолам','bool']]};
 S3UI.surv=S3UI.curo;
 const S3_ROUTES={curo:[['ett','интратрахеально']],surv:[['ett','интратрахеально']],dexa:[['iv','в/в'],['oral','внутрь']],ibu:[['oral','внутрь'],['iv','в/в']],para:[['oral','внутрь'],['iv','в/в'],['rectal','ректально']],fluc:[['iv','в/в'],['oral','внутрь']]};
 const s3Vals={};
@@ -3418,7 +3480,7 @@ function s3Render(){const id=$('s3-d').value,p=s3Read(),pl=s3Plan(id,p);let h=''
 function s3PrepRun(){const e=$('s3p-out'),id=$('s3-d').value,sc=$('s3p-s').value,d=abxN($('s3p-d').value);
  if(!sc){e.innerHTML='<div class="ab-i">Выберите схему источника: объём зависит от выбранной схемы, показания и дозы.</div>';return}
  if(d===undefined){e.innerHTML='<div class="ab-i">Введите дозу в мг (по выбранному варианту схемы).</div>';return}
- const oi=$('s3p-o').value,r=s3Prep(id,d,{patient:s3Read(),scheme:sc,route:$('s3p-r').value,optionIndex:oi===''?undefined:Number(oi),infusionMin:abxN($('s3p-i').value)});
+ const oi=$('s3p-o').value,r=s3Prep(id,d,{patient:s3Read(),scheme:sc,route:$('s3p-r').value,optionIndex:oi===''?undefined:Number(oi),infusionMin:abxN($('s3p-i').value),loadingDoseApproved:$('s3p-la').value==='1'?true:undefined});
  if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
  let h=`<div class="ab-o">Объём: <b>${s3uRu(r.volumeMl,2)} мл</b>${r.mlPerKg?' ('+s3uRu(r.mlPerKg,2)+' мл/кг)':''}${r.rateMlH!==undefined?'; скорость <b>'+s3uRu(r.rateMlH,1)+' мл/ч</b>':''} · концентрация ${s3uRu(r.stockMgMl,2)} мг/мл${r.provisional?' · <i>схема предварительная</i>':''}</div>`;
  for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h}
@@ -3493,15 +3555,15 @@ const S5U_YN=[['1','да'],['0','нет']];
 const S5U_FSAFE=[['severeHypoK','Тяжёлая гипокалиемия','bool'],['severeHypoNa','Тяжёлая гипонатриемия','bool'],['hypovolaemia','Гиповолемия / дегидратация','bool'],['hypotension','Артериальная гипотензия','bool'],['severeJaundice','Тяжёлая желтуха (риск энцефалопатии)','bool'],['hypersensitivity','Гиперчувствительность (в том числе к сульфаниламидам)','bool']];
 const S5UI={
  vitk:[['birthKg','Масса при рождении, г','g'],['indication','Показание','sel',[['prophylaxis','профилактика (ANMF)'],['vkdb','лечение VKDB (ANMF)'],['hdn','ГБН (РК)'],['rds','РДС (РК)']]],['route','Путь','sel',[['im','в/м'],['iv','в/в']]],['givenMg24h','Введено витамина K за 24 ч, мг','num'],['prophylaxisGiven','Профилактическая доза уже введена (при профилактике)','bool'],['cannotUseImOral','В/м и внутрь невозможны (в/в)','bool'],['doctorPresent','Врач присутствует при в/в введении','bool'],['doseNumber','Номер дозы (лечение VKDB)','int'],['hoursSincePrev','Часов с предыдущей дозы','num']],
- vitalip:[['lipidEmulsionPrescribed','Липидная эмульсия назначена (Виталипид — только в неё)','bool']],
+ vitalip:[['lipidEmulsionPrescribed','Липидная эмульсия назначена (Виталипид — только в неё)','bool'],['hypervitaminosis','Гипервитаминоз','bool'],['hypersensitivity','Гиперчувствительность к компонентам','bool']],
  vite:[['route','Путь','sel',[['oral','внутрь'],['parenteral','парентерально']]]],
  iron:[['indication','Показание','sel',[['prophylaxis','профилактика (недоношенные)'],['anemia','лечение анемии / эритропоэтин']]],['ferritin','Ферритин, мкг/л','num'],['birthKg','Масса при рождении, г (критерий профилактики)','g'],['multipleTransfusions','Многократные трансфузии','bool'],['transfusionLast7d','Трансфузия за последние 7 суток','bool'],['dietIronKnown','Поступление железа из питания, обогатителей и ПП известно (если не известно — расчёта нет, ноль не подставляется)','bool'],['dietIronMgKgDay','Железо из питания и обогатителей, мг/кг/сут (0 — только если подтверждено)','num']],
  furo:[['indication','Показание','sel',[['oliguria','диурез <1 мл/кг/ч (РК)'],['chd','ВПС (РК)'],['other','другое (только ANMF)']]],['urineMlKgH','Диурез, мл/кг/ч (при олигурии)','num'],['route','Путь','sel',[['iv','в/в'],['oral','внутрь']]],['mode','Режим','sel',[['bolus','болюс'],['infusion','инфузия']]],['firstDose','Первая доза','bool'],['hoursSincePrev','Часов с предыдущей дозы','num']].concat(S5U_FSAFE),
- ivig:[['consentObtained','Информированное согласие получено','bool'],['ivigIndicationConfirmed','Показание к IVIG при ГБН подтверждено врачом','bool'],['doseNumber','Номер дозы','int'],['hoursSincePrev','Часов с предыдущей дозы (при повторе)','num'],['repeatNeeded','Клиническая необходимость повтора подтверждена (при повторе)','bool'],['givenGKg24h','Введено за 24 ч, г/кг','num']],
+ ivig:[['consentObtained','Информированное согласие получено','bool'],['ivigIndicationConfirmed','Показание к IVIG при ГБН подтверждено врачом','bool'],['doseNumber','Номер дозы','int'],['hoursSincePrev','Часов с предыдущей дозы (при повторе)','num'],['repeatNeeded','Клиническая необходимость повтора подтверждена (при повторе)','bool'],['givenGKg24h','Введено за 24 ч, г/кг','num'],['priorAnaphylaxis','Анафилаксия на иммуноглобулин в анамнезе','bool']],
  amphol:[['formLipidComplex','Препарат — именно липидный комплекс (Амфолип)','bool'],['ampIndicationConfirmed','Показание подтверждено врачом','bool'],['candidiasisSite','Локализация кандидоза','sel',[['systemic','системный / инвазивный'],['urinary','мочевыводящие пути'],['other','другая']]],['renalFunctionChecked','Функция почек оценена','bool'],['monitoringPlanned','План мониторинга подтверждён','bool']],
  ganc:[['birthKg','Масса при рождении, г (критерий РК >1800 г)','g'],['cmvForm','Форма ЦМВ-инфекции','sel',[['congenital','врождённая ЦМВ-инфекция'],['severePostnatal','тяжёлая постнатальная у глубоко недоношенных (консилиум, расчёта нет)']]],['anc','Нейтрофилы (ANC), ×10⁹/л','num'],['platelets','Тромбоциты, ×10⁹/л','num'],['hbGL','Гемоглобин, г/л','num'],['hypersensitivity','Гиперчувствительность к ганцикловиру / ацикловиру','bool'],['symptomatic','Симптомная врождённая ЦМВ-инфекция','bool'],['cmvIndicationConfirmed','Показание к терапии подтверждено врачом','bool'],['cmvSeverityConfirmed','Тяжесть ЦМВ-заболевания подтверждена','bool'],['renalFunctionNormal','Функция почек нормальная (подтверждено)','bool'],['liverChecked','Печёночный статус оценён','bool'],['cbcHoursAgo','Давность ОАК, ч','num'],['cbcCurrentConfirmed','Актуальность ОАК подтверждена врачом','bool'],['previousDosesChecked','Предыдущие дозы ганцикловира сверены','bool'],['courseDays','Дней курса уже проведено','int']],
  mydr:[['ophthalmologistOrder','Назначение офтальмолога есть','bool']],rani:[['ophthalmologistOrder','Назначение офтальмолога есть','bool']],
- bud:[['cldConfirmed','Хроническое заболевание лёгких подтверждено врачом','bool'],['courseDay','День курса','int']]};
+ bud:[['cldConfirmed','Хроническое заболевание лёгких подтверждено врачом','bool'],['courseDay','День курса','int'],['hypersensitivity','Гиперчувствительность к будесониду','bool']]};
 const S5UP={
  vitk:[['formConfirmed','Форма Амри-К подтверждена врачом / фармацевтом для этой схемы','bool'],['diluent','Растворитель (в/в)','sel',[['glucose5','глюкоза 5 %'],['nacl09','NaCl 0,9 %']]]],
  vite:[['capsuleIU','Содержание в капсуле, ЕД','num'],['capsuleConfirmed','Содержание подтверждено по упаковке','bool']],
@@ -3509,7 +3571,7 @@ const S5UP={
  furo:[['route','Способ','sel',[['iv','в/в'],['oral','внутрь']]],['diluted','Болюс: разведение 0,5 мг/мл','bool'],['strength','Инфузия: крепость','sel',[['single','single, 0,5 мг/кг/мл'],['double','double, 1 мг/кг/мл']]]],
  ganc:[['pharmacyPrepared','Раствор готовит аптека','bool'],['pharmacyConcMgMl','Концентрация раствора аптеки, мг/мл','num']]};
 const S5U_TITLE={kz:'Протокол РК / справочник отделения',anmf:'ANMF (международные)',idsa:'IDSA (альтернатива, справочник)'};
-const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['fluidBudgetMlKgDay','Доступный остаток жидкости, мл/кг/сут: суточный объём минус другие назначенные инфузии (не общий объём)','num']];
+const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['stockForm','Лекарственная форма отделения (как в инструкции)','t'],['stockConfirmedMgMl','Подтверждённая концентрация, мг/мл (число должно совпасть с расчётом)','num'],['stockConfirmedGMl','Подтверждённая концентрация, г/мл (для Иммунорела)','num'],['stockConfirmedIU','Подтверждённое содержание, ЕД в капсуле (витамин E)','num'],['fluidBudgetMlKgDay','Доступный остаток жидкости, мл/кг/сут: суточный объём минус другие назначенные инфузии (не общий объём)','num']];
 const s5Vals={},s5pVals={};
 const s5uF=(c,vals)=>c.map(([k,l,t,o])=>{const v=vals[k];const f=t==='t'?`<input data-k="${k}" autocomplete="off" value="${esc(v||'')}">`:t==='bool'?`<select data-k="${k}"><option value="">—</option>${S5U_YN.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">— выберите —</option>${o.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(v||'')}">`;return `<label>${esc(l)}${f}</label>`}).join('');
 const s5uRd=(sel,c,vals)=>{const g=k=>{const e=document.querySelector(sel+' [data-k="'+k+'"]');return e?e.value:''};const o={};for(const [k,,t] of c){const v=g(k);o[k]=t==='t'?(v.trim()===''?undefined:v.trim()):t==='bool'?abxB(v):t==='sel'?(v||undefined):t==='g'?(abxN(v)===undefined?undefined:abxN(v)/1000):abxN(v)}document.querySelectorAll(sel+' [data-k]').forEach(e=>{vals[e.dataset.k]=e.value});return o};
