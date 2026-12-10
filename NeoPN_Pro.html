@@ -2087,14 +2087,15 @@ function elyConv(id, o) {
   const units = ['mmol', 'mEq', 'mgElem', 'mgSalt'];
   if (!units.includes(o.unit)) return B('единица: mmol, mEq, mgElem или mgSalt');
   if (typeof o.value !== 'number' || !Number.isFinite(o.value) || o.value < 0) return B('значение — неотрицательное конечное число');
-  if (o.unit === 'mgSalt' || o.unit === 'mgElem' ? false : false) return B('');
   if (o.unit === 'mgSalt' && !fkey) return B('форма соли не выбрана: ' + Object.keys(forms).join(' или '));
   if (fkey && !forms[fkey]) return B('неизвестная форма соли');
   const mmol = o.unit === 'mmol' ? o.value : o.unit === 'mEq' ? o.value / el.z : o.unit === 'mgElem' ? o.value / el.mass : o.value / forms[fkey].M;
   const out = { clinicalReady: false, elem: ELY_ELEM_OF[id], mmol, mEq: mmol * el.z, mgElem: mmol * el.mass };
   if (fkey) { out.form = fkey; out.mgSalt = mmol * forms[fkey].M; }
+  if (!eAllFinite(out)) return B('результат пересчёта не конечное число: значение вне допустимого диапазона');
   return out;
 }
+const eAllFinite = (x) => (typeof x === 'number' ? Number.isFinite(x) : Array.isArray(x) ? x.every(eAllFinite) : x && typeof x === 'object' ? Object.values(x).every(eAllFinite) : true);
 const elyMmolPerMl = (id, saltMgMl, form) => { const f = ELY_FORMS[id] && ELY_FORMS[id][form]; return f ? saltMgMl / f.M : undefined; };
 
 // ── проверка входных данных
@@ -2114,15 +2115,17 @@ const ELY_FIELDS = {
   indication: [null, 'показание'],
   given24hMmolKg: [(v) => eNum(v) && v >= 0 && v <= 10, 'введено за последние 24 ч: 0–10 ммоль/кг'],
   glucoseMmol: [(v) => eNum(v) && v >= 0 && v <= 40, 'глюкоза крови: 0–40 ммоль/л'],
+  kLabHoursAgo: [(v) => eNum(v) && v >= 0 && v <= 720, 'давность анализа калия: 0–720 ч'],
+  prevBolusMlKg: [(v) => eNum(v) && v >= 0 && v <= 200, 'ранее введённые болюсы: 0–200 мл/кг'],
 };
-const ELY_BOOLS = ['hyperkalaemia', 'oliguriaAzotaemia', 'heartBlockOrVf', 'acuteDehydration', 'otherKContra', 'urineOutputOk', 'ecgChanges', 'fluidContainsK', 'renalCardiacImpairment', 'bicarbSameLine', 'cardiacArrest', 'centralLine', 'heartBlock', 'myocardialDamage', 'renalImpairment', 'renalOliguria', 'cardiacFailureOrOedema', 'symptomatic'];
+const ELY_BOOLS = ['hyperkalaemia', 'oliguriaAzotaemia', 'heartBlockOrVf', 'acuteDehydration', 'otherKContra', 'urineOutputOk', 'ecgChanges', 'fluidContainsK', 'renalCardiacImpairment', 'bicarbSameLine', 'hypovolaemiaConfirmed', 'cardiacArrest', 'centralLine', 'heartBlock', 'myocardialDamage', 'renalImpairment', 'renalOliguria', 'cardiacFailureOrOedema', 'symptomatic'];
 const ELY_IND = { cagl: ['hypocalcaemia', 'hyperkalaemia', 'mgToxicity', 'ccbOverdose', 'exchange'], mg: ['hypomagnesaemia'] };
 function elyRequired(id, p) {
   const r = ['kg', 'gaW', 'gaD', 'pnaD', 'scenario'], c = p && p.scenario === 'correction', m = p && p.scenario === 'maintenance';
-  if (id === 'kcl') { r.push('hyperkalaemia', 'oliguriaAzotaemia', 'heartBlockOrVf', 'acuteDehydration', 'otherKContra', 'urineOutputOk', 'fluidContainsK'); if (c) r.push('serumK', 'ecgChanges'); if (m) r.push('phase'); }
+  if (id === 'kcl') { r.push('hyperkalaemia', 'oliguriaAzotaemia', 'heartBlockOrVf', 'acuteDehydration', 'otherKContra', 'urineOutputOk', 'fluidContainsK'); if (c) r.push('serumK', 'ecgChanges', 'kLabHoursAgo'); if (m) r.push('phase'); }
   if (id === 'cagl') { r.push('renalCardiacImpairment', 'bicarbSameLine', 'cardiacArrest', 'given24hMmolKg'); if (c) r.push('indication', 'hrBpm', 'centralLine'); if (m) r.push('group', 'hrBpm', 'centralLine'); }
   if (id === 'mg') { r.push('heartBlock', 'myocardialDamage', 'renalImpairment'); if (c) r.push('indication'); if (m) r.push('group'); }
-  if (id === 'nacl') { r.push('renalOliguria', 'cardiacFailureOrOedema'); if (m) r.push('phase'); }
+  if (id === 'nacl') { r.push('renalOliguria', 'cardiacFailureOrOedema'); if (c) r.push('hypovolaemiaConfirmed', 'prevBolusMlKg'); if (m) r.push('phase'); }
   if (id === 'glu10') { if (c) r.push('symptomatic', 'glucoseMmol'); }
   return r;
 }
@@ -2198,44 +2201,49 @@ function eContra(id, p) {
 }
 
 // ── калия хлорид
+const ELYK_ANMF_STABLE = { I: [0, 3], II: [1, 3], III_lt1500: [2, 5], III_ge1500: [1.5, 3] }; // ANMF KCl v4.1, Evidence (ESPGHAN 2018), стр. 4–5 по данным ревью; оригинал в этой среде не открывался
 function evalKcl(key, p) {
   const c = p.scenario === 'correction', ref = [];
   const warn = ['Болюсное введение калия хлорида не рассчитывается. Калий вводится только разведённым и только инфузией; не добавлять в пакет, уже содержащий калий; не добавлять в висящий пакет.'];
+  const meta = key === 'anmf' ? eSrc.kcl : eKz;
+  const hit = eContra('kcl', p);
+  if (p.fluidContainsK) hit.push('в инфузионном пакете уже есть калий (калий НЕ добавлять в раствор, уже содержащий калий)');
+  if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Противопоказания и запреты (действуют для любой схемы): ' + hit.join('; ') + '.', warnings: warn, reference: ref });
   if (key === 'anmf') {
-    const meta = eSrc.kcl; const hit = eContra('kcl', p);
-    if (p.fluidContainsK) hit.push('в инфузионном пакете уже есть калий (ANMF: калий НЕ добавлять в раствор, уже содержащий калий)');
-    if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Противопоказания и запреты ANMF: ' + hit.join('; ') + '.', warnings: warn, reference: ref });
-    ref.push('ANMF: при критической гипокалиемии (K <1,5 ммоль/л или изменения ЭКГ) — непрерывный ЭКГ-контроль, начальная доза 0,5 ммоль/кг/ч не более 2 ч, калий сыворотки ежечасно; максимум 1 ммоль/кг/ч не более 1 ч под непрерывным ЭКГ-контролем.');
-    ref.push('ANMF: периферически — не более 40 ммоль/л; более высокие концентрации — центральный доступ. При критической гипокалиемии без центрального доступа допускается 0,1 ммоль/мл периферически (риск экстравазации принят источником). Не разводить глюкозой при тяжёлой или симптомной гипокалиемии — предпочтителен NaCl 0,9 %.');
-    if (!c) return eScheme(meta, 'nodata', { reason: 'ANMF: суточная потребность в калии для поддерживающего введения вне ПП в извлечённом тексте отсутствует (раздел «DAILY maintenance» не извлёкся из PDF) — сверить с оригиналом; для ПП см. проверку elyPnCheck.', warnings: warn, reference: ref });
+    ref.push('ANMF: при критической гипокалиемии (K <1,5 ммоль/л или изменения ЭКГ) — непрерывный ЭКГ-контроль, начальная доза 0,5 ммоль/кг/ч не более 2 ч, калий сыворотки ежечасно; максимум 1 ммоль/кг/ч не более 1 ч под непрерывным ЭКГ-контролем (стр. 1–2).');
+    ref.push('ANMF: периферически в поддерживающей инфузии — не более 40 ммоль/л; более высокие концентрации — центральный доступ. Концентрации 0,1 и 0,5 ммоль/мл относятся ТОЛЬКО к критической гипокалиемии (стр. 1, 3). Не разводить глюкозой при тяжёлой или симптомной гипокалиемии — NaCl 0,9 %.');
+    if (!c) {
+      const r = p.phase === 'I' ? ELYK_ANMF_STABLE.I : p.phase === 'II' ? ELYK_ANMF_STABLE.II : p.kg < 1.5 ? ELYK_ANMF_STABLE.III_lt1500 : ELYK_ANMF_STABLE.III_ge1500;
+      return eScheme(meta, 'provisional', { reason: 'Поддерживающая потребность по ESPGHAN 2018 в цитате ANMF (раздел Evidence, стр. 4–5): фаза выбирается врачом; для фазы III граница 1500 г (<1500 г: 2–5; от 1500 г: 1,5–3 ммоль/кг/сут). Не утверждено для отделения; специальная концентрация критической гипокалиемии на поддерживающее введение не распространяется.', options: [eOpt('kcl', `ANMF/ESPGHAN 2018, фаза ${p.phase}${p.phase === 'III' ? (p.kg < 1.5 ? ' (<1500 г)' : ' (от 1500 г)') : ''}: ${r[0]}–${r[1]} ммоль/кг/сут`, r[0], r[1], p, { perDay: true, rateMmolKgH: r[1] / 24, maxMinutes: 1440, route: 'в/в (в составе поддерживающей инфузии)' })], warnings: warn, reference: ref });
+    }
     if (p.serumK >= 3.5) return eScheme(meta, 'not-applicable', { reason: `ANMF описывает лечение гипокалиемии при K 1,5–3,4 ммоль/л и ниже; K ${eRu(p.serumK, 1)} ммоль/л — вне показания.`, warnings: warn, reference: ref });
     const crit = p.serumK < 1.5 || p.ecgChanges;
-    if (crit) return eScheme(meta, eExpired(meta) ? 'provisional' : 'provisional', { reason: 'Критическая гипокалиемия: только по решению врача и с непрерывным ЭКГ-контролем; повторять расчёт после каждого результата калия.', requiresDoctorDecision: true, options: [
-      eOpt('kcl', 'критическая гипокалиемия: 0,5 ммоль/кг/ч не более 2 ч', 0, 1, p, { rateMmolKgH: 0.5, maxMinutes: 120, ecgRequired: true, route: 'в/в (инфузия)' }),
-      eOpt('kcl', 'максимум: 1 ммоль/кг/ч не более 1 ч, только под ЭКГ', 0, 1, p, { rateMmolKgH: 1, maxMinutes: 60, ecgRequired: true, route: 'в/в (инфузия)', maximum: true })], warnings: warn.concat([eWarn.ecg]), reference: ref });
-    return eScheme(meta, 'provisional', { reason: 'Лёгкая и средняя гипокалиемия без изменений ЭКГ (K 1,5–3,4): 2–5 ммоль/кг/сут (0,1–0,2 ммоль/кг/ч); сначала рассмотреть приём внутрь или добавление в поддерживающий раствор.', options: [eOpt('kcl', '2–5 ммоль/кг/сут (0,1–0,2 ммоль/кг/ч), в поддерживающий раствор или готовый мини-пакет', 2, 5, p, { rateMmolKgH: 0.2, maxMinutes: 1440, route: 'в/в (инфузия)', perDay: true })], warnings: warn, reference: ref });
+    if (crit) {
+      if (p.kLabHoursAgo > 1) return eScheme(meta, 'blocked', { reason: `Критическая гипокалиемия: результат калия ${eRu(p.kLabHoursAgo, 1)} ч назад; ANMF — калий сыворотки ежечасно, расчёт по устаревшему результату не выдаётся.`, warnings: warn, reference: ref });
+      return eScheme(meta, 'provisional', { reason: 'Критическая гипокалиемия: только по решению врача, с непрерывным ЭКГ-контролем; повторять расчёт после каждого результата калия.', requiresDoctorDecision: true, options: [
+        eOpt('kcl', 'критическая гипокалиемия: 0,5 ммоль/кг/ч не более 2 ч', 0, 1, p, { rateMmolKgH: 0.5, maxMinutes: 120, ecgRequired: true, critical: true, route: 'в/в (инфузия)' }),
+        eOpt('kcl', 'максимум: 1 ммоль/кг/ч не более 1 ч, только под ЭКГ', 0, 1, p, { rateMmolKgH: 1, maxMinutes: 60, ecgRequired: true, critical: true, route: 'в/в (инфузия)', maximum: true })], warnings: warn.concat([eWarn.ecg]), reference: ref });
+    }
+    return eScheme(meta, 'provisional', { reason: 'Лёгкая и средняя гипокалиемия без изменений ЭКГ (K 1,5–3,4): 2–5 ммоль/кг/сут (0,1–0,2 ммоль/кг/ч); сначала рассмотреть приём внутрь или добавление в поддерживающий раствор.', options: [eOpt('kcl', '2–5 ммоль/кг/сут (0,1–0,2 ммоль/кг/ч), в поддерживающий раствор или готовый мини-пакет', 2, 5, p, { rateMmolKgH: 0.2, maxMinutes: 1440, route: 'в/в (инфузия)', perDay: true })], warnings: warn, reference: ref.concat(['Лабораторный результат калия: ' + eRu(p.kLabHoursAgo, 1) + ' ч назад; актуальность определяет врач.']) });
   }
-  // РК
-  const meta = eKz;
   if (c) return eScheme(meta, 'nodata', { reason: 'В протоколах РК дозы калия для коррекции гипокалиемии нет: расчёт не выдаётся.', warnings: warn, reference: ['РК, РДС 2016: «Калий хлорид 7,5 % — 1 ммоль/кг» (суточная доза в списке препаратов ПП; концентрация 7,5 % не совпадает с ампулой отделения 40 мг/мл и с формулой ПП «К 3 % ÷ 0,4»).'] });
-  const hit = eContra('kcl', p); if (p.fluidContainsK) hit.push('в пакете уже есть калий');
-  if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Ограничения безопасности действуют независимо от источника: ' + hit.join('; ') + '.', warnings: warn });
   const r = elyKzRange('K', p.phase, p);
   if (!r) return eScheme(meta, 'nodata', { reason: 'Фаза I в таблице 3 РК задана только для суток жизни 1–5.', warnings: warn });
-  return eScheme(meta, 'provisional', { reason: 'Таблицы 3–5 РК даёт диапазон ммоль/кг/сут для фазы, выбранной врачом; калий вносится только если установлен диурез (ANMF) и учитывается в ПП отдельно.', options: [eOpt('kcl', `РК, фаза ${p.phase}: ${r[0]}–${r[1]} ммоль/кг/сут`, r[0], r[1], p, { perDay: true, rateMmolKgH: r[1] / 24, maxMinutes: 1440, route: 'в/в (в составе поддерживающего раствора)' })], warnings: warn, reference: ['РК, ПП 2023: К не вносят до установления диуреза; (Na + K) − Cl = 1–2 ммоль/кг/сут.'] });
+  return eScheme(meta, 'provisional', { reason: 'Таблицы 3–5 РК дают диапазон ммоль/кг/сут для фазы, выбранной врачом; калий вносится только если установлен диурез и учитывается в ПП отдельно.', options: [eOpt('kcl', `РК, фаза ${p.phase}: ${r[0]}–${r[1]} ммоль/кг/сут`, r[0], r[1], p, { perDay: true, rateMmolKgH: r[1] / 24, maxMinutes: 1440, route: 'в/в (в составе поддерживающего раствора)' })], warnings: warn, reference: ['РК, ПП 2023: К не вносят до установления диуреза; (Na + K) − Cl = 1–2 ммоль/кг/сут.'] });
 }
 
 // ── кальция глюконат
 function evalCagl(key, p) {
   const c = p.scenario === 'correction', ref = [], warn = ['Только в вену, не в/м и не в артерию. Не вводить вместе с натрия бикарбонатом по одному пути. Кальций назначается в ммоль на кг, а не в мл на кг.', 'Стеклянные флаконы глюконата кальция загрязнены алюминием: не использовать для повторного и длительного применения и в ПП (ANMF; РК, ПП 2023).'];
+  const meta = key === 'anmf' ? eSrc.cagl : eKz;
   const hit = eContra('cagl', p);
+  if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Запреты (действуют для любой схемы): ' + hit.join('; ') + '.', warnings: warn });
+  if (p.hrBpm < 100) return eScheme(meta, 'blocked', { reason: `ЧСС ${p.hrBpm} в мин <100: прекратить введение кальция (ANMF; проверка действует для любой схемы); расчёт не выдаётся.`, warnings: warn });
+  const w = warn.slice(); if (p.renalCardiacImpairment) w.push('Осторожность при почечной или сердечной недостаточности — решение врача (ANMF).');
+  if (!p.centralLine) w.push('Центральный доступ, где возможно; без центрального доступа — только после обсуждения с неонатологом на смене, периферически — в крупную вену (ANMF).');
+  const st = p.renalCardiacImpairment || !p.centralLine ? 'provisional' : 'ok';
   if (key === 'anmf') {
-    const meta = eSrc.cagl;
-    if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Запреты ANMF: ' + hit.join('; ') + '.', warnings: warn });
     ref.push('ANMF: 1 ммоль Ca = 40,45 мг = 2 мЭкв (источник; по атомной массе 40,08 мг — расхождение 1 %). Ампула ANMF: 931 мг/10 мл, 0,22 ммоль/мл. ЭКГ: прекратить введение при ЧСС <100 в мин; ионизированный кальций предпочтительнее общего.');
-    const w = warn.slice(); if (p.renalCardiacImpairment) w.push('ANMF: осторожность при почечной или сердечной недостаточности — решение врача.'); if (p.hrBpm < 100) return eScheme(meta, 'blocked', { reason: `ЧСС ${p.hrBpm} в мин <100: ANMF — прекратить введение кальция; расчёт не выдаётся.`, warnings: w, reference: ref });
-    if (!p.centralLine) w.push('ANMF: центральный доступ, где возможно; без центрального доступа — только после обсуждения с неонатологом на смене, периферически — в крупную вену.');
-    const st = p.renalCardiacImpairment || !p.centralLine ? 'provisional' : 'ok';
     const infusion = [10, 60];
     if (c) {
       if (p.indication === 'exchange') return eScheme(meta, st, { options: [eOpt('cagl', 'заменное переливание при гипокальциемии: 0,23 ммоль/кг, повторять по необходимости', 0.23, 0.23, p, { infusionMin: infusion, route: 'в/в', maxDailyMmolKg: 3 })], warnings: w, reference: ref });
@@ -2243,11 +2251,9 @@ function evalCagl(key, p) {
     }
     return eScheme(meta, st, { options: [eOpt('cagl', 'поддерживающее: 0,15 ммоль/кг/доза каждые 4–6 ч (максимум 3 ммоль/кг/сут)', 0.15, 0.15, p, { infusionMin: infusion, intervalH: [4, 6], route: 'в/в', maxDailyMmolKg: 3 })], warnings: w, reference: ref });
   }
-  const meta = eKz;
-  if (hit.length) return eScheme(meta, 'contraindicated', { reason: 'Ограничения безопасности действуют независимо от источника: ' + hit.join('; ') + '.', warnings: warn });
-  if (c) return eScheme(meta, 'nodata', { reason: 'В протоколах РК дозы кальция для коррекции гипокальциемии нет (заменное переливание: «1–2 мл 10 % на 100 мл замещающей среды, разведённого в 5 мл 5 % глюкозы, только между шприцами с эритроцитарной массой» — справочно, объём замещения не вводится).', warnings: warn, reference: ['РК, ГБН 2019: заменное переливание — 1,0–2,0 мл 10 % кальция глюконата, разведённого в 5 мл 5 % глюкозы, после каждых 100 мл замещающей среды.'] });
+  if (c) return eScheme(meta, 'nodata', { reason: 'В протоколах РК дозы кальция для коррекции гипокальциемии нет (заменное переливание: «1–2 мл 10 % на 100 мл замещающей среды, разведённого в 5 мл 5 % глюкозы, только между шприцами с эритроцитарной массой» — справочно, объём замещения не вводится).', warnings: w, reference: ['РК, ГБН 2019: заменное переливание — 1,0–2,0 мл 10 % кальция глюконата, разведённого в 5 мл 5 % глюкозы, после каждых 100 мл замещающей среды.'] });
   const r = KZ_CAPMG[p.group].Ca;
-  return eScheme(meta, 'provisional', { reason: 'Табл. 6 РК: группа выбирается врачом; РДС-протокол даёт 1–2 ммоль/кг/сут постоянно. Протокол РК задаёт кальций глюконат 10 % с делителем 0,23 ммоль/мл (ANMF — 0,22).', options: [eOpt('cagl', `РК, табл. 6, группа ${p.group}: ${r[0]}–${r[1]} ммоль/кг/сут`, r[0], r[1], p, { perDay: true, route: 'в/в (в составе поддерживающего раствора)', maxDailyMmolKg: 3 })], warnings: warn, reference: ['РК, РДС 2016: кальция глюконат 10 % — 1–2 ммоль/кг постоянно в течение суток.'] });
+  return eScheme(meta, st, { reason: 'Табл. 6 РК: группа выбирается врачом. Это суточная доза для суточной инфузии, не разовая. Протокол РК задаёт кальций глюконат 10 % с делителем 0,23 ммоль/мл (ANMF — 0,22).', options: [eOpt('cagl', `РК, табл. 6, группа ${p.group}: ${r[0]}–${r[1]} ммоль/кг/сут`, r[0], r[1], p, { perDay: true, route: 'в/в (в составе поддерживающего раствора)', maxDailyMmolKg: 3 })], warnings: w, reference: ['РК, РДС 2016: кальция глюконат 10 % — 1–2 ммоль/кг постоянно в течение суток.'] });
 }
 
 // ── магния сульфат
@@ -2276,43 +2282,47 @@ function evalNacl(key, p) {
   const caution = [];
   if (p.renalOliguria) caution.push('тяжёлая почечная недостаточность с олигурией или анурией');
   if (p.cardiacFailureOrOedema) caution.push('сердечная недостаточность, периферические или лёгочные отёки');
-  if (key === 'anmf') {
-    const meta = eSrc.nacl;
-    ref.push('ANMF 0,9 %: 0,154 ммоль Na/мл; при 1 мл/ч поступает 3,7 ммоль Na в сутки; проходимость катетера — 0,5 мл каждые 6 ч или 0,5–1 мл/ч. Натрия хлорид 3 % (ANMF v3.0, не в перечне отделения): 1 мл/кг повышает Na примерно на 1 ммоль/л; цель — не более 7 ммоль/л/сут; расчёт 3 % не выдаётся.');
-    if (eExpired(meta)) w.push(`Срок пересмотра версии ANMF (${meta.reviewDue}) прошёл; актуальная версия не проверена.`);
-    if (caution.length) w.push('Осторожность (ANMF): ' + caution.join('; ') + ' — решение врача.');
-    const st = (caution.length || eExpired(meta)) ? 'provisional' : 'ok';
-    if (!c) return eScheme(meta, 'nodata', { reason: 'ANMF 0,9 %: поддерживающая суточная доза натрия в монографии не задана; для ПП см. проверку elyPnCheck.', warnings: w, reference: ref });
-    return eScheme(meta, st, { options: [nOpt('восполнение объёма: 10–20 мл/кг 0,9 %', 10, 20, p, { route: 'в/в', titrated: 'скорость по клиническому ответу' })], warnings: w, reference: ref });
-  }
-  const meta = eKz;
   if (caution.length) w.push('Осторожность: ' + caution.join('; ') + ' — решение врача.');
-  if (c) return eScheme({ src: 'протокол РК, реанимация новорождённых 2015', url: null, version: '2015', reviewDue: null }, caution.length ? 'provisional' : 'ok', { options: [nOpt('гиповолемия: 10–20 мл/кг физраствора (не коллоид)', 10, 20, p, { route: 'в/в', titrated: 'скорость по клиническому ответу' })], warnings: w });
+  const meta = key === 'anmf' ? eSrc.nacl : { src: 'протокол РК, реанимация новорождённых 2015; ПП 2023 табл. 3–5', url: null, version: '2015/2023', reviewDue: null };
+  if (c) {
+    if (!p.hypovolaemiaConfirmed) return eScheme(meta, 'not-applicable', { reason: 'Восполнение объёма назначается только при подтверждённой гиповолемии; врач её не подтвердил.', warnings: w });
+    const prev = p.prevBolusMlKg, doctor = caution.length > 0 || prev > 0;
+    if (prev > 0) w.push(`Ранее введено ${eRu(prev, 1)} мл/кг болюсами: источники не задают предел повторных болюсов — решение врача.`);
+    if (key === 'anmf') {
+      ref.push('ANMF 0,9 %: 0,154 ммоль Na/мл; объёмное расширение 10–20 мл/кг, скорость по клиническому ответу (максимальной дозы нет); проходимость катетера — 0,5 мл каждые 6 ч или 0,5–1 мл/ч. NaCl 3 %, 20 %, 23,4 % в перечне отделения нет, расчёт не выдаётся.');
+      if (eExpired(meta)) w.push(`Срок пересмотра версии ANMF (${meta.reviewDue}) прошёл; актуальная версия не проверена.`);
+    }
+    return eScheme(meta, (doctor || eExpired(meta) && key === 'anmf') ? 'provisional' : 'ok', { requiresDoctorDecision: doctor || undefined, reason: 'Скорость введения источником не задана: числовая скорость не выдаётся, только объём.', options: [nOpt(key === 'anmf' ? 'восполнение объёма: 10–20 мл/кг 0,9 %' : 'гиповолемия: 10–20 мл/кг физраствора (не коллоид)', 10, 20, p, { route: 'в/в', titrated: 'скорость по клиническому ответу (источником не задана)' })], warnings: w, reference: ref });
+  }
+  if (key === 'anmf') return eScheme(meta, 'nodata', { reason: 'ANMF 0,9 %: поддерживающая суточная доза натрия в монографии не задана; для ПП см. проверку elyPnCheck.', warnings: w });
   const g = elyWeightGroup(p);
-  if (g === 'edge') return eScheme(meta, 'ambiguous', { reason: 'Масса ровно 1,5 кг: таблицы РК делят «>1500 г» и «<1500 г» без значения 1500 г; выбор группы за врачом (используйте массу, принятую в отделении).', warnings: w });
+  if (g === 'edge') return eScheme(meta, 'ambiguous', { reason: 'Масса ровно 1,5 кг: таблицы РК делят «>1500 г» и «<1500 г» без значения 1500 г; выбор группы за врачом.', warnings: w });
   const r = elyKzRange('Na', p.phase, p, g);
   if (!r) return eScheme(meta, 'nodata', { reason: 'Фаза I в таблице 3 РК задана только для суток жизни 1–5.', warnings: w });
   const hi = r[1], ext = r[2];
-  return eScheme(meta, caution.length ? 'provisional' : 'ok', { reason: 'Группа по массе: ' + ({ term: 'доношенные', pre15p: 'недоношенные >1500 г', pre15m: 'недоношенные <1500 г' }[g]) + '. Верхнее значение в скобках (' + (ext !== undefined ? ext : 'нет') + ') — только по решению врача.', options: [eOpt('nacl', `РК, фаза ${p.phase}: ${r[0]}–${hi} ммоль Na/кг/сут${ext !== undefined ? ' (до ' + ext + ' по решению врача)' : ''}`, r[0], hi, p, { perDay: true, route: 'в/в (в составе поддерживающего раствора)', extHiMmolKg: ext })], warnings: w, reference: ['РК, ПП 2023: Cl на 1–2 ммоль/кг/сут ниже суммы Na и K.'] });
+  return eScheme(meta, caution.length ? 'provisional' : 'ok', { reason: 'Группа по массе: ' + ({ term: 'доношенные', pre15p: 'недоношенные >1500 г', pre15m: 'недоношенные <1500 г' }[g]) + '. Верхнее значение в скобках (' + (ext !== undefined ? ext : 'нет') + ') — только по решению врача. Суточная доза: вводится только как суточная инфузия.', options: [eOpt('nacl', `РК, фаза ${p.phase}: ${r[0]}–${hi} ммоль Na/кг/сут${ext !== undefined ? ' (до ' + ext + ' по решению врача)' : ''}`, r[0], hi, p, { perDay: true, route: 'в/в (в составе поддерживающего раствора)', extHiMmolKg: ext })], warnings: w, reference: ['РК, ПП 2023: Cl на 1–2 ммоль/кг/сут ниже суммы Na и K.'] });
 }
 // NaCl 0,9 %: доза в мл/кг (0,154 ммоль/мл)
 function nOpt(label, lo, hi, p, extra) { const k = 0.154; return { label, mlPerKg: { lo, hi }, volumeMl: { lo: lo * p.kg, hi: hi * p.kg }, mmol: { lo: lo * p.kg * k, hi: hi * p.kg * k }, mmolPerKg: { lo: lo * k, hi: hi * k }, elem: 'Na', ...extra }; }
 
 // ── глюкоза 10 %
 const KZ_GIR = { preterm: { d1: [4, 8], later: [8, 10], min: 4, max: 12 }, term: { d1: [2.5, 5], later: [5, 10], min: 2.5, max: 12 } };
+const GLU_HYPO_MMOL = 2.6; // допущение разработчика (≈47 мг/дл): выше — симптомы не согласуются с гликемией; AAP 2011 полный текст в среде недоступен (E16, E28)
 function evalGlu(key, p) {
   const c = p.scenario === 'correction', w = ['Гипергликемию >8 ммоль/л избегать; повторные значения >10 ммоль/л — решение врача (РК, ПП 2023).'];
   if (key === 'kz') {
     const meta = c ? { src: 'протокол РК «Диабетическая фетопатия» 2017', url: null, version: '2017', reviewDue: null } : eKz;
-    if (c) return eScheme(meta, 'nodata', { reason: 'РК: 10 % декстроза при гипогликемии, дозы текстом протокола нет (она в рисунке/таблице): расчёт не выдаётся (S-E).', warnings: w });
+    if (c) return eScheme(meta, 'nodata', { reason: 'РК: 10 % декстроза при гипогликемии, дозы текстом протокола нет (она в рисунке/таблице): расчёт не выдаётся (E16).', warnings: w });
     const t = p.gaW >= 37 ? KZ_GIR.term : KZ_GIR.preterm, first = p.pnaD === 0, r = first ? t.d1 : t.later;
-    const mk = (lo, hi, label) => ({ label, girMgKgMin: { lo, hi }, route: 'в/в', min: t.min, max: t.max });
+    const mk = (lo, hi, label) => ({ label, girMgKgMin: { lo, hi }, route: 'в/в', min: t.min, max: t.max, perDay: true });
     return eScheme(meta, 'provisional', { reason: `Табл. 2 РК (${p.gaW >= 37 ? 'доношенный' : 'недоношенный'}): ${first ? 'сутки 1 — начало' : 'с суток 2 — целевое'} ${r[0]}–${r[1]} мг/кг/мин; допустимый минимум ${t.min}, максимум ${t.max}. Фактическую скорость и концентрацию набирает врач; расчёт ПП (GIR) не вызывается.`, options: [mk(r[0], r[1], `${first ? 'начало' : 'целевая'} скорость поступления глюкозы ${r[0]}–${r[1]} мг/кг/мин`)], warnings: w });
   }
   const meta = eSrc.glu10;
   if (!c) return eScheme(meta, 'nodata', { reason: 'AAP: поддерживающая инфузия глюкозы в источнике этапа не задана; см. табл. 2 РК.', warnings: w });
-  if (!p.symptomatic) return eScheme(meta, 'not-applicable', { reason: 'AAP: мини-болюс 200 мг/кг (2 мл/кг 10 %) — при симптомной гипогликемии; симптомы врачом не подтверждены. Пороги глюкозы источник этапа не задаёт.', warnings: w });
-  return eScheme(meta, 'provisional', { reason: 'AAP 2011: симптомная гипогликемия — мини-болюс 200 мг/кг (2 мл/кг 10 %), затем инфузия; пороговые значения и скорость болюса источник этапа не называет (ANMF «Glucose» не извлечён).', options: [{ label: 'мини-болюс 200 мг/кг (2 мл/кг 10 %)', mgPerKg: { lo: 200, hi: 200 }, doseMg: { lo: 200 * p.kg, hi: 200 * p.kg }, volumeMl: { lo: 2 * p.kg, hi: 2 * p.kg }, route: 'в/в', minMinutes: null }], warnings: w.concat([`Глюкоза крови ${eRu(p.glucoseMmol, 1)} ммоль/л (вводится врачом вручную).`]) });
+  if (p.gaW < 34) return eScheme(meta, 'blocked', { reason: 'AAP 2011 относится к поздним недоношенным и доношенным (≥34 нед); для глубоко недоношенных нужен отдельный источник — расчёт болюса не выдаётся.', warnings: w });
+  if (!p.symptomatic) return eScheme(meta, 'not-applicable', { reason: 'AAP: мини-болюс 200 мг/кг (2 мл/кг 10 %) — при симптомной гипогликемии; симптомы врачом не подтверждены.', warnings: w });
+  if (p.glucoseMmol >= GLU_HYPO_MMOL) return eScheme(meta, 'conflict', { reason: `Симптомы введены как гипогликемические, но глюкоза ${eRu(p.glucoseMmol, 1)} ммоль/л ≥ ${eRu(GLU_HYPO_MMOL, 1)}: данные не согласуются, болюс не рассчитывается; нужны повторный анализ и решение врача.`, warnings: w });
+  return eScheme(meta, 'provisional', { reason: 'AAP 2011 (поздние недоношенные и доношенные): симптомная гипогликемия — мини-болюс 200 мг/кг (2 мл/кг 10 %), затем инфузия; пороги и скорость болюса в доступном тексте не подтверждены (полный текст недоступен).', requiresDoctorDecision: true, options: [{ label: 'мини-болюс 200 мг/кг (2 мл/кг 10 %)', mgPerKg: { lo: 200, hi: 200 }, doseMg: { lo: 200 * p.kg, hi: 200 * p.kg }, volumeMl: { lo: 2 * p.kg, hi: 2 * p.kg }, route: 'в/в', minMinutes: null }], warnings: w.concat([`Глюкоза крови ${eRu(p.glucoseMmol, 1)} ммоль/л (вводится врачом вручную).`]) });
 }
 
 function elyPlan(id, p) {
@@ -2329,6 +2339,17 @@ function elyPlan(id, p) {
 }
 
 // ── объём, разведение, скорость
+// Защита суточного объёма жидкости: пределов без источника нет, поэтому допустимый объём и другие инфузии вводит врач; без них расчёт не выдаётся (E19).
+function fluidGuard(o, thisDayMl) {
+  if (!(typeof o.dailyFluidLimitMl === 'number' && Number.isFinite(o.dailyFluidLimitMl) && o.dailyFluidLimitMl > 0)) return 'допустимый суточный объём жидкости не введён врачом: расчёт не выдаётся (предел без источника не устанавливается)';
+  if (!(typeof o.otherInfusionsMlDay === 'number' && Number.isFinite(o.otherInfusionsMlDay) && o.otherInfusionsMlDay >= 0)) return 'объём других инфузий и ПП за сутки не введён (0, если их нет)';
+  const total = o.otherInfusionsMlDay + thisDayMl;
+  if (!Number.isFinite(total)) return 'суточный объём не конечное число';
+  if (total > o.dailyFluidLimitMl + 1e-9) return `суточный объём ${eRu(total, 1)} мл (этот раствор ${eRu(thisDayMl, 1)} мл + другие ${eRu(o.otherInfusionsMlDay, 1)} мл) превышает допустимый ${eRu(o.dailyFluidLimitMl, 1)} мл`;
+  return null;
+}
+const ePos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const eNonNeg = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 function elyPrep(id, o) {
   const drug = ely[id]; if (!drug) throw new Error('неизвестный препарат');
   o = o || {};
@@ -2342,83 +2363,120 @@ function elyPrep(id, o) {
   if (!['ok', 'provisional', 'ambiguous'].includes(sc.status)) return B(`схема источника не выбрана (${sc.status}): ${sc.reason || ''} — расчёт не выполняется`);
   if (!sc.options.length) return B('в схеме нет варианта дозы');
   const kg = o.patient.kg;
-  if (id === 'glu10') return gluPrep(o, sc, kg, B);
-  if (id === 'nacl') return naclPrep(o, sc, kg, B);
-  // электролиты-соли: доза в ммоль элемента
-  const mmol = o.mmol;
-  if (!(typeof mmol === 'number' && Number.isFinite(mmol) && mmol > 0)) return B('доза: положительное конечное число, ммоль элемента (не мг соли и не мл)');
+  let r;
+  if (id === 'glu10') r = gluPrep(o, sc, kg, B);
+  else if (id === 'nacl') r = naclPrep(o, sc, kg, B);
+  else r = saltPrep(id, drug, o, sc, kg, B);
+  if (!r.blocked && !eAllFinite(r)) return B('результат расчёта не конечное число: введённые значения вне допустимого диапазона');
+  if (!r.blocked && sc.requiresDoctorDecision && o.doctorConfirmed !== true) return B('схема требует явного решения врача: подтвердите (doctorConfirmed)');
+  return r;
+}
+function pickOption(o, sc, B) {
   let cands = sc.options.map((x, i) => ({ x, i }));
   if (o.optionIndex !== undefined) { cands = Number.isInteger(o.optionIndex) && sc.options[o.optionIndex] ? [{ x: sc.options[o.optionIndex], i: o.optionIndex }] : []; if (!cands.length) return B('неверный номер варианта схемы'); }
   else if (cands.length > 1) return B('несколько вариантов схемы: нужен явный выбор врачом (optionIndex)', { options: sc.options.map((x) => x.label) });
-  const op = cands[0].x, perKg = mmol / kg;
-  const fits = (x) => perKg >= x.mmolPerKg.lo * 0.99 - 1e-12 && perKg <= x.mmolPerKg.hi + 1e-9;
-  if (op.rateMmolKgH === undefined || op.mmolPerKg.lo > 0) { if (!fits(op)) return B(`доза ${eRu(perKg, 4)} ммоль/кг вне варианта схемы (${eRu(op.mmolPerKg.lo, 4)}–${eRu(op.mmolPerKg.hi, 4)} ммоль/кг): допуск 1 % действует только вниз, максимум не превышается`); }
+  return cands[0].x;
+}
+function saltPrep(id, drug, o, sc, kg, B) {
+  const mmol = o.mmol;
+  if (!(typeof mmol === 'number' && Number.isFinite(mmol) && mmol > 0)) return B('доза: положительное конечное число, ммоль элемента (не мг соли и не мл)');
+  const op = pickOption(o, sc, B); if (op.blocked) return op;
+  const perKg = mmol / kg;
+  if (op.mmolPerKg.lo > 0 && perKg < op.mmolPerKg.lo * 0.99 - 1e-12) return B(`доза ${eRu(perKg, 4)} ммоль/кг ниже варианта схемы (${eRu(op.mmolPerKg.lo, 4)}–${eRu(op.mmolPerKg.hi, 4)} ммоль/кг): допуск 1 % действует только вниз`);
   if (op.mmolPerKg.hi > 0 && perKg > op.mmolPerKg.hi + 1e-9) return B(`доза ${eRu(perKg, 4)} ммоль/кг превышает максимум схемы ${eRu(op.mmolPerKg.hi, 4)} ммоль/кг`);
-  if (op.maxDailyMmolKg !== undefined && o.patient.given24hMmolKg + perKg > op.maxDailyMmolKg + 1e-9) return B(`суточная сумма ${eRu(o.patient.given24hMmolKg + perKg, 3)} ммоль/кг превысила бы максимум ${op.maxDailyMmolKg} ммоль/кг/сут`);
+  const given = id === 'cagl' ? o.patient.given24hMmolKg : o.prevMmolKg24h;
+  if (op.perDay || op.maxDailyMmolKg !== undefined || id === 'kcl') {
+    if (!eNonNeg(given)) return B('не введено поступление этого электролита за последние 24 ч, ммоль/кг (0, если не вводился): суммарная суточная доза не проверена');
+    const lim = op.maxDailyMmolKg !== undefined ? op.maxDailyMmolKg : op.mmolPerKg.hi;
+    if (!op.critical && given + perKg > lim + 1e-9) return B(`суточная сумма ${eRu(given + perKg, 3)} ммоль/кг превысила бы максимум ${eRu(lim, 3)} ммоль/кг/сут`);
+  }
   // продукт
   const prod = o.product || drug.product;
   if (!prod || !(prod.confirmed === true || prod.fromInstruction === true)) return B(`концентрация не подтверждена инструкцией конкретной ампулы (${drug.product.why}): введите концентрацию соли и её форму из инструкции`);
   const forms = ELY_FORMS[id], form = prod.form || (Object.keys(forms).length === 1 ? Object.keys(forms)[0] : null);
   if (!form || !forms[form]) return B('форма соли не выбрана или неизвестна: ' + Object.keys(forms).join(' или '));
-  if (!(typeof prod.saltMgMl === 'number' && Number.isFinite(prod.saltMgMl) && prod.saltMgMl > 0)) return B('концентрация соли, мг/мл: положительное число');
+  if (!ePos(prod.saltMgMl)) return B('концентрация соли, мг/мл: положительное число');
   const mmolMl = elyMmolPerMl(id, prod.saltMgMl, form), warnings = [];
   if (o.product && Math.abs(prod.saltMgMl - drug.product.saltMgMl) > 1e-9) warnings.push(`Введённая концентрация ${eRu(prod.saltMgMl, 2)} мг/мл отличается от перечня отделения (${drug.product.saltMgMl} мг/мл): подтвердите по ампуле.`);
-  const stockMl = mmol / mmolMl;
-  const fv = o.finalVolumeMl, tmin = o.infusionMin;
-  if (!(typeof fv === 'number' && Number.isFinite(fv) && fv > 0)) return B('конечный объём раствора, мл: положительное число');
-  if (!(typeof tmin === 'number' && Number.isFinite(tmin) && tmin > 0)) return B('время введения, мин: положительное число');
+  const stockMl = mmol / mmolMl, fv = o.finalVolumeMl, tmin = o.infusionMin;
+  if (!ePos(fv)) return B('конечный объём раствора, мл: положительное число');
+  if (!ePos(tmin)) return B('время введения, мин: положительное число');
+  // время и скорость (E20)
+  if (op.perDay) { if (Math.abs(tmin - 1440) > 1e-9) return B('суточная доза вводится только как непрерывная суточная инфузия (1440 мин); разовая или короткая инфузия суточной дозы не рассчитывается'); }
+  else if (!op.infusionMin && !op.maxMinutes) return B('скорость введения для этого варианта источником не подтверждена: расчёт скорости не выдаётся');
+  if (op.maxMinutes !== undefined && tmin > op.maxMinutes) return B(`время введения ${tmin} мин больше допустимых ${op.maxMinutes} мин для этого варианта`);
+  if (op.infusionMin && tmin < op.infusionMin[0]) return B(`время введения ${tmin} мин меньше минимального ${op.infusionMin[0]} мин: быстрое введение не рассчитывается`);
+  if (op.infusionMin && tmin > op.infusionMin[1]) warnings.push(`Время введения ${tmin} мин больше рекомендуемых ${op.infusionMin[1]} мин.`);
   if (stockMl > fv + 1e-9) return B(`объём концентрата ${eRu(stockMl, 3)} мл больше конечного объёма ${eRu(fv, 3)} мл`);
   if (stockMl < ELY_MIN_ML) return B(`объём отмеряемого концентрата ${stockMl.toFixed(4)} мл меньше ${String(ELY_MIN_ML).replace('.', ',')} мл: точно отмерить нельзя; нужна другая концентрация или предварительное разведение`);
   const conc = mmol / fv, saltConc = (mmol * forms[form].M) / fv, rate = (fv / tmin) * 60, rateMmolKgH = (perKg / tmin) * 60;
   if (rate < ELY_MIN_RATE_ML_H) return B(`скорость ${rate.toFixed(3)} мл/ч ниже шага дозатора`);
-  if (op.maxMinutes !== undefined && tmin > op.maxMinutes) return B(`время введения ${tmin} мин больше допустимых ${op.maxMinutes} мин для этого варианта`);
   if (op.rateMmolKgH !== undefined && rateMmolKgH > op.rateMmolKgH + 1e-9) return B(`скорость ${eRu(rateMmolKgH, 3)} ммоль/кг/ч превышает максимум варианта ${op.rateMmolKgH} ммоль/кг/ч`);
-  if (op.infusionMin && tmin < op.infusionMin[0]) return B(`время введения ${tmin} мин меньше минимального ${op.infusionMin[0]} мин: быстрое введение не рассчитывается`);
-  if (op.infusionMin && tmin > op.infusionMin[1]) warnings.push(`Время введения ${tmin} мин больше рекомендуемых ${op.infusionMin[1]} мин.`);
-  if (op.intervalH) warnings.push('Повтор не раньше чем через ' + op.intervalH[0] + ' ч; следите за суточной суммой.');
+  // объём жидкости (E19)
+  const times = op.perDay ? 1 : o.timesPerDay;
+  if (!op.perDay && !(Number.isInteger(times) && times >= 1 && times <= 24)) return B('число введений в сутки (целое 1–24) не введено: суточный объём не проверен');
+  const fg = fluidGuard(o, fv * times); if (fg) return B(fg);
   if (id === 'kcl') {
-    const central = o.central === true, crit = op.ecgRequired === true;
-    const lim = central ? 0.5 : crit && o.noCentralAccess === true ? 0.1 : 0.04;
-    if (conc > lim + 1e-9) return B(`концентрация калия ${eRu(conc * 1000, 1)} ммоль/л выше допустимой ${eRu(lim * 1000, 0)} ммоль/л для ${central ? 'центрального' : 'периферического'} доступа`);
-    if (conc > 0.04 + 1e-9) warnings.push('Концентрация >40 ммоль/л допущена только как исключение источника (критическая гипокалиемия без центрального доступа или центральный доступ).');
-    if (o.diluent === 'glucose' && (crit || o.patient.serumK < 1.5)) return B('при тяжёлой гипокалиемии калий не разводят глюкозой (ANMF): используйте NaCl 0,9 %');
-    if (op.ecgRequired && o.ecgMonitoring !== true) return B('критическая гипокалиемия: нужен подтверждённый непрерывный ЭКГ-контроль (ecgMonitoring: true)');
-    if (o.patient.fluidContainsK) return B('в пакете уже есть калий');
+    if (o.access !== 'peripheral' && o.access !== 'central') return B('не указан венозный доступ: peripheral или central');
+    if (o.diluent !== 'nacl' && o.diluent !== 'glucose') return B('не указан растворитель: nacl или glucose');
+    if (typeof o.ecgMonitoring !== 'boolean') return B('не указан режим мониторинга (ЭКГ): подтвердите true или false');
+    const crit = op.critical === true, central = o.access === 'central';
+    if (crit) {
+      if (o.ecgMonitoring !== true) return B('критическая гипокалиемия: нужен подтверждённый непрерывный ЭКГ-контроль');
+      const lim = central ? 0.5 : o.noCentralAccessException === true ? 0.1 : 0.04;
+      if (conc > lim + 1e-9) return B(`концентрация калия ${eRu(conc * 1000, 1)} ммоль/л выше допустимой ${eRu(lim * 1000, 0)} ммоль/л для ${central ? 'центрального' : o.noCentralAccessException ? 'периферического (исключение ANMF при критической гипокалиемии без центрального доступа)' : 'периферического'} доступа`);
+      if (o.diluent === 'glucose') return B('при критической гипокалиемии калий не разводят глюкозой (ANMF): используйте NaCl 0,9 %');
+      if (conc > 0.04 + 1e-9) warnings.push('Концентрация >40 ммоль/л допущена только по специальной схеме критической гипокалиемии (ANMF): подтверждение врача и мониторинг обязательны.');
+    } else {
+      if (conc > 0.04 + 1e-9) return B(`концентрация калия ${eRu(conc * 1000, 1)} ммоль/л выше 40 ммоль/л: специальные концентрации ANMF относятся только к критической гипокалиемии, для поддерживающего введения верхний предел вне 40 ммоль/л источник не задаёт`);
+      if (o.ecgMonitoring === false) warnings.push('Мониторинг ЭКГ не подтверждён: ANMF — непрерывный кардиореспираторный мониторинг.');
+    }
   }
-  if (id === 'cagl') { const lim = 0.1; if (conc > lim + 1e-9) return B(`концентрация кальция ${eRu(conc, 3)} ммоль/мл выше 0,1 ммоль/мл (концентрация приготовления ANMF; верхний предел источник не называет — допущение разработчика)`); }
-  if (id === 'mg') { const lim = 200; if (saltConc > lim + 1e-9) return B(`концентрация магния сульфата ${eRu(saltConc, 1)} мг/мл выше 200 мг/мл (ANMF: разводить до 20 % и менее)`); }
-  return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, scheme: o.scheme, option: op.label, elem: ELY_ELEM_OF[id], mmol, mEq: mmol * ELY_ELEM[ELY_ELEM_OF[id]].z, mgElem: mmol * ELY_ELEM[ELY_ELEM_OF[id]].mass, mgSalt: mmol * forms[form].M, form, saltMgMl: prod.saltMgMl, mmolPerMlStock: mmolMl, stockMl, diluentMl: fv - stockMl, finalVolumeMl: fv, finalConcMmolMl: conc, finalConcMmolL: conc * 1000, finalConcSaltMgMl: saltConc, infusionMin: tmin, rateMlH: rate, rateMmolKgH, mmolPerKg: perKg, warnings: (sc.warnings || []).concat(warnings) };
+  if (id === 'cagl') { if (conc > 0.1 + 1e-9) return B(`концентрация кальция ${eRu(conc, 3)} ммоль/мл выше 0,1 ммоль/мл (концентрация приготовления ANMF; верхний предел источник не называет — допущение разработчика)`); }
+  if (id === 'mg') { if (saltConc > 200 + 1e-9) return B(`концентрация магния сульфата ${eRu(saltConc, 1)} мг/мл выше 200 мг/мл (ANMF: разводить до 20 % и менее)`); }
+  return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, scheme: o.scheme, option: op.label, elem: ELY_ELEM_OF[id], mmol, mEq: mmol * ELY_ELEM[ELY_ELEM_OF[id]].z, mgElem: mmol * ELY_ELEM[ELY_ELEM_OF[id]].mass, mgSalt: mmol * forms[form].M, form, saltMgMl: prod.saltMgMl, mmolPerMlStock: mmolMl, stockMl, diluentMl: fv - stockMl, finalVolumeMl: fv, finalConcMmolMl: conc, finalConcMmolL: conc * 1000, finalConcSaltMgMl: saltConc, infusionMin: tmin, rateMlH: rate, rateMmolKgH, mmolPerKg: perKg, dayVolumeMl: fv * times, warnings: (sc.warnings || []).concat(warnings) };
 }
 function naclPrep(o, sc, kg, B) {
-  const ml = o.volumeMl, op = sc.options[0];
-  if (op.mlPerKg === undefined) { // поддерживающее: доза в ммоль Na
-    const mmol = o.mmol; if (!(typeof mmol === 'number' && Number.isFinite(mmol) && mmol > 0)) return B('доза: положительное число, ммоль натрия');
+  const op = pickOption(o, sc, B); if (op.blocked) return op;
+  if (op.mlPerKg === undefined) { // поддерживающее: суточная доза в ммоль Na
+    const mmol = o.mmol; if (!ePos(mmol)) return B('доза: положительное число, ммоль натрия');
     const perKg = mmol / kg, hi = op.mmolPerKg.hi;
     if (perKg < op.mmolPerKg.lo * 0.99 - 1e-12 || perKg > hi + 1e-9) return B(`доза ${eRu(perKg, 3)} ммоль/кг вне диапазона ${eRu(op.mmolPerKg.lo, 2)}–${eRu(hi, 2)} ммоль/кг/сут: допуск 1 % только вниз`);
+    if (!ePos(o.infusionMin) || Math.abs(o.infusionMin - 1440) > 1e-9) return B('суточная доза вводится только как непрерывная суточная инфузия (1440 мин)');
     const v = mmol / 0.154; if (v < ELY_MIN_ML) return B('объём меньше 0,1 мл');
-    return { clinicalReady: false, scheme: o.scheme, provisional: sc.status === 'provisional' || undefined, mmol, volumeMl: v, stockMmolMl: 0.154, warnings: sc.warnings };
+    const fg = fluidGuard(o, v); if (fg) return B(fg);
+    return { clinicalReady: false, scheme: o.scheme, provisional: sc.status === 'provisional' || undefined, mmol, volumeMl: v, rateMlH: v / 24, stockMmolMl: 0.154, dayVolumeMl: v, warnings: sc.warnings };
   }
-  if (!(typeof ml === 'number' && Number.isFinite(ml) && ml > 0)) return B('объём болюса: положительное число, мл');
+  const ml = o.volumeMl; if (!ePos(ml)) return B('объём болюса: положительное число, мл');
   const perKg = ml / kg;
   if (perKg < op.mlPerKg.lo * 0.99 - 1e-12 || perKg > op.mlPerKg.hi + 1e-9) return B(`объём ${eRu(perKg, 2)} мл/кг вне диапазона ${op.mlPerKg.lo}–${op.mlPerKg.hi} мл/кг: допуск 1 % только вниз`);
-  const tmin = o.infusionMin; if (!(typeof tmin === 'number' && Number.isFinite(tmin) && tmin > 0)) return B('время введения, мин: положительное число (скорость по клиническому ответу)');
-  return { clinicalReady: false, scheme: o.scheme, provisional: sc.status === 'provisional' || undefined, volumeMl: ml, mlPerKg: perKg, mmolNa: ml * 0.154, rateMlH: (ml / tmin) * 60, infusionMin: tmin, warnings: sc.warnings };
+  const fg = fluidGuard(o, ml); if (fg) return B(fg);
+  return { clinicalReady: false, scheme: o.scheme, provisional: sc.status === 'provisional' || undefined, volumeMl: ml, mlPerKg: perKg, mmolNa: ml * 0.154, rateMlH: undefined, rateNote: 'скорость источником не задана: по клиническому ответу, решение врача', dayVolumeMl: ml, warnings: sc.warnings };
 }
 function gluPrep(o, sc, kg, B) {
-  const op = sc.options[0];
-  if (op.girMgKgMin) { // поддерживающая: скорость мл/ч по заданному GIR и концентрации
+  const op = pickOption(o, sc, B); if (op.blocked) return op;
+  if (op.girMgKgMin) { // поддерживающая инфузия
     const g = o.girMgKgMin, conc = o.concMgMl;
-    if (!(typeof g === 'number' && Number.isFinite(g) && g > 0)) return B('GIR, мг/кг/мин: положительное число');
-    if (!(typeof conc === 'number' && Number.isFinite(conc) && conc > 0 && conc <= 500)) return B('концентрация глюкозы, мг/мл: положительное число ≤500');
-    if (g > op.max + 1e-9) return B(`GIR ${eRu(g, 2)} мг/кг/мин выше максимума ${op.max} по РК`);
-    if (g < op.min - 1e-9) return B(`GIR ${eRu(g, 2)} мг/кг/мин ниже минимума ${op.min} по РК`);
+    if (!ePos(g)) return B('GIR, мг/кг/мин: положительное число');
+    if (!eNonNeg(o.otherGirMgKgMin)) return B('GIR из других источников (ПП, лекарства) не введён (0, если нет): суммарный GIR не проверен');
+    if (!ePos(conc) || conc > 500) return B('концентрация глюкозы, мг/мл: положительное число ≤500');
+    if (!(o.concConfirmed === true)) return B('концентрация глюкозы не подтверждена по упаковке или инструкции: расчёт скорости не выдаётся');
+    if (o.access !== 'peripheral' && o.access !== 'central') return B('не указан венозный доступ: peripheral или central');
+    const total = g + o.otherGirMgKgMin;
+    if (total > op.max + 1e-9) return B(`суммарный GIR ${eRu(total, 2)} мг/кг/мин выше максимума ${op.max} по РК`);
+    if (total < op.min - 1e-9) return B(`суммарный GIR ${eRu(total, 2)} мг/кг/мин ниже минимума ${op.min} по РК`);
+    const osm = (conc * 1000 / 1000) * 7 - 50; // формула РК: глюкоза г/л × 7 − 50; 1 мг/мл = 1 г/л
+    if (o.access === 'peripheral' && (conc > 125 + 1e-9 || osm >= 900)) return B(`для периферического доступа РК не рекомендует глюкозу >12,5 % и осмолярность ≥900 мосм/л (здесь ${eRu(conc / 10, 1)} %, ≈${eRu(osm, 0)} мосм/л)`);
     const rate = (g * kg * 60) / conc; if (rate < ELY_MIN_RATE_ML_H) return B('скорость ниже шага дозатора');
-    return { clinicalReady: false, scheme: o.scheme, girMgKgMin: g, concMgMl: conc, rateMlH: rate, warnings: sc.warnings.concat(g < op.girMgKgMin.lo - 1e-9 || g > op.girMgKgMin.hi + 1e-9 ? ['GIR вне ориентировочного диапазона для суток жизни — решение врача.'] : []), provisional: true };
+    const fg = fluidGuard(o, rate * 24); if (fg) return B(fg);
+    return { clinicalReady: false, scheme: o.scheme, girMgKgMin: g, totalGirMgKgMin: total, concMgMl: conc, osmolarityMosmL: osm, rateMlH: rate, dayVolumeMl: rate * 24, warnings: sc.warnings.concat(total < op.girMgKgMin.lo - 1e-9 || total > op.girMgKgMin.hi + 1e-9 ? ['Суммарный GIR вне ориентировочного диапазона для суток жизни — решение врача.'] : []), provisional: true };
   }
-  const mg = o.doseMg; if (!(typeof mg === 'number' && Number.isFinite(mg) && mg > 0)) return B('доза: положительное число, мг глюкозы');
+  const mg = o.doseMg; if (!ePos(mg)) return B('доза: положительное число, мг глюкозы');
   if (mg > op.doseMg.hi + 1e-9 || mg < op.doseMg.lo * 0.99 - 1e-12) return B(`доза ${eRu(mg / kg, 2)} мг/кг вне схемы 200 мг/кг: допуск 1 % только вниз`);
+  if (o.concConfirmed !== true) return B('концентрация 10 % не подтверждена по упаковке: объём не выдаётся');
   const ml = mg / ely.glu10.product.saltMgMl; if (ml < ELY_MIN_ML) return B('объём меньше 0,1 мл');
-  return { clinicalReady: false, scheme: o.scheme, provisional: true, doseMg: mg, volumeMl: ml, mlPerKg: ml / kg, stockMgMl: 100, warnings: sc.warnings.concat(['Скорость мини-болюса источник этапа не называет — решение врача.']) };
+  const fg = fluidGuard(o, ml); if (fg) return B(fg);
+  return { clinicalReady: false, scheme: o.scheme, provisional: true, doseMg: mg, volumeMl: ml, mlPerKg: ml / kg, stockMgMl: 100, dayVolumeMl: ml, warnings: sc.warnings.concat(['Скорость мини-болюса источник не называет — решение врача.']) };
 }
 
 // ── поступление электролитов в составе ПП: только проверка введённых врачом чисел, ядро ПП не вызывается
@@ -2429,31 +2487,35 @@ function elyPnCheck(p, intakes) {
   for (const k of ['kg', 'gaW', 'gaD', 'pnaD']) if (!ELY_FIELDS[k][0](p[k])) errors.push(ELY_FIELDS[k][1]);
   if (!ELY_FIELDS.phase[0](p.phase)) errors.push(ELY_FIELDS.phase[1]);
   if (errors.length) return B('входные данные: ' + errors.join('; '));
-  if (!intakes || typeof intakes !== 'object') return B('нет поступления электролитов');
+  if (!intakes || typeof intakes !== 'object' || !Object.keys(intakes).length) return B('не введено ни одного электролита: проверять нечего (отсутствующее поступление нулём не считается)');
   const g = elyWeightGroup(p);
   const out = { clinicalReady: false, group: g, items: {}, warnings: [] };
+  if (p.phase !== 'I' && elyDay(p) < 2) out.warnings.push(`Фаза ${p.phase} при возрасте ${p.pnaD} сут: РК относит начало к фазе I (убыль массы 2–5 суток); фаза выбрана врачом, согласованность не подтверждена (E27).`);
   for (const el of ['Na', 'K', 'Cl', 'Ca', 'Mg']) {
     const x = intakes[el]; if (x === undefined) continue;
-    if (!x || !(eNum(x.pn) && x.pn >= 0) || !(x.extra === undefined || (eNum(x.extra) && x.extra >= 0))) return B(`${el}: поступление в виде {pn, extra} ≥0 ммоль/кг/сут`);
-    const total = x.pn + (x.extra || 0);
+    if (!x || !eNonNeg(x.pn) || !(x.extra === undefined || eNonNeg(x.extra))) return B(`${el}: нужны оба числа {pn, extra} ≥0 ммоль/кг/сут (pn — из ПП; extra — дополнительно, можно 0)`);
+    if (x.extra === undefined) return B(`${el}: дополнительное поступление extra не введено (0, если нет)`);
+    const total = x.pn + x.extra;
     let r, src = 'РК, ПП 2023';
     if (el === 'Ca' || el === 'Mg') { const grp = p.group; if (!ELY_FIELDS.group[0](grp)) return B('для Ca и Mg нужна группа таблицы 6: early, growing или term'); r = KZ_CAPMG[grp][el]; src = 'РК, ПП 2023, табл. 6'; }
-    else if (g === 'edge') { out.items[el] = { total, status: 'ambiguous', reason: 'масса ровно 1,5 кг: группа таблицы не определена' }; continue; }
+    else if (g === 'edge') { out.items[el] = { total, status: 'ambiguous', reason: 'масса ровно 1,5 кг: группа таблицы не определена (E14)' }; continue; }
     else r = elyKzRange(el, p.phase, p, g);
     if (!r) { out.items[el] = { total, status: 'nodata', reason: el === 'Mg' ? 'для этой группы таблица 6 задаёт магний в мг, не в ммоль' : 'фаза I в таблице 3 только для суток 1–5' }; continue; }
     const lo = r[0], hi = r[1], ext = r[2];
     let status = 'within';
     if (total > (ext !== undefined ? ext : hi) + 1e-9) status = 'above-max'; else if (total > hi + 1e-9) status = 'above-range-needs-doctor'; else if (total < lo - 1e-9) status = 'below';
     if (el === 'Ca' && total > 3 + 1e-9) status = 'above-max';
-    out.items[el] = { total, pn: x.pn, extra: x.extra || 0, range: [lo, hi], extHi: ext, status, src };
+    out.items[el] = { total, pn: x.pn, extra: x.extra, range: [lo, hi], extHi: ext, status, src };
     if (status !== 'within') out.warnings.push(`${el}: ${eRu(total, 2)} ммоль/кг/сут — ${status === 'below' ? 'ниже' : 'выше'} диапазона ${lo}–${hi}${ext !== undefined ? ' (' + ext + ')' : ''} по таблице источника.`);
   }
   const I = out.items;
-  if (I.Na && I.K && I.Cl && eNum(I.Na.total) && eNum(I.K.total) && eNum(I.Cl.total)) {
+  if (I.Na && I.K && I.Cl && [I.Na, I.K, I.Cl].every((x) => x.status !== 'nodata' && x.status !== 'ambiguous')) {
     const d = I.Na.total + I.K.total - I.Cl.total; out.chlorideBalance = { naPlusKMinusCl: d, ok: d >= 1 - 1e-9 && d <= 2 + 1e-9 };
     if (!out.chlorideBalance.ok) out.warnings.push(`(Na + K) − Cl = ${eRu(d, 2)} ммоль/кг/сут; РК: 1–2.`);
-  }
-  out.status = Object.values(I).some((x) => x.status === 'above-max') ? 'blocked' : out.warnings.length ? 'provisional' : 'ok';
+  } else out.chlorideBalance = null;
+  const vals = Object.values(I);
+  out.status = vals.some((x) => x.status === 'above-max') ? 'blocked' : vals.some((x) => x.status === 'ambiguous') ? 'ambiguous' : vals.some((x) => x.status === 'nodata') ? 'incomplete' : out.warnings.length ? 'provisional' : 'ok';
+  if (!eAllFinite(out)) return B('результат не конечное число');
   return out;
 }
 
@@ -2463,20 +2525,30 @@ const ELY_ISSUES = [
   { id: 'E02', drug: 'cagl', kind: 'неподтверждённая форма', text: 'Перечень: «кальция глюконат 10 %». Форма соли не названа: безводная даёт ≈0,232 ммоль/мл (РК: 0,23), моногидрат ≈0,223 ммоль/мл (ANMF: 0,22). Выбор формы — за инструкцией ампулы.' },
   { id: 'E03', drug: 'mg', kind: 'неподтверждённая форма', text: 'Перечень: магния сульфат 25 % (250 мг/мл). Гептагидрат даёт ≈1,01 ммоль/мл, безводная — ≈2,08 ммоль/мл; ампулы ANMF 49,3 % (2 ммоль/мл). Форма и состав — по инструкции ампулы.' },
   { id: 'E04', drug: 'kcl', kind: 'расхождение источников', text: 'Дозы РК по калию разнесены по протоколам с разными концентрациями (7,5 %, 3 %); в РК нет дозы коррекции гипокалиемии (расчёт заблокирован, nodata). ANMF дозирует 2–5 ммоль/кг/сут и 0,5 ммоль/кг/ч до 2 ч при критической гипокалиемии.' },
-  { id: 'E05', drug: 'kcl', kind: 'пробел источника', text: 'ANMF KCl v4.1: раздел суточной поддерживающей потребности калия (стабильная фаза, недоношенные) в PDF не извлёкся; поддерживающая схема ANMF отмечена nodata до сверки с оригиналом.' },
-  { id: 'E06', drug: 'kcl', kind: 'допущение разработчика', text: 'Периферический предел 40 ммоль/л — ANMF; 100 ммоль/л допущено только как исключение источника (критическая гипокалиемия без центрального доступа); 500 ммоль/л — центральный доступ (ANMF).' },
+  { id: 'E05', drug: 'kcl', kind: 'восстановленный источник', text: 'ANMF KCl v4.1, раздел Evidence, стр. 4–5 (по сообщению независимого ревью после проверки оригинала; в этой среде PDF не открывался): переходная фаза 0–3, промежуточная 1–3, стабильная <1500 г 2–5, от 1500 г 1,5–3 ммоль/кг/сут (ESPGHAN 2018). Включено как предварительная поддерживающая схема ANMF, не утверждено для отделения; фаза выбирается врачом.' },
+  { id: 'E06', drug: 'kcl', kind: 'подтверждено ревью', text: 'Стр. 2–3 ANMF подтверждают специальные схемы критической коррекции (0,1 и 0,5 ммоль/мл). Применяются только при критической гипокалиемии, с решением врача, ЭКГ и проверкой концентрации; периферический предел 40 ммоль/л; 0,1 ммоль/мл периферически — исключение без центрального доступа; на поддерживающее введение не распространяются.' },
   { id: 'E07', drug: 'cagl', kind: 'расхождение источников', text: 'ANMF: 1 ммоль Ca = 40,45 мг; по атомной массе 40,08 мг. Модуль считает по 40,078; расхождение около 1 %.' },
   { id: 'E08', drug: 'cagl', kind: 'допущение разработчика', text: 'Предел концентрации кальция 0,1 ммоль/мл взят из приготовления ANMF; верхний предел источник не называет.' },
   { id: 'E09', drug: 'cagl', kind: 'безопасность', text: 'РК (ПП 2023) и ANMF: глюконат кальция в стеклянных флаконах содержит алюминий и не должен использоваться при ПП и длительном введении; в схеме ПП отделения глюконат кальция присутствует — требует решения врача и фармацевта (ядро ПП не менялось).' },
   { id: 'E10', drug: 'cagl', kind: 'пробел источника', text: 'РК: дозы кальция при гипокальциемии вне заменного переливания нет; в РК заменное переливание — «1–2 мл 10 % на каждые 100 мл замещающей среды», в ANMF — 0,23 ммоль/кг.' },
   { id: 'E11', drug: 'mg', kind: 'пробел источника', text: 'РК: дозы коррекции гипомагниемии нет; табл. 6 РК для группы «0–6 мес» даёт магний только в мг. ANMF: другие показания (лёгочная гипертензия, асфиксия, torsades, тетания) не включены в расчёт.' },
   { id: 'E12', drug: 'mg', kind: 'допущение разработчика', text: 'Предел концентрации магния сульфата ≤20 % (200 мг/мл) — формулировка ANMF «magnesium 20 % or less», единицу (сульфат или элемент) источник не уточняет.' },
-  { id: 'E13', drug: 'nacl', kind: 'срок пересмотра', text: 'ANMF NaCl 0,9 % v2.0: срок пересмотра 21/05/2026 прошёл; NaCl 3 % v3.0 — 18/02/2026 прошёл. NaCl 3 % в перечне отделения нет, расчёт не выдаётся; у 3 % в извлечении потерян стартовый болюс при тяжёлой гипонатриемии.' },
+  { id: 'E13', drug: 'nacl', kind: 'срок пересмотра', text: 'ANMF NaCl 0,9 % v2.0: срок пересмотра 21/05/2026 прошёл; NaCl 3 % v3.0 — 18/02/2026 прошёл. NaCl 3 % в перечне отделения нет, расчёт не выдаётся; у 3 % в извлечении потерян стартовый болюс при тяжёлой гипонатриемии. NaCl 20 % (v3.0, пересмотр 18/02/2026 прошёл) и 23,4 % (v4.0) в перечне отделения нет и не включены.' },
   { id: 'E14', drug: 'nacl', kind: 'неясная граница', text: 'Табл. 3–5 РК делят недоношенных на «>1500 г» и «<1500 г» без значения 1500 г и без указания, о какой массе (рождения или текущей) речь; модуль берёт текущую массу, при ровно 1,5 кг требует выбор врача.' },
   { id: 'E15', drug: 'все', kind: 'допущение разработчика', text: 'Сутки жизни = завершённые сутки + 1 (таблица 3 РК, фаза I); фаза водно-электролитного обмена (I, II, III) и группа таблицы 6 выбираются врачом, не определяются автоматически.' },
-  { id: 'E16', drug: 'glu10', kind: 'пробел источника', text: 'РК: доза 10 % глюкозы при гипогликемии — в рисунке протокола, текстом нет (nodata); AAP: мини-болюс 200 мг/кг без скорости и порогов; ANMF «Glucose» в этап не включён. Поддерживающая инфузия — только проверка диапазона GIR табл. 2 РК.' },
+  { id: 'E16', drug: 'glu10', kind: 'пробел источника', text: 'РК: доза 10 % глюкозы при гипогликемии — в рисунке протокола, текстом нет (nodata); AAP: мини-болюс 200 мг/кг без скорости и порогов; в ANMF есть только монография «Glucose 40 %» (v4.0, 17/07/2025) — оральный буккальный гель (0,5 мл/кг = 200 мг/кг, ≥35 нед), в/в глюкозы и декстрозы в списке ANMF нет; в этап не включена. Поддерживающая инфузия — только проверка диапазона GIR табл. 2 РК.' },
   { id: 'E17', drug: 'все', kind: 'допущение разработчика', text: 'Минимальный отмеряемый объём концентрата 0,1 мл и скорость 0,1 мл/ч; допуск 1 % только вниз; точность шприцев и дозаторов не подтверждена (как A35, S31).' },
   { id: 'E18', drug: 'все', kind: 'граница модуля', text: 'Электролиты в составе ПП проверяются отдельной функцией по числам, введённым врачом; ядро ПП не вызывается, лекарственные инфузии в автоматический расчёт ПП не передаются.' },
+  { id: 'E19', drug: 'все', kind: 'контроль объёма жидкости', text: 'Допустимый суточный объём жидкости и объём других инфузий и ПП вводит врач; без них мл и скорость не выдаются. Пределов без источника модуль не устанавливает (ревью E19).' },
+  { id: 'E20', drug: 'cagl/mg/kcl/nacl', kind: 'суточные дозы', text: 'Суточные дозы РК (табл. 3–6, ANMF/ESPGHAN) вводятся только как непрерывная суточная инфузия 1440 мин; разовая инфузия суточной дозы блокируется; ЧСС <100 и прочие проверки безопасности кальция действуют для любой схемы (ревью E20).' },
+  { id: 'E21', drug: 'nacl', kind: 'скорость', text: 'Скорость болюса NaCl 0,9 % источники не задают (по клиническому ответу): числовая скорость не выдаётся; нужны подтверждение гиповолемии и ранее введённые болюсы; решение врача при сердечной и почечной недостаточности и повторных болюсах.' },
+  { id: 'E22', drug: 'glu10', kind: 'допущение разработчика', text: 'AAP 2011 относится к поздним недоношенным и доношенным (≥34 нед); для глубоко недоношенных болюс блокируется. Полный текст AAP в среде недоступен (получен только реферат), пороги не подтверждены; согласованность симптомов с гликемией проверяется по условному порогу 2,6 ммоль/л (допущение, сверить с полным текстом AAP).' },
+  { id: 'E23', drug: 'glu10', kind: 'допущение разработчика', text: 'Поддерживающая инфузия глюкозы: требуются подтверждённая концентрация, венозный доступ, GIR из других источников и суточный объём; для периферического доступа проверяется РК (≤12,5 %, осмолярность <900 мосм/л по формуле РК); верхнего предела для центрального доступа в РК нет.' },
+  { id: 'E24', drug: 'kcl', kind: 'подтверждения врача', text: 'KCl: перед расчётом нужны решение врача, венозный доступ, растворитель, режим ЭКГ, предыдущее поступление калия за 24 ч, давность анализа калия; специальные концентрации ANMF (0,1 и 0,5 ммоль/мл) только для критической гипокалиемии; при поддерживающем введении предел 40 ммоль/л.' },
+  { id: 'E25', drug: 'все', kind: 'проверка ПП', text: 'elyPnCheck: пустой ввод блокируется, отсутствующие значения нулями не считаются, статусы nodata и ambiguous дают общий статус incomplete и ambiguous, баланс (Na+K)−Cl считается только при полном наборе.' },
+  { id: 'E26', drug: 'все', kind: 'численная устойчивость', text: 'Конечность проверяется не только у входов, но и у всех результатов (мг, мЭкв, концентрации, скорости, суммы); значения вида Number.MAX_VALUE блокируются.' },
+  { id: 'E27', drug: 'все', kind: 'допущение разработчика', text: 'Согласованность фазы водно-электролитного обмена и возраста: фаза II или III в первые сутки жизни — предупреждение (РК относит убыль массы 2–5 суток к фазе I); фаза определяется врачом, границы в РК по дням не заданы.' },
+  { id: 'E28', drug: 'glu10', kind: 'неполный источник', text: 'AAP 2011 (Pediatrics 127:575): страница издателя недоступна из среды, реферат подтверждает область применения (поздние недоношенные и доношенные) и отсутствие единого порога гликемии; пороги и алгоритм сверить по полному тексту.' },
 ];
 
 
@@ -2641,10 +2713,10 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 
 const ELYU_YN=[['1','да'],['0','нет']],ELYU_SC=[['correction','коррекция дефицита'],['maintenance','поддерживающее введение']],ELYU_PH=[['I','фаза I (сутки 1–5)'],['II','фаза II'],['III','фаза III']],ELYU_GR=[['early','ранняя'],['growing','растущие'],['term','доношенные 0–6 мес']];
 const ELYU_UI={
- kcl:[['scenario','Режим','sel',ELYU_SC],['serumK','Калий сыворотки, ммоль/л','num'],['ecgChanges','Изменения ЭКГ','bool'],['phase','Фаза (для поддерживающего)','sel',ELYU_PH],['urineOutputOk','Диурез достаточен','bool'],['hyperkalaemia','Гиперкалиемия','bool'],['oliguriaAzotaemia','Олигурия и азотемия','bool'],['heartBlockOrVf','АВ-блокада или ФЖ','bool'],['acuteDehydration','Острая дегидратация','bool'],['otherKContra','Гиперадренализм или парамиотония','bool'],['fluidContainsK','В пакете уже есть калий','bool']],
+ kcl:[['scenario','Режим','sel',ELYU_SC],['serumK','Калий сыворотки, ммоль/л','num'],['ecgChanges','Изменения ЭКГ','bool'],['phase','Фаза (для поддерживающего)','sel',ELYU_PH],['urineOutputOk','Диурез достаточен','bool'],['hyperkalaemia','Гиперкалиемия','bool'],['oliguriaAzotaemia','Олигурия и азотемия','bool'],['heartBlockOrVf','АВ-блокада или ФЖ','bool'],['acuteDehydration','Острая дегидратация','bool'],['otherKContra','Гиперадренализм или парамиотония','bool'],['fluidContainsK','В пакете уже есть калий','bool'],['kLabHoursAgo','Давность анализа калия, ч','num']],
  cagl:[['scenario','Режим','sel',ELYU_SC],['indication','Показание','sel',[['hypocalcaemia','гипокальциемия'],['hyperkalaemia','гиперкалиемия'],['mgToxicity','токсичность магния'],['ccbOverdose','передозировка блокаторов Ca-каналов'],['exchange','заменное переливание']]],['group','Группа табл. 6 (поддерживающее)','sel',ELYU_GR],['hrBpm','ЧСС, в мин','num'],['centralLine','Центральный доступ','bool'],['renalCardiacImpairment','Почечная или сердечная недостаточность','bool'],['bicarbSameLine','Бикарбонат по тому же пути','bool'],['cardiacArrest','Остановка сердца','bool'],['given24hMmolKg','Введено за 24 ч, ммоль/кг','num']],
  mg:[['scenario','Режим','sel',ELYU_SC],['indication','Показание','sel',[['hypomagnesaemia','гипомагниемия']]],['group','Группа табл. 6 (поддерживающее)','sel',ELYU_GR],['heartBlock','Блокада сердца','bool'],['myocardialDamage','Повреждение миокарда','bool'],['renalImpairment','Почечная недостаточность','bool']],
- nacl:[['scenario','Режим','sel',ELYU_SC],['phase','Фаза (для поддерживающего)','sel',ELYU_PH],['renalOliguria','Почечная недостаточность с олигурией','bool'],['cardiacFailureOrOedema','Сердечная недостаточность или отёки','bool']],
+ nacl:[['scenario','Режим','sel',ELYU_SC],['phase','Фаза (для поддерживающего)','sel',ELYU_PH],['renalOliguria','Почечная недостаточность с олигурией','bool'],['cardiacFailureOrOedema','Сердечная недостаточность или отёки','bool'],['hypovolaemiaConfirmed','Гиповолемия подтверждена врачом','bool'],['prevBolusMlKg','Предыдущие болюсы за сутки, мл/кг','num']],
  glu10:[['scenario','Режим','sel',ELYU_SC],['symptomatic','Симптомная гипогликемия','bool'],['glucoseMmol','Глюкоза крови, ммоль/л','num']]};
 const elyuVals={};
 function elyuInit(){const d=$('ely-d');if(d.options.length)return;d.innerHTML=ELY_IDS.map(k=>`<option value="${k}">${esc(ELY_NAMES[k])}</option>`).join('');elyuFields();elyuPn()}
@@ -2672,30 +2744,30 @@ function elyuRender(){const id=$('ely-d').value,p=elyuRead(),pl=elyPlan(id,p);le
  const sc=$('elyp-s').value,so=$('elyp-o'),cur=so.value;so.innerHTML='<option value="">авто (если один)</option>'+(pl.inputStatus==='ok'&&sc?pl.schemes[sc].options.map((o,i)=>`<option value="${i}"${String(i)===cur?' selected':''}>${esc(o.label||'')}</option>`).join(''):'');
  const is=ELY_ISSUES.filter(i=>i.drug===id||i.drug==='все');
  $('ely-iss').innerHTML=`<details class="ab-c" style="margin-top:12px"><summary><b>Спорные места и пробелы источников (${is.length})</b> — решает врач или фармацевт</summary>${is.map(i=>`<div class="ab-i"><b>${esc(i.id)}</b> · ${esc(i.kind)}: ${esc(i.text)}</div>`).join('')}</details>`;elyuPrepRun()}
-const ELYU_PF={kcl:[['mmol','Доза, ммоль K','num'],['saltMgMl','Концентрация KCl, мг/мл (по ампуле)','num'],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин','num'],['central','Центральный доступ','bool'],['ecg','Непрерывное ЭКГ','bool'],['dil','Разбавитель','sel',[['nacl','NaCl 0,9 %'],['glucose','глюкоза']]]],
- cagl:[['mmol','Доза, ммоль Ca','num'],['saltMgMl','Концентрация соли, мг/мл (по ампуле)','num'],['form','Форма соли','sel',[['anhydrous','безводная'],['monohydrate','моногидрат']]],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин','num']],
- mg:[['mmol','Доза, ммоль Mg','num'],['saltMgMl','Концентрация MgSO4, мг/мл (по ампуле)','num'],['form','Форма соли','sel',[['heptahydrate','гептагидрат'],['anhydrous','безводная']]],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин','num']],
- nacl:[['mmol','Доза, ммоль Na (поддерживающее)','num'],['vol','Объём, мл (коррекция)','num'],['t','Время введения, мин','num']],
- glu10:[['doseMg','Доза, мг глюкозы (мини-болюс)','num'],['gir','GIR, мг/кг/мин (поддерживающее)','num'],['conc','Концентрация, мг/мл','num']]};
+const ELYU_PF={kcl:[['mmol','Доза, ммоль K','num'],['saltMgMl','Концентрация KCl, мг/мл (по ампуле)','num'],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин (суточная доза — 1440)','num'],['timesPerDay','Число введений в сутки','num'],['access','Венозный доступ','sel',[['peripheral','периферический'],['central','центральный']]],['ecgMonitoring','Непрерывное ЭКГ','bool'],['diluent','Разбавитель','sel',[['nacl','NaCl 0,9 %'],['glucose','глюкоза']]],['prevMmolKg24h','Калий за 24 ч, ммоль/кг','num'],['noCentralAccessException','Исключение: нет центрального доступа','bool'],['dailyFluidLimitMl','Допустимый суточный объём, мл (задаёт врач)','num'],['otherInfusionsMlDay','Другие инфузии и ПП за сутки, мл','num'],['doctorConfirmed','Решение врача подтверждено','bool']],
+ cagl:[['mmol','Доза, ммоль Ca','num'],['saltMgMl','Концентрация соли, мг/мл (по ампуле)','num'],['form','Форма соли','sel',[['anhydrous','безводная'],['monohydrate','моногидрат']]],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин (суточная доза — 1440)','num'],['timesPerDay','Число введений в сутки','num'],['prevMmolKg24h','Кальций за 24 ч, ммоль/кг','num'],['dailyFluidLimitMl','Допустимый суточный объём, мл (задаёт врач)','num'],['otherInfusionsMlDay','Другие инфузии и ПП за сутки, мл','num'],['doctorConfirmed','Решение врача подтверждено','bool']],
+ mg:[['mmol','Доза, ммоль Mg','num'],['saltMgMl','Концентрация MgSO4, мг/мл (по ампуле)','num'],['form','Форма соли','sel',[['heptahydrate','гептагидрат'],['anhydrous','безводная']]],['ins','Подтверждено инструкцией ампулы','bool'],['fv','Конечный объём, мл','num'],['t','Время введения, мин (суточная доза — 1440)','num'],['timesPerDay','Число введений в сутки','num'],['prevMmolKg24h','Магний за 24 ч, ммоль/кг','num'],['dailyFluidLimitMl','Допустимый суточный объём, мл (задаёт врач)','num'],['otherInfusionsMlDay','Другие инфузии и ПП за сутки, мл','num'],['doctorConfirmed','Решение врача подтверждено','bool']],
+ nacl:[['mmol','Доза, ммоль Na (поддерживающее)','num'],['vol','Объём, мл (коррекция)','num'],['t','Время введения, мин (суточная доза — 1440)','num'],['dailyFluidLimitMl','Допустимый суточный объём, мл (задаёт врач)','num'],['otherInfusionsMlDay','Другие инфузии и ПП за сутки, мл','num'],['doctorConfirmed','Решение врача подтверждено','bool']],
+ glu10:[['doseMg','Доза, мг глюкозы (мини-болюс)','num'],['gir','GIR, мг/кг/мин (поддерживающее)','num'],['otherGirMgKgMin','GIR из других источников, мг/кг/мин','num'],['conc','Концентрация, мг/мл','num'],['concConfirmed','Концентрация подтверждена по упаковке','bool'],['access','Венозный доступ','sel',[['peripheral','периферический'],['central','центральный']]],['dailyFluidLimitMl','Допустимый суточный объём, мл (задаёт врач)','num'],['otherInfusionsMlDay','Другие инфузии и ПП за сутки, мл','num'],['doctorConfirmed','Решение врача подтверждено','bool']]};
 function elyuPrepFields(){const id=$('ely-d').value;$('elyp-f').innerHTML=(ELYU_PF[id]||[]).map(([k,l,t,o])=>{const f=t==='bool'?`<select data-k="${k}"><option value="">—</option>${ELYU_YN.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">—</option>${o.map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off">`;return `<label>${esc(l)}${f}</label>`}).join('')}
 function elyuPrepRun(){const e=$('elyp-out'),id=$('ely-d').value,sc=$('elyp-s').value;
  if(!sc){e.innerHTML='<div class="ab-i">Выберите схему источника: объём зависит от схемы, показания и дозы.</div>';return}
  const g=k=>{const x=document.querySelector('#elyp-f [data-k="'+k+'"]');return x?x.value:''},n=k=>abxN(g(k)),oi=$('elyp-o').value;
- const o={patient:elyuRead(),scheme:sc,optionIndex:oi===''?undefined:Number(oi),infusionMin:n('t'),finalVolumeMl:n('fv'),mmol:n('mmol'),volumeMl:n('vol'),doseMg:n('doseMg'),girMgKgMin:n('gir'),concMgMl:n('conc'),central:abxB(g('central'))===true,ecgMonitoring:abxB(g('ecg'))===true,diluent:g('dil')||undefined};
+ const o={patient:elyuRead(),scheme:sc,optionIndex:oi===''?undefined:Number(oi),infusionMin:n('t'),finalVolumeMl:n('fv'),mmol:n('mmol'),volumeMl:n('vol'),doseMg:n('doseMg'),girMgKgMin:n('gir'),concMgMl:n('conc'),timesPerDay:n('timesPerDay'),access:g('access')||undefined,ecgMonitoring:abxB(g('ecgMonitoring')),diluent:g('diluent')||undefined,prevMmolKg24h:n('prevMmolKg24h'),noCentralAccessException:abxB(g('noCentralAccessException')),doctorConfirmed:abxB(g('doctorConfirmed')),concConfirmed:abxB(g('concConfirmed')),otherGirMgKgMin:n('otherGirMgKgMin'),dailyFluidLimitMl:n('dailyFluidLimitMl'),otherInfusionsMlDay:n('otherInfusionsMlDay')};
  if(n('saltMgMl')!==undefined)o.product={saltMgMl:n('saltMgMl'),form:g('form')||undefined,fromInstruction:abxB(g('ins'))===true};
  const r=elyPrep(id,o);
  if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
  let h='<div class="ab-o">';
  if(r.stockMl!==undefined)h+=`Доза: <b>${abxF(r.mmol,3)} ммоль ${esc(r.elem)}</b> = ${abxF(r.mEq,3)} мЭкв = ${abxF(r.mgElem,1)} мг элемента = ${abxF(r.mgSalt,1)} мг соли<br>Набрать концентрат <b>${abxF(r.stockMl,3)} мл</b> + разбавитель ${abxF(r.diluentMl,3)} мл до ${abxF(r.finalVolumeMl,2)} мл<br>Конечная концентрация: <b>${abxF(r.finalConcMmolL,1)} ммоль/л</b> (${abxF(r.finalConcSaltMgMl,2)} мг соли/мл)<br>Скорость: <b>${abxF(r.rateMlH,2)} мл/ч</b> (${abxF(r.rateMmolKgH,3)} ммоль/кг/ч) за ${abxF(r.infusionMin,0)} мин`;
- else if(r.mmolNa!==undefined)h+=`Объём <b>${abxF(r.volumeMl,1)} мл</b> (${abxF(r.mlPerKg,1)} мл/кг; ${abxF(r.mmolNa,2)} ммоль Na); скорость <b>${abxF(r.rateMlH,1)} мл/ч</b>`;
- else if(r.girMgKgMin!==undefined)h+=`GIR ${abxF(r.girMgKgMin,2)} мг/кг/мин при ${abxF(r.concMgMl,0)} мг/мл → скорость <b>${abxF(r.rateMlH,2)} мл/ч</b>`;
+ else if(r.mmolNa!==undefined)h+=`Объём <b>${abxF(r.volumeMl,1)} мл</b> (${abxF(r.mlPerKg,1)} мл/кг; ${abxF(r.mmolNa,2)} ммоль Na); ${r.rateMlH===undefined?esc(r.rateNote||'скорость не задана'):'скорость <b>'+abxF(r.rateMlH,1)+' мл/ч</b>'}`;
+ else if(r.girMgKgMin!==undefined)h+=`GIR ${abxF(r.girMgKgMin,2)} мг/кг/мин при ${abxF(r.concMgMl,0)} мг/мл → скорость <b>${abxF(r.rateMlH,2)} мл/ч</b>; суммарный GIR ${abxF(r.totalGirMgKgMin,2)}; осмолярность ≈${abxF(r.osmolarityMosmL,0)} мосм/л`;
  else if(r.doseMg!==undefined)h+=`Доза ${abxF(r.doseMg,0)} мг = <b>${abxF(r.volumeMl,2)} мл 10 %</b> (${abxF(r.mlPerKg,2)} мл/кг)`;
- else h+=`Доза ${abxF(r.mmol,3)} ммоль Na = <b>${abxF(r.volumeMl,2)} мл</b> 0,9 %`;
+ else h+=`Доза ${abxF(r.mmol,3)} ммоль Na = <b>${abxF(r.volumeMl,2)} мл</b> 0,9 %; скорость <b>${abxF(r.rateMlH,2)} мл/ч</b> (суточная инфузия)`;
  h+='</div>';for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h}
 function elyuPn(){const c=['Na','K','Cl','Ca','Mg'];$('elyn-f').innerHTML=[['w','Масса, г'],['ga','ГВ, нед'],['gd','ГВ, дни'],['pn','Возраст, сут']].map(([k,l])=>`<label>${l}<input data-n="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')+`<label>Фаза<select data-n="phase"><option value="">—</option>${ELYU_PH.map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select></label><label>Группа табл. 6 (Ca, Mg)<select data-n="group"><option value="">—</option>${ELYU_GR.map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select></label>`+c.map(x=>`<label>${x}: в ПП, ммоль/кг/сут<input data-n="${x}p" inputmode="decimal" autocomplete="off"></label><label>${x}: допол., ммоль/кг/сут<input data-n="${x}e" inputmode="decimal" autocomplete="off"></label>`).join('')}
 function elyuPnRun(){const g=k=>{const x=document.querySelector('#elyn-f [data-n="'+k+'"]');return x?x.value:''},w=abxN(g('w'));
  const p={kg:w===undefined?undefined:w/1000,gaW:abxN(g('ga')),gaD:abxN(g('gd')),pnaD:abxN(g('pn')),phase:g('phase')||undefined,group:g('group')||undefined},it={};
- for(const x of ['Na','K','Cl','Ca','Mg']){const a=abxN(g(x+'p')),b=abxN(g(x+'e'));if(a!==undefined||b!==undefined)it[x]={pn:a===undefined?0:a,extra:b}}
+ for(const x of ['Na','K','Cl','Ca','Mg']){const a=abxN(g(x+'p')),b=abxN(g(x+'e'));if(a!==undefined||b!==undefined)it[x]={pn:a,extra:b}}
  if(!Object.keys(it).length){$('elyn-out').innerHTML='';return}
  const r=elyPnCheck(p,it);if(r.blocked){$('elyn-out').innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
  const st={within:'в диапазоне','above-max':'выше максимума','above-range-needs-doctor':'выше диапазона, решение врача',below:'ниже диапазона',nodata:'данных нет',ambiguous:'группа не определена'};
