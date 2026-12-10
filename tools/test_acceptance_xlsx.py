@@ -36,6 +36,17 @@ for r, (_, st, dt) in cases.items():
     gd = gd.date() if hasattr(gd, 'date') else gd
     ok = got == st and ((dt is None and gd in (None, '')) or gd == dt)
     print('ok  ' if ok else 'FAIL', r, w['K%d' % r].value, '->', got, gd); bad += (not ok)
+EXP_Y = {both[0]: 'Ожидает решения фармацевта', both[1]: 'Ожидает основания закрытия', both[2]: 'Окончательно согласовано', both[3]: 'Отклонено', both[4]: 'Ожидает решения врача',
+         both[5]: 'Нужны данные', doc[0]: 'Окончательно согласовано', doc[1]: 'Ожидает решения врача', doc[2]: 'Ожидает решения врача', doc[3]: 'Ожидает решения врача'}
+for r, y in EXP_Y.items():
+    got = w['Y%d' % r].value; ok = got == y; print('ok  ' if ok else 'FAIL', r, 'этап ->', got); bad += (not ok)
+# справочные колонки: техническое исправление и документальное подтверждение не закрывают запись
+hdr = [c.value for c in w[1]]; assert hdr[22].startswith('технически исправлено') and hdr[23].startswith('документально подтверждено') and hdr[24].startswith('этап согласования'), hdr[22:]
+tech = sum(1 for r in range(2, w.max_row + 1) if w['W%d' % r].value == 'да'); docs_ = sum(1 for r in range(2, w.max_row + 1) if str(w['X%d' % r].value or '').startswith('да'))
+untouched = [r for r in range(2, w.max_row + 1) if r not in cases]
+assert tech > 0 and docs_ > 0 and all(w['U%d' % r].value == 'Открыто' for r in untouched), 'справочные колонки не должны менять статус'
+assert not any(w['Y%d' % r].value == 'Окончательно согласовано' for r in untouched)
+print('технически исправлено:', tech, '; документально подтверждено:', docs_)
 sm = res['Сводка']; tot = [c.value for c in sm[sm.max_row - 3]][2:8] if False else None
 rows = {sm.cell(i, 1).value: [sm.cell(i, c).value for c in range(3, 9)] for i in range(2, sm.max_row + 1) if sm.cell(i, 1).value == 'Всего'}
 print('Сводка Всего:', rows)

@@ -273,6 +273,25 @@ function run(test, close) {
     assert.equal(A.ABX_CLINICAL_READY, false); assert.match(A.ABX_STATUS, /pending_validation|исследоват/i);
     const fs = require('node:fs'); for (const f of ['core.js', 'rules.js']) if (fs.existsSync(f)) assert.ok(!/ABX|antibiotics/.test(fs.readFileSync(f, 'utf8')), f);
   });
+  test('A39: единицы СКФ — мл/мин/1,73 м², КлКр — абсолютный мл/мин; ввод раздельный, пересчёта между ними нет; подписи и сообщения согласованы', () => {
+    const M = (o) => P({ renal: 'impaired', mdrGramNeg: true, ...o });
+    const ok = sch('mero', M({ egfr: 40 }), 'anmf'); assert.ok(ok.options[0].label.includes('мл/мин/1,73 м²')); assert.doesNotMatch(ok.options[0].label, /мл\/мин(?!\/)/);
+    const c1 = sch('mero', P({ renal: 'normal', egfr: 40, mdrGramNeg: true }), 'anmf'); assert.equal(c1.status, 'conflict'); assert.match(c1.reason, /СКФ 40 мл\/мин\/1,73 м² ≤50/);
+    const c2 = sch('mero', M({ egfr: 60 }), 'anmf'); assert.equal(c2.status, 'conflict'); assert.match(c2.reason, /СКФ 60 мл\/мин\/1,73 м² выше порога/);
+    const inc = sch('mero', M({}), 'anmf'); assert.equal(inc.status, 'incomplete'); assert.match(inc.reason, /СКФ \(мл\/мин\/1,73 м²\)/);
+    // КлКр не подменяет СКФ для меропенема и наоборот для амоксициллина/клавуланата
+    assert.equal(sch('mero', M({ crcl: 40 }), 'anmf').status, 'incomplete');
+    assert.notEqual(sch('amoxclav', P({ renal: 'impaired', egfr: 40 }), 'anmf').status, 'ok');
+    const eg = abxPatientCheck(P({ egfr: 300 })).errors.join(' '), cr = abxPatientCheck(P({ crcl: 300 })).errors.join(' ');
+    assert.match(eg, /СКФ \(мл\/мин\/1,73 м²\)/); assert.match(cr, /КлКр \(абсолютный, мл\/мин\)/); assert.doesNotMatch(cr, /1,73/);
+    for (const bad of [NaN, Infinity, -1, 0, '40', 201]) { assert.ok(abxPatientCheck(P({ egfr: bad })).errors.length, 'egfr ' + bad); assert.ok(abxPatientCheck(P({ crcl: bad })).errors.length, 'crcl ' + bad); }
+    // интерфейс и реестр
+    const ui = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ui.html'), 'utf8');
+    assert.ok(ui.includes('<label>СКФ, мл/мин/1,73 м²<input id="ab-e"')); assert.ok(ui.includes('<label>КлКр (абсолютный), мл/мин<input id="ab-k"')); assert.ok(!/СКФ, мл\/мин</.test(ui));
+    const a39 = ABX_ISSUES.find((i) => i.id === 'A39'); assert.ok(a39 && a39.drug === 'mero' && /мл\/мин\/1,73 м²/.test(a39.text) && /раздельный/.test(a39.text));
+    for (const id of ['A19', 'A20', 'A38']) assert.match(ABX_ISSUES.find((i) => i.id === id).text, /мл\/мин/);
+    assert.match(ABX_ISSUES.find((i) => i.id === 'A20').text, /СКФ \(мл\/мин\/1,73 м²\)/);
+  });
 }
 
 module.exports = { run };

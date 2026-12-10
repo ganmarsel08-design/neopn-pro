@@ -131,6 +131,34 @@ function run(test, close) {
     for (const m of D.DRUG_MISSING) assert.ok(m.n && m.g && m.who, 'DRUG_MISSING ' + m.id);
     assert.equal(new Set(D.DRUG_MISSING.map((m) => m.id)).size, 31);
   });
+  test('v1.2: реестр источников — схемы не активируются, ⚠ неподтверждены; открытые вопросы сохранены, записи не закрыты; P1 Иммунорела; статусы в таблице', () => {
+    const fs = require('node:fs'), path = require('node:path');
+    const SRC = D.DRUG_SOURCES_V12; assert.ok(SRC.length >= 30);
+    for (const x of SRC) { assert.equal(x.activatesScheme, false, x.id); assert.ok(x.id && x.title && x.ref && x.records && ['preliminary', 'unverified', 'candidate'].includes(x.status), x.id); }
+    for (const id of ['SRC22', 'SRC24', 'SRC27', 'SRC28', 'SRC29', 'SRC30', 'SRC31', 'SRC32']) assert.equal(SRC.find((x) => x.id === id).status, 'unverified', id);
+    for (const doi of ['10.1159/000551062', '10.1542/peds.2025-071425', '10.1093/cid/civ933', '10.1111/epi.17745']) assert.ok(SRC.some((x) => x.ref.includes(doi) && x.status === 'candidate'), doi);
+    for (const f of ['stage5.js', 'stage3.js', 'electrolytes.js', 'antibiotics.js', 'inotropes.js', 'core.js', 'rules.js']) assert.ok(!/DRUG_SOURCES_V12/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ' читает реестр источников');
+    const csvp = path.join(__dirname, 'docs', 'acceptance-table.csv');
+    if (fs.existsSync(csvp)) {
+      const rows = fs.readFileSync(csvp, 'utf8').replace(/^﻿/, '').trim().split('\n').map((l) => l.slice(1, -1).split('";"'));
+      const head = rows[0], iId = head.indexOf('id'), iPr = head.findIndex((h) => h.startsWith('приоритет')), iTech = head.findIndex((h) => h.startsWith('технически')), iDoc = head.findIndex((h) => h.startsWith('документально'));
+      const by = Object.fromEntries(rows.slice(1).map((r) => [r[iId], r]));
+      // 17 нерешённых вопросов и новые записи на месте
+      for (const id of ['F1', 'F2', 'F3', 'F4', 'F5', 'E07', 'E09', 'A01', 'A06', 'A34', 'A35', 'A39', 'S88', 'S89', 'S90', 'S91', 'S92', 'S93']) assert.ok(by[id], id + ' нет в таблице приёмки');
+      assert.equal(by.S93[iPr], 'P1'); assert.equal(by.S90[iPr], 'P1'); assert.equal(by.S91[iPr], 'P1'); assert.equal(by.S88[iPr], 'P1');
+      assert.equal(by.A39[iTech], 'да'); assert.equal(by.S92[iTech], 'да'); assert.equal(by.S88[iTech], 'да'); assert.equal(by.S89[iTech], 'да');
+      assert.match(by.A39[iDoc], /^да/); assert.equal(by.S93[iDoc], ''); // Иммунорел 10 %: не подтверждён
+      for (const r of rows.slice(1)) for (let c = 11; c <= 20; c++) assert.equal(r[c], '', r[iId] + ': решения и подписи заполняет только отделение'); // нет автозакрытия
+    }
+    const xl = path.join(__dirname, 'docs', 'acceptance-summary.json'); if (fs.existsSync(xl)) { const j = JSON.parse(fs.readFileSync(xl, 'utf8')); assert.ok(j.technicallyFixed > 0 && j.documented > 0); }
+  });
+  test('v1.2: Иммунорел 10 % не заменяется на 5 %; Амфолип, Амри-К, Ферровит-С без разблокировки приготовления; блокировки сохранены', () => {
+    const st = S5.S5.ivig.stock; assert.ok(st && !/5\s*%/.test(JSON.stringify(st).replace(/10\s*%/g, '')), 'концентрация Иммунорела не должна стать 5 %');
+    const P = { kg: 1.2, gaW: 30, gaD: 0, pnaD: 2, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0 };
+    const plan = S5.s5Plan('ivig', P); assert.equal(plan.clinicalReady, false);
+    for (const id of ['amphol', 'ganc', 'iron', 'vitk', 'rani', 'mydr']) { const r = S5.s5Plan(id, {}); assert.equal(r.clinicalReady, false); assert.equal(r.inputStatus, 'incomplete', id); }
+    assert.equal(S5.s5Prep('rani', 0.2, { patient: { kg: 1.2, gaW: 30, gaD: 0, pnaD: 2, ophthalmologistOrder: true }, scheme: 'kz' }).volumeMl, undefined);
+  });
 }
 module.exports = { run };
 if (require.main === module) {

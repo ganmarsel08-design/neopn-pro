@@ -38,6 +38,7 @@ for line in ['Таблица медицинской и фармацевтиче�
   'Дата согласования заполняется формулой (позднейшая из дат решений) только у закрытых записей.',
   'Лист «31 препарат» — подтвердить, какие из дополнительных препаратов используются в отделении. Лист «Фото» — что сфотографировать.',
   'Остаток жидкости в расчётах — суточный объём за вычетом других назначенных инфузий, а не общий суточный объём. Сумма инотропных инфузий при заблокированной позиции неполная и для остатка жидкости не используется.',
+  'Колонка «Этап согласования» (Y) показывает: «Ожидает решения врача», «Ожидает решения фармацевта», «Ожидает основания закрытия» или «Окончательно согласовано» — по тем же правилам, что и статус. Колонки W и X — справочные: W — технически исправлено в коде или реестре (пакет v1.2 и ранее); X — документально подтверждено предварительно (заключение ChatGPT по оригиналам). Документальное подтверждение и техническое исправление НЕ означают клинического допуска и запись не закрывают.',
   '', 'Итого записей: %d; предварительно P1: %d, P2: %d, P3: %d.' % (sm['total'], sm['p']['P1'], sm['p']['P2'], sm['p']['P3'])]: ws.append([line])
 ws.column_dimensions['A'].width = 140
 for r in ws.iter_rows():
@@ -46,7 +47,7 @@ ws['A1'].font = Font(bold=True, size=13)
 # 2. Приёмка: A№ B приоритет C группа D тип E препарат F этап G id H суть I фото J ответственный K требуемые
 # L решение врача M ФИО N дата O подпись | P решение фармацевта Q ФИО R дата S подпись | T основание | U статус | V дата согласования
 ws = wb.create_sheet('Приёмка'); rows = rd('acceptance-table.csv')
-sheet(ws, rows, [5, 14, 24, 30, 24, 22, 7, 70, 34, 32, 16, 14, 22, 13, 16, 14, 22, 13, 16, 34, 22, 14], prio_col=2, fill_cols=(12, 13, 14, 15, 16, 17, 18, 19, 20))
+sheet(ws, rows, [5, 14, 24, 30, 24, 22, 7, 70, 34, 32, 16, 14, 22, 13, 16, 14, 22, 13, 16, 34, 22, 14, 14, 44], prio_col=2, fill_cols=(12, 13, 14, 15, 16, 17, 18, 19, 20))
 for r in range(2, ws.max_row + 1):
     doc = 'AND(OR(L{r}="Принять",L{r}="Изменить"),TRIM(M{r})<>"",N{r}<>"",TRIM(O{r})<>"")'.format(r=r)
     ph = 'AND(OR(P{r}="Принять",P{r}="Изменить"),TRIM(Q{r})<>"",R{r}<>"",TRIM(S{r})<>"")'.format(r=r)
@@ -55,15 +56,17 @@ for r in range(2, ws.max_row + 1):
                      'IF(COUNTA(L{r}:S{r},T{r})>0,"В работе","Открыто"))))').format(r=r, c=closed)
     ws['V%d' % r] = '=IF(U{r}="Закрыто",MAX(N{r},R{r}),"")'.format(r=r); ws['V%d' % r].number_format = 'DD.MM.YYYY'
     for c in ('N', 'R'): ws['%s%d' % (c, r)].number_format = 'DD.MM.YYYY'
-    for c in ('U', 'V'): ws['%s%d' % (c, r)].alignment = Alignment(wrap_text=True, vertical='top'); ws['%s%d' % (c, r)].border = brd
+    ws['Y%d' % r] = ('=IF(U{r}="Закрыто","Окончательно согласовано",IF(U{r}="Отклонено","Отклонено",IF(U{r}="Нужны данные","Нужны данные",IF(NOT({d}),"Ожидает решения врача",IF(AND(K{r}="Врач и фармацевт",NOT({p})),"Ожидает решения фармацевта","Ожидает основания закрытия")))))').format(r=r, d=doc, p=ph)
+    for c in ('U', 'V', 'Y'): ws['%s%d' % (c, r)].alignment = Alignment(wrap_text=True, vertical='top'); ws['%s%d' % (c, r)].border = brd
 dv = DataValidation(type='list', formula1='"Принять,Изменить,Отклонить,Нужны данные"', allow_blank=True); ws.add_data_validation(dv); dv.add('L2:L%d' % ws.max_row); dv.add('P2:P%d' % ws.max_row)
 dd = DataValidation(type='date', operator='greaterThan', formula1='36526', allow_blank=True, showErrorMessage=True, errorTitle='Дата', error='Введите дату, например 15.12.2026'); ws.add_data_validation(dd); dd.add('N2:N%d' % ws.max_row); dd.add('R2:R%d' % ws.max_row)
 for c in ws[1]: c.alignment = Alignment(wrap_text=True, vertical='center')
 ws.row_dimensions[1].height = 60
-for col in ('U', 'V'): ws[col + '1'].fill = PatternFill('solid', fgColor='375623')
+ws['Y1'] = 'этап согласования (формула)'; ws['Y1'].font = Font(bold=True, color='FFFFFF'); ws['Y1'].alignment = Alignment(wrap_text=True, vertical='center'); ws.column_dimensions['Y'].width = 26
+for col in ('U', 'V', 'Y'): ws[col + '1'].fill = PatternFill('solid', fgColor='375623')
 ws.conditional_formatting.add('U2:U%d' % ws.max_row, FormulaRule(formula=['$U2="Закрыто"'], fill=PatternFill('solid', bgColor='C6E0B4')))
 ws.conditional_formatting.add('U2:U%d' % ws.max_row, FormulaRule(formula=['$U2="Отклонено"'], fill=PatternFill('solid', bgColor='F8CBAD')))
-ws.auto_filter.ref = 'A1:V%d' % ws.max_row
+ws.auto_filter.ref = 'A1:Y%d' % ws.max_row
 # 3. Сводка
 ws = wb.create_sheet('Сводка')
 ws.append(['Приоритет (предварительный)', 'Группа', 'Записей', 'Закрыто', 'В работе', 'Нужны данные', 'Отклонено', 'Открыто'])
@@ -74,6 +77,8 @@ for p in ['P1', 'P2', 'P3']:
 n = ws.max_row; ws.append(['Всего', ''] + ['=SUM(%s2:%s%d)' % (c, c, n) for c in 'CDEFGH'])
 ws.append([]); ws.append(['Закрыто — только записи, у которых получены все требуемые согласования (врач; для инструкций и допущений также фармацевт), указаны ФИО, даты, подписи и основание закрытия.'])
 ws.append(['Приоритеты P1–P3 предварительные до согласования с врачом.'])
+ws.append([]); ws.append(['Этапы согласования (по всем записям)', '', 'Записей'])
+for lbl, fm in [('Технически исправлено (справочно)', '=COUNTIF(Приёмка!W:W,"да")'), ('Документально подтверждено, предварительно (справочно, не клинический допуск)', '=COUNTIF(Приёмка!X:X,"да*")'), ('Ожидает решения врача', '=COUNTIF(Приёмка!Y:Y,"Ожидает решения врача")'), ('Ожидает решения фармацевта', '=COUNTIF(Приёмка!Y:Y,"Ожидает решения фармацевта")'), ('Ожидает основания закрытия', '=COUNTIF(Приёмка!Y:Y,"Ожидает основания закрытия")'), ('Окончательно согласовано', '=COUNTIF(Приёмка!Y:Y,"Окончательно согласовано")')]: ws.append([lbl, '', fm])
 for c in ws[1]: c.font = Font(bold=True, color='FFFFFF'); c.fill = HF; c.alignment = Alignment(wrap_text=True, vertical='center')
 for c in ws[n + 1]: c.font = Font(bold=True)
 for col, w in zip('ABCDEFGH', [20, 46, 10, 11, 11, 14, 12, 11]): ws.column_dimensions[col].width = w

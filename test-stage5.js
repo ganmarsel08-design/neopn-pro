@@ -9,11 +9,11 @@ const mk = {
   vitk: (o) => B({ birthKg: 2, indication: 'prophylaxis', route: 'im', givenMg24h: 0, prophylaxisGiven: false, ...o }),
   vitalip: (o) => B({ lipidEmulsionPrescribed: true, ...o }),
   vite: (o) => B({ route: 'oral', ...o }),
-  iron: (o) => B({ indication: 'prophylaxis', ferritin: 100, multipleTransfusions: false, transfusionLast7d: false, ...o }),
+  iron: (o) => B({ indication: 'prophylaxis', ferritin: 100, multipleTransfusions: false, transfusionLast7d: false, birthKg: 1.2, dietIronKnown: true, dietIronMgKgDay: 0, ...o }),
   furo: (o) => B({ indication: 'other', route: 'iv', mode: 'bolus', firstDose: true, ...safe, ...o }),
   ivig: (o) => B({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, ...o }),
   amphol: (o) => B({ formLipidComplex: true, ampIndicationConfirmed: true, candidiasisSite: 'systemic', renalFunctionChecked: true, monitoringPlanned: true, ...o }),
-  ganc: (o) => B({ kg: 2.5, gaW: 36, anc: 2, platelets: 150, hbGL: 150, hypersensitivity: false, symptomatic: true, cmvIndicationConfirmed: true, cmvSeverityConfirmed: true, renalFunctionNormal: true, liverChecked: true, cbcCurrentConfirmed: true, previousDosesChecked: true, courseDays: 0, cbcHoursAgo: 12, ...o }),
+  ganc: (o) => B({ kg: 2.5, birthKg: 2.4, cmvForm: 'congenital', gaW: 36, anc: 2, platelets: 150, hbGL: 150, hypersensitivity: false, symptomatic: true, cmvIndicationConfirmed: true, cmvSeverityConfirmed: true, renalFunctionNormal: true, liverChecked: true, cbcCurrentConfirmed: true, previousDosesChecked: true, courseDays: 0, cbcHoursAgo: 12, ...o }),
   mydr: (o) => B({ ophthalmologistOrder: true, ...o }), rani: (o) => B({ ophthalmologistOrder: true, ...o }),
   levo: (o) => B(o), bud: (o) => B({ cldConfirmed: true, courseDay: 3, ...o }), metoc: (o) => B(o), etam: (o) => B(o),
 };
@@ -116,7 +116,7 @@ function run(test, close) {
     assert.equal(sc('iron', mk.iron({ pnaD: 10 }), 'anmf').status, 'blocked');
     const p = mk.iron(), a = sc('iron', p, 'anmf'); assert.equal(a.status, 'ok'); close(a.options[0].lo, 2.4, 1e-9);
     for (const o of [{ ferritin: 400 }, { multipleTransfusions: true }, { transfusionLast7d: true }]) assert.equal(sc('iron', mk.iron(o), 'anmf').status, 'blocked');
-    assert.equal(sc('iron', mk.iron({ gaW: 40, kg: 3.2 }), 'anmf').status, 'not-applicable');
+    assert.equal(sc('iron', mk.iron({ gaW: 40, kg: 3.2, birthKg: 3.2 }), 'anmf').status, 'not-applicable');
     assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf' }).blocked, /содержание элементарного железа/);
     assert.match(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 5 }).blocked, /содержание элементарного железа/);
     close(s5Prep('iron', 2.4, { patient: p, scheme: 'anmf', ironMgPerMl: 6, contentConfirmed: true, ...C, ...FB }).volumeMl, 0.4, 1e-9);
@@ -207,7 +207,7 @@ function run(test, close) {
   test('офтальмологические и остальные: мидримакс — конфликт концентраций; ранибизумаб — объём не выдаётся; левофлоксацин, этамзилат — нет данных; метоклопрамид — противопоказан; будесонид — 2 мл', () => {
     assert.equal(sc('mydr', mk.mydr({ ophthalmologistOrder: false }), 'kz').status, 'blocked');
     assert.equal(sc('mydr', mk.mydr(), 'kz').status, 'conflict'); assert.equal(sc('mydr', mk.mydr(), 'anmf').status, 'blocked'); assert.equal(sc('mydr', mk.mydr(), 'kz').options.length, 0);
-    assert.equal(sc('rani', mk.rani(), 'kz').status, 'provisional'); assert.match(s5Prep('rani', 0.2, { patient: mk.rani(), scheme: 'kz' }).blocked, /минимального мерного/);
+    assert.equal(sc('rani', mk.rani(), 'kz').status, 'provisional'); assert.match(s5Prep('rani', 0.2, { patient: mk.rani(), scheme: 'kz' }).blocked, /специализированн/);
     assert.equal(sc('rani', mk.rani({ ophthalmologistOrder: false }), 'kz').status, 'blocked');
     for (const id of ['levo', 'etam']) for (const s of ['kz', 'anmf']) assert.equal(sc(id, mk[id](), s).status, 'nodata');
     assert.equal(sc('metoc', mk.metoc({ pnaD: 10 }), 'anmf').status, 'contraindicated'); assert.equal(sc('metoc', mk.metoc({ pnaD: 10 }), 'anmf').options.length, 0);
@@ -228,12 +228,54 @@ function run(test, close) {
     assert.match(s5Prep('ivig', 1.5, { patient: tw, scheme: 'kz', optionIndex: 4, ...C, ...FB }).blocked, /неверный номер/);
   });
 
-  test('реестр этапа 5: номера S50–S87 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
-    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.equal(ids[ids.length - 1], 'S87'); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
+  test('реестр этапа 5: номера S50–S93 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
+    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.equal(ids[ids.length - 1], 'S93'); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
     for (const id of S5_IDS) assert.ok(S5[id] && S5[id].name, id);
     for (const re of [/Конвентиональн|конвенциональн/, /Privigen/, /1500 г|1,5 кг/, /Амри-К/, /капсул/, /Ферровит/, /тромбоцит/i, /Мидримакс/, /метоклопрамид/i, /ЕД/]) assert.ok(S5_ISSUES.some((i) => re.test(i.text)), String(re));
     const texts = S5_ISSUES.map((i) => i.text).join(' '); assert.match(texts, /прошёл/);
     const { DRUGS } = require('./drugs'); assert.equal(DRUGS.length, 39);
+  });
+
+  // ── пакет v1.2: исправления по итоговому заключению (часть А)
+  test('G1 / S88 ганцикловир РК: критерий «масса >1800 г» — масса при рождении; тяжёлая постнатальная ЦМВ блокируется отдельно', () => {
+    const low = sc('ganc', mk.ganc({ kg: 2.5, birthKg: 1.5, gaW: 36 }), 'kz'); assert.equal(low.status, 'not-applicable'); assert.match(low.reason, /масса при рождении/);
+    assert.equal(sc('ganc', mk.ganc({ kg: 1.5, birthKg: 1.9, gaW: 36 }), 'kz').status, 'provisional');
+    assert.equal(sc('ganc', mk.ganc({ birthKg: 1.8 }), 'kz').status, 'not-applicable');
+    assert.equal(s5Plan('ganc', (() => { const p = mk.ganc(); delete p.birthKg; return p; })()).inputStatus, 'incomplete');
+    assert.equal(s5Plan('ganc', mk.ganc({ birthKg: 1200 })).inputStatus, 'invalid');
+    for (const s of ['kz', 'anmf']) { const g = sc('ganc', mk.ganc({ cmvForm: 'severePostnatal' }), s); assert.equal(g.status, 'blocked', s); assert.equal(g.options.length, 0); assert.equal(g.requiresDoctorDecision, true); assert.match(g.reason, /консилиум/); assert.match(g.reason, /не распространяются/); }
+    assert.equal(s5Plan('ganc', mk.ganc({ cmvForm: 'other' })).inputStatus, 'invalid');
+    assert.equal(sc('ganc', mk.ganc({ cmvForm: 'severePostnatal', anc: 0.3 }), 'kz').status, 'contraindicated');
+    assert.ok(sc('ganc', mk.ganc(), 'kz').warnings.some((x) => /текущая масса/.test(x)));
+  });
+  test('G2 / S89 железо: критерий профилактики по массе при рождении; неизвестное поступление из питания не считается нулевым', () => {
+    assert.equal(sc('iron', mk.iron({ gaW: 38, kg: 2.6, birthKg: 2.2 }), 'anmf').status, 'ok');
+    assert.equal(sc('iron', mk.iron({ gaW: 38, kg: 2.2, birthKg: 2.8 }), 'anmf').status, 'not-applicable');
+    const unk = sc('iron', mk.iron({ dietIronKnown: false }), 'anmf'); assert.equal(unk.status, 'blocked'); assert.equal(unk.options.length, 0); assert.equal(unk.requiresDoctorDecision, true); assert.match(unk.reason, /не принимается за нулевое/);
+    assert.equal(s5Plan('iron', (() => { const p = mk.iron(); delete p.dietIronKnown; return p; })()).inputStatus, 'incomplete');
+    assert.equal(s5Plan('iron', (() => { const p = mk.iron(); delete p.dietIronMgKgDay; return p; })()).inputStatus, 'incomplete');
+    for (const bad of [-1, NaN, Infinity, 25, '1']) assert.equal(s5Plan('iron', mk.iron({ dietIronMgKgDay: bad })).inputStatus, 'invalid', String(bad));
+    const w = sc('iron', mk.iron({ dietIronMgKgDay: 1.5 }), 'anmf'); assert.equal(w.status, 'ok'); assert.ok(w.warnings.some((x) => /1,5 мг\/кг\/сут железа/.test(x)));
+    const over = sc('iron', mk.iron({ dietIronMgKgDay: 3.5 }), 'anmf'); assert.equal(over.status, 'blocked'); assert.match(over.reason, /превышает максимум ANMF 5/);
+    assert.equal(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 4 }), 'anmf').status, 'blocked');
+    assert.equal(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 2 }), 'anmf').status, 'ok');
+    assert.ok(sc('iron', mk.iron({ indication: 'anemia', dietIronMgKgDay: 2 }), 'anmf').warnings.some((x) => /Верхняя граница/.test(x)));
+    assert.equal(sc('iron', mk.iron({ dietIronKnown: false, indication: 'anemia' }), 'anmf').status, 'blocked');
+  });
+  test('G5 / S92 Луцентис: блокировка сохранена, основание — специализированное оборудование, а не универсальный минимум 0,1 мл', () => {
+    const b = s5Prep('rani', 0.2, { patient: mk.rani(), scheme: 'kz' }); assert.ok(b.blocked); assert.doesNotMatch(b.blocked, /ниже минимального/); assert.match(b.blocked, /специализированн/);
+    for (const k of ['kz', 'anmf']) { const r = sc('rani', mk.rani(), k); assert.equal(r.status, 'provisional'); assert.doesNotMatch(r.reason, /минимального мерного/); }
+    assert.equal(s5Prep('rani', 0.2, { patient: mk.rani(), scheme: 'kz', ...C, ...FB }).volumeMl, undefined);
+  });
+  test('S72 Мидримакс: фенилэфрин 5 % — в 2 раза, тропикамид 0,8 % — в 1,6 раза выше; блокировка и конфликт сохранены', () => {
+    const k = sc('mydr', mk.mydr(), 'kz'); assert.equal(k.status, 'conflict'); assert.match(k.reason, /в 2 раза выше 2,5 %/); assert.match(k.reason, /в 1,6 раза выше 0,5 %/); assert.doesNotMatch(k.reason, /вдвое/);
+    assert.equal(sc('mydr', mk.mydr(), 'anmf').status, 'blocked'); assert.equal(k.options.length, 0);
+    const t = S5_ISSUES.find((i) => i.id === 'S72').text; assert.match(t, /1,6 раза/); assert.doesNotMatch(t, /вдвое крепче/);
+  });
+  test('реестр v1.2: S88–S93 (G1–G5 и Иммунорел) внесены, у каждой записи препарат, тип и текст', () => {
+    const m = Object.fromEntries(S5_ISSUES.map((i) => [i.id, i]));
+    for (const [id, tag] of [['S88', 'G1'], ['S89', 'G2'], ['S90', 'G3'], ['S91', 'G4'], ['S92', 'G5']]) { assert.ok(m[id], id); assert.ok(m[id].text.includes('[журнал ' + tag + ']'), id); }
+    assert.equal(m.S93.drug, 'ivig'); assert.match(m.S93.text, /10 %/); assert.match(m.S93.text, /5 %/); assert.match(m.S93.text, /P1/); assert.match(m.S93.text, /не заменять/);
   });
 }
 module.exports = { run };
