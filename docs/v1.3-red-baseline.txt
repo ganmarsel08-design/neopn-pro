@@ -1,0 +1,41 @@
+FAIL v1.3 S93: IVIG — нужны форма и число, равное 0,1 г/мл; 0,05 г/мл не подставляется и не проходит
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 S93: фуросемид, будесонид, амфолип — число в мг/мл должно совпасть с используемым
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 S93: витамин Е, железо, ганцикловир — число подтверждения равно введённому в расчёте
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 S93: фитоменадион — форма и число 10 мг/мл обязательны, формула формы не подменяется флагом
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 G8: ганцикловир — РК: тромбоциты <50 блок; ANMF: <25 блок; пороги не смешиваются
+     kz 30
+FAIL v1.3 G14: флуконазол — hypersensitivity обязателен; true → противопоказание в обеих схемах и обоих показаниях
+     Expected values to be strictly equal:
+FAIL v1.3 G15: Виталипид — hypervitaminosis и hypersensitivity обязательны; true → противопоказание до проверки липидной эмульсии
+     hypervitaminosis
+FAIL v1.3 G16: будесонид — hypersensitivity обязателен; true → противопоказание, в т.ч. для РК, где схемы нет
+     Expected values to be strictly equal:
+FAIL v1.3 G17: Иммунорел — priorAnaphylaxis обязателен; true → противопоказание (до согласия и схемы), расчёт объёма закрыт
+     Expected values to be strictly equal:
+FAIL v1.3 G12: возраст при начале курса согласован с pnaD — полуоткрытый диапазон [pnaD×24; (pnaD+1)×24)
+     pnaD1 23.9
+FAIL v1.3 G12: день курса >1 — нужны фактические часы с первого введения; условный график 24 ч не подставляется
+     Expected values to be strictly equal:
+FAIL v1.3 G13: парацетамол — courseState обязателен; нулевое поступление за 24 ч само по себе не доказывает новый курс
+     Expected values to be strictly equal:
+FAIL v1.3 G13: нагрузочная доза парацетамола не выбирается автоматически — только при loadingDoseApproved:true
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 G11: кальций — суточная сумма учитывает число введений; альтернативные режимы не обходят предел
+     The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3 G9: гентамицин, уровень через 22 ч — при гипотермии интервал по таблице не выдаётся
+     Expected values to be strictly equal:
+FAIL v1.3 G10: ТЛМ — номер дозы с явным смыслом (предстоящая/введённая); неизвестная хронология не даёт рекомендации
+     gentalevel22
+FAIL v1.3 G10: ванкомицин — после смены режима правило номера дозы не согласовано: блок, коэффициент не выдаётся
+     Expected values to be strictly equal:
+FAIL v1.3 АМГ-2: гентамицин и амикацин — concurrentAminoglycoside обязателен; true блокирует план, приготовление и ТЛМ
+     genta
+FAIL v1.3 тексты реестров: A26, S26, S75, S60 уточнены, поведение расчёта прежнее
+     The input did not match the regular expression /16\.11\.2020/. Input:
+FAIL v1.3 реестры: G8–G17 и АМГ-2 внесены в реестры кода
+     G8
+0 passed, 20 failed
