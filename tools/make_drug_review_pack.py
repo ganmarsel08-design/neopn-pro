@@ -98,7 +98,7 @@ open(os.path.join(pack, 'data', 'formula-verification.md'), 'w', encoding='utf8'
 open(os.path.join(pack, 'data', 'findings-for-doctor.md'), 'w', encoding='utf8').write('# Расхождения и вопросы для согласования с врачом' + find)
 
 # ── файлы пакета
-for src, dst in [('drugs.js', 'drugs.js'), ('test-drugs.js', 'test-drugs.js'), ('inotropes.js', 'inotropes.js'), ('test-inotropes.js', 'test-inotropes.js'), ('test-drug-matrix.js', 'test-drug-matrix.js'), ('antibiotics.js', 'antibiotics.js'), ('test-antibiotics.js', 'test-antibiotics.js'), ('test-antibiotics-review.js', 'test-antibiotics-review.js'), ('docs/abx-issues-register.md', 'data/abx-issues-register.md'), ('docs/abx-issues-register.csv', 'data/abx-issues-register.csv'), ('docs/developer-report-antibiotics-2026-12-10.md', 'developer-report-antibiotics-2026-12-10.md'), ('docs/drug-registry.md', 'data/drug-registry.md'), ('docs/drug-registry.csv', 'data/drug-registry.csv'), ('docs/developer-report-drug-module-2026-12-10.md', 'developer-report-2026-12-10.md'), ('ui.html', 'ui.html'), ('build.js', 'build.js'),
+for src, dst in [('drugs.js', 'drugs.js'), ('test-drugs.js', 'test-drugs.js'), ('inotropes.js', 'inotropes.js'), ('test-inotropes.js', 'test-inotropes.js'), ('test-drug-matrix.js', 'test-drug-matrix.js'), ('antibiotics.js', 'antibiotics.js'), ('stage3.js', 'stage3.js'), ('test-stage3.js', 'test-stage3.js'), ('docs/s3-issues-register.md', 'data/s3-issues-register.md'), ('docs/s3-issues-register.csv', 'data/s3-issues-register.csv'), ('docs/developer-report-stage3-2026-12-10.md', 'developer-report-stage3-2026-12-10.md'), ('test-antibiotics.js', 'test-antibiotics.js'), ('test-antibiotics-review.js', 'test-antibiotics-review.js'), ('docs/abx-issues-register.md', 'data/abx-issues-register.md'), ('docs/abx-issues-register.csv', 'data/abx-issues-register.csv'), ('docs/developer-report-antibiotics-2026-12-10.md', 'developer-report-antibiotics-2026-12-10.md'), ('docs/drug-registry.md', 'data/drug-registry.md'), ('docs/drug-registry.csv', 'data/drug-registry.csv'), ('docs/developer-report-drug-module-2026-12-10.md', 'developer-report-2026-12-10.md'), ('ui.html', 'ui.html'), ('build.js', 'build.js'),
                  ('NeoPN_Pro.html', 'NeoPN_Pro_preparaty.html'), ('docs/drug-reference-review-2026-12-09.md', 'drug-reference-review-2026-12-09.md')]:
     shutil.copy(os.path.join(repo, src), os.path.join(pack, dst))
 commit = subprocess.check_output(['git', '-C', repo, 'rev-parse', '--short', 'HEAD']).decode().strip()
@@ -111,7 +111,7 @@ with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
 1. Прочитать `drug-reference-review-2026-12-09.md` (задание, статусы, правила блокировки).
 2. Открыть `data/status-matrix.csv`: по одной строке на каждый из 39 препаратов, пять раздельных статусов.
 3. Сверять `drugs.js` с источниками из `data/sources.md` и строками перечня `data/perechen-oritn.md`.
-4. При желании запустить тесты: `node test-drugs.js`, `node test-inotropes.js`, `node test-drug-matrix.js` и `node test-antibiotics.js` (нужен только Node.js).
+4. При желании запустить тесты: `node test-drugs.js`, `node test-inotropes.js`, `node test-drug-matrix.js` `node test-antibiotics.js` и `node test-stage3.js` (нужен только Node.js).
 5. `NeoPN_Pro_preparaty.html` открывается в браузере без интернета: вкладка «Препараты», масса вводится вручную.
 
 ## Что внутри
@@ -120,7 +120,10 @@ with open(os.path.join(pack, 'README.md'), 'w', encoding='utf8') as f:
 | `drugs.js` | данные 39 препаратов (дозы РК и международные, концентрации, разведения, статусы) и код расчёта: `drugDose`, `drugInfusion`, `drugStatus`, `weightProblem` |
 | `inotropes.js` | локальная схема отделения: формулы 12 мл для адреналина, допамина, добутамина, Карденора; скорость ↔ доза, суточный объём, Na/Cl/глюкоза, проверки диапазонов, расхождения для врача |
 | `test-drug-matrix.js` | матричные тесты по каждому препарату: малая масса, неверные единицы, превышение, невозможное разведение, реестр, список недостающих |
-| `antibiotics.js`, `test-antibiotics.js`, `test-antibiotics-review.js` | этап 2: калькулятор антибиотиков (РК и ANMF раздельно, ТЛМ, восстановление и разведение), 52 теста, из них 15 по замечаниям независимого ревью AB01–AB08 |
+| `antibiotics.js`, `test-antibiotics.js`, `test-antibiotics-review.js` | этап 2: калькулятор антибиотиков (РК и ANMF раздельно, ТЛМ, восстановление и разведение), 56 тестов, из них по замечаниям независимого ревью AB01–AB12 и A35 |
+| `stage3.js`, `test-stage3.js` | этап 3: сурфактанты, дексаметазон (график DART), ибупрофен и парацетамол для ГЗОАП, флуконазол; РК и ANMF раздельно, 15 тестов |
+| `developer-report-stage3-2026-12-10.md` | отчёт разработчика по этапу 3 |
+| `data/s3-issues-register.md`, `.csv` | реестр S01–S31 по этапу 3 (31 открытая запись; решает врач/фармацевт) |
 | `developer-report-antibiotics-2026-12-10.md` | отчёт разработчика по этапу 2 |
 | `data/abx-issues-register.md`, `.csv` | реестр спорных мест источников и неподтверждённых данных по антибиотикам (решает врач/фармацевт) |
 | `developer-report-2026-12-10.md` | отчёт разработчика: что сделано и что нет |

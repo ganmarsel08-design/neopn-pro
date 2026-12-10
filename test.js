@@ -568,5 +568,6 @@ require('./test-drugs').run(test, close);
 require('./test-inotropes').run(test, close);
 require('./test-drug-matrix').run(test, close);
 require('./test-antibiotics').run(test, close);
+require('./test-stage3').run(test, close);
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);
