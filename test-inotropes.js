@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DRUGS, DRUG_SRC, DRUG_LOCAL, DRUG_LOCAL_STATUS } = require('./drugs');
 const I = require('./inotropes');
-const { INO, inoPrep, inoFormula, inoRun, inoRunFormula, inoRateForDose, inoTotals, inoStock, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings } = I;
+const { INO, inoPrep, inoFormula, inoRun, inoRunFormula, inoRateForDose, inoTotals, inoSummary, inoFluidForBalance, inoStock, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings } = I;
 const get = (id) => INO.find((x) => x.id === id);
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 
@@ -87,6 +87,35 @@ function run(test, close) {
     assert.deepEqual(INO.map((x) => x.solventKey), ['nacl', 'nacl', 'nacl', 'glu5']);
     close(inoFormula(get('adr'), 1).drugMl, 0.4, 1e-9); assert.equal(inoFormula(get('adr'), 1).formulaOnly, true);
     assert.equal(inoBackCheck(get('adr'), 2).ok, true);
+  });
+  test('ФИНАЛ: суммарный объём — при заблокированной активной позиции «неполный», с перечнем не вошедших; для остатка жидкости и ПП не используется', () => {
+    const E = (id, kg, rate) => ({ item: get(id), active: rate !== undefined, run: rate === undefined ? undefined : inoRun(get(id), kg, rate) });
+    // допамин и добутамин считаются, адреналин заблокирован (ампула не подтверждена) — сумма неполная
+    const s = inoSummary([E('adr', 2, 0.5), E('dopa', 2, 0.5), E('dobu', 2, 0.5), E('nor', 2, undefined)]);
+    assert.equal(s.incomplete, true); assert.deepEqual(s.excluded.map((x) => x.id), ['adr']); assert.match(s.excluded[0].reason, /заблокировано/);
+    assert.match(s.warning, /Суммарный объём неполный/); assert.match(s.warning, /Адреналин/);
+    close(s.ml, inoRun(get('dopa'), 2, 0.5).dayMl + inoRun(get('dobu'), 2, 0.5).dayMl, 1e-9);
+    assert.equal(s.usableForFluidBalance, false); assert.equal(inoFluidForBalance(s), null);
+    // позиция без скорости (неактивная) сумму неполной не делает
+    const ok = inoSummary([E('adr', 2, undefined), E('dopa', 2, 0.5), E('dobu', 2, undefined), E('nor', 2, undefined)]);
+    assert.equal(ok.incomplete, false); assert.equal(ok.warning, ''); assert.equal(ok.excluded.length, 0); assert.equal(ok.usableForFluidBalance, true); assert.ok(inoFluidForBalance(ok).mlKg > 0);
+    // скорость вне схемы и неверная масса — тоже исключение
+    assert.equal(inoSummary([E('dopa', 2, 50)]).incomplete, true); assert.equal(inoSummary([E('dopa', 0, 0.5)]).incomplete, true);
+    // только заблокированные: итога нет, сумма неполная
+    const only = inoSummary([E('adr', 2, 0.5)]); assert.equal(only.any, false); assert.equal(only.incomplete, true); assert.equal(inoFluidForBalance(only), null);
+    assert.equal(inoSummary([]).incomplete, false); assert.equal(inoSummary(null).any, false);
+    for (const v of Object.values(s)) if (typeof v === 'number') assert.ok(Number.isFinite(v));
+  });
+  test('ФИНАЛ: допамин и добутамин — расчёт только справочный до инструкции производителя; формулы не изменены', () => {
+    for (const id of ['dopa', 'dobu']) {
+      const st = inoStock(get(id)); assert.equal(st.confirmed, true); assert.equal(st.instructionVerified, false);
+      const p = inoPrep(get(id), 2); assert.equal(p.referenceOnly, true); assert.match(p.referenceNote, /инструкц/);
+      assert.equal(inoRun(get(id), 2, 0.5).referenceOnly, true);
+    }
+    assert.equal(get('dopa').formula, 'масса × 5 × 1440 / 40000'); assert.equal(get('dobu').formula, 'масса × 5 × 1440 / 12500');
+    close(inoFormula(get('dopa'), 1).drugMl, 0.18, 1e-9); close(inoFormula(get('dobu'), 1).drugMl, 0.576, 1e-9);
+    assert.match(inoFindings().find((f) => f.id === 'F5').text, /справочн/);
+    const s = inoSummary([{ item: get('dopa'), active: true, run: inoRun(get('dopa'), 2, 0.5) }]); assert.equal(s.referenceOnly, true); assert.match(s.referenceNote, /справочн/);
   });
   test('ино: суточный объём, длительность шприца, Na и Cl из NaCl 0,9% (154 ммоль/л) — адреналин 1 кг, 0,5 мл/ч', () => {
     const r = inoRunFormula(get('adr'), 1, 0.5);

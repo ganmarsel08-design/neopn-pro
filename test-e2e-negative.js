@@ -115,6 +115,14 @@ function run(test, close) {
       }
     }
   });
+  test('ФИНАЛ: данные инотропов не уходят в ПП и «Обход»; неполная сумма не используется для остатка жидкости', () => {
+    const fs = require('node:fs'), path = require('node:path');
+    assert.equal(I.INO_FEED_TO_PN, false);
+    for (const f of ['stage5.js', 'stage3.js', 'electrolytes.js', 'antibiotics.js', 'core.js', 'rules.js']) if (fs.existsSync(path.join(__dirname, f))) assert.ok(!/inoSummary|inoFluidForBalance|inoTotals|inoRun\b/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ' использует данные инотропов');
+    const adr = I.INO[0], dopa = I.INO[1];
+    const s = I.inoSummary([{ item: adr, active: true, run: I.inoRun(adr, 2, 0.5) }, { item: dopa, active: true, run: I.inoRun(dopa, 2, 0.5) }]);
+    assert.equal(s.incomplete, true); assert.equal(I.inoFluidForBalance(s), null);
+  });
   test('сквозной: реестры нерешённых вопросов согласованы с кодом (уникальные id, непустые поля, нет дублей между этапами)', () => {
     const all = [...A.ABX_ISSUES, ...S3.S3_ISSUES, ...E.ELY_ISSUES, ...S5.S5_ISSUES];
     const ids = all.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'дубли id реестра');

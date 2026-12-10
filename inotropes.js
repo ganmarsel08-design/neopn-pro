@@ -46,9 +46,11 @@ function inoStock(item) {
   const card = DRUGS.find((d) => d.id === item.id), c = card && (card.conc || []).find((x) => Math.abs((x.mg || 0) * 1000 - item.stock) < 1e-9);
   if (!c) return { confirmed: false, reason: `делитель формулы (${item.stock} мкг/мл) не совпадает ни с одной концентрацией ампулы в справочнике — какая это концентрация действующего вещества (основание или соль), подтвердить по инструкции конкретной ампулы (F1)` };
   if (c.ok !== true) return { confirmed: false, reason: `концентрация ампулы не подтверждена: ${c.why || 'нужна сверка с инструкцией'} (F${item.id === 'nor' ? 2 : 1})` };
-  return { confirmed: true, reason: '' };
+  const instructionVerified = !!(card.rev && card.rev.label);   // инструкция конкретного производителя сверена (rev.label); флаг conc.ok — это только перечень отделения
+  return { confirmed: true, reason: '', instructionVerified };
 }
 
+const REF_NOTE = 'справочный расчёт: концентрация ампулы подтверждена только перечнем отделения, инструкция конкретного производителя не сверена';
 // Формула без подтверждения ампулы — ТОЛЬКО для проверки арифметики (обратная проверка, таблица для ревью); для приготовления не используется.
 function inoFormula(item, kg) {
   const wp = weightProblem(kg);
@@ -64,7 +66,8 @@ function inoPrep(item, kg) {
   if (f.blocked) return f;
   const st = inoStock(item);
   if (!st.confirmed) return { blocked: 'приготовление заблокировано: ' + st.reason };
-  const { formulaOnly, ...r } = f; return r;
+  const { formulaOnly, ...r } = f;
+  return st.instructionVerified ? r : { ...r, referenceOnly: true, referenceNote: REF_NOTE };
 }
 // Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается. Неверный вход → NaN, не Infinity.
 const inoFin = (x) => (Number.isFinite(x) ? x : NaN);
@@ -93,7 +96,10 @@ function inoRunCalc(item, kg, rate, p) {
     naMmol: na, clMmol: na, naMmolKg: na / kg, clMmolKg: na / kg, glucoseMg, glucoseMgKg: glucoseMg / kg, girMgKgMin: glucoseMg / kg / INO_MIN_PER_DAY };
   return inoAllFinite(r) ? r : { blocked: 'результат не конечное число — проверьте ввод' };
 }
-const inoRun = (item, kg, rate) => inoRunCalc(item, kg, rate, inoPrep(item, kg));
+const inoRun = (item, kg, rate) => {
+  const p = inoPrep(item, kg), r = inoRunCalc(item, kg, rate, p);
+  return !r.blocked && p.referenceOnly ? { ...r, referenceOnly: true, referenceNote: p.referenceNote } : r;
+};
 const inoRunFormula = (item, kg, rate) => { const r = inoRunCalc(item, kg, rate, inoFormula(item, kg)); return r.blocked ? r : { formulaOnly: true, ...r }; };   // только проверка арифметики
 // Суммарный вклад введённых скоростей (справочно): блокированные и нечисловые записи пропускаются, итог всегда конечный.
 function inoTotals(runs) {
@@ -104,6 +110,24 @@ function inoTotals(runs) {
   }
   return inoAllFinite(t) ? t : { any: false, ml: 0, mlKg: 0, na: 0, naKg: 0, glu: 0, gluKg: 0, gir: 0 };
 }
+
+// Итог по активным позициям (введена скорость): если хоть одна активная позиция заблокирована или вне схемы — сумма НЕПОЛНАЯ,
+// не вошедшие препараты названы, для остатка жидкости и расчёта ПП она не используется (в расчёт ПП модуль данные не передаёт: INO_FEED_TO_PN = false).
+// entries: [{ item, active, run }]; active — скорость введена; run — результат inoRun.
+function inoSummary(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const act = list.filter((e) => e && e.active);
+  const bad = act.filter((e) => !e.run || e.run.blocked || !inoAllFinite(e.run));
+  const good = act.filter((e) => !bad.includes(e));
+  const t = inoTotals(good.map((e) => e.run));
+  const excluded = bad.map((e) => ({ id: e.item.id, name: e.item.n, reason: (e.run && e.run.blocked) || 'нет результата' }));
+  const incomplete = excluded.length > 0, referenceOnly = good.some((e) => e.run.referenceOnly);
+  return { ...t, incomplete, excluded, referenceOnly, referenceNote: referenceOnly ? REF_NOTE : '',
+    warning: incomplete ? 'Суммарный объём неполный: не вошли ' + excluded.map((x) => x.name).join(', ') + '. Использовать как итог, для остатка жидкости или в расчёте ПП нельзя.' : '',
+    usableForFluidBalance: t.any && !incomplete };
+}
+// Объём инотропов для остатка жидкости: только из полной суммы; иначе null (неполную сумму как итог не использовать)
+const inoFluidForBalance = (sum) => (sum && sum.usableForFluidBalance ? { dayMl: sum.ml, mlKg: sum.mlKg } : null);
 
 // Проверка дозы по диапазонам источников (РК и международные). Только предупреждение, дозу не меняет.
 function inoDoseCheck(item, dose) {
@@ -138,8 +162,8 @@ function inoFindings() {
     { id: 'F2', drug: 'nor', factor: 0.5, text: 'Карденор: делитель 1000 (1 мг/мл), делитель 2000 не используется. Если 4 мг/4 мл на упаковке — мг тартрата, то основания в 1 мл вдвое меньше (ANMF: 8 мг тартрата = 4 мг основания), и фактическая доза основания ≈ 0,5 от расчётной. Определить по упаковке и инструкции; решение за врачом.' },
     { id: 'F3', drug: 'all', text: 'Из формул следует режим: шприц 12 мл расходуется за 24 ч (0,5 мл/ч); при 0,5 мл/ч доза равна множителю формулы (0,5 мкг/кг/мин адреналин и Карденор, 5 мкг/кг/мин допамин и добутамин), а 1 мл/ч = удвоенный множитель. Подтвердить, что именно так принято в отделении.' },
     { id: 'F4', drug: 'all', text: `Сравнение концентрации по массе с международным разведением на 50 мл (ANMF), мкг/кг в 1 мл: допамин ${f(r.dopa.local)} против ${f(r.dopa.intl)} (одинаково); добутамин ${f(r.dobu.local)} против ${f(r.dobu.intl)} (одинаково); адреналин ${f(r.adr.local)} против ${f(r.adr.intl)} (в ${f(r.adr.ratio)} раз концентрированнее); Карденор ${f(r.nor.local)} против ${f(r.nor.intl)} (в ${f(r.nor.ratio)} раз концентрированнее). У адреналина и Карденора на 1 мл/ч приходится 1 мкг/кг/мин, дозы 0,05–0,3 требуют скоростей 0,05–0,3 мл/ч — проверить точность шприцевого насоса. Для сведения врача.` },
-    { id: 'F5', drug: 'all', text: 'Допамин и добутамин: дозы протоколов выражены как действующее вещество (гидрохлорид, как на ампуле); различий соль/основание в источниках не нашлось. Натрий и хлор считаются только из растворителя; хлорид натрия и прочие вспомогательные вещества ампул не учитываются.' },
+    { id: 'F5', drug: 'all', text: 'Допамин и добутамин: дозы протоколов выражены как действующее вещество (гидрохлорид, как на ампуле); различий соль/основание в источниках не нашлось. До подтверждения инструкций конкретных производителей (концентрации 40 и 12,5 мг/мл взяты из перечня отделения) расчёт по ним справочный. Натрий и хлор считаются только из растворителя; хлорид натрия и прочие вспомогательные вещества ампул не учитываются.' },
   ];
 }
 
-if (typeof module !== 'undefined') module.exports = { INO, INO_FINAL_ML, INO_STATUS, INO_CLINICAL_READY, INO_FEED_TO_PN, inoPrep, inoFormula, inoStock, inoRun, inoRunFormula, inoRateForDose, inoTotals, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings };
+if (typeof module !== 'undefined') module.exports = { INO, INO_FINAL_ML, INO_STATUS, INO_CLINICAL_READY, INO_FEED_TO_PN, inoPrep, inoFormula, inoStock, inoRun, inoRunFormula, inoRateForDose, inoTotals, inoSummary, inoFluidForBalance, inoDoseFromRate, inoRateFromDose, inoDoseCheck, inoBackCheck, inoVsIntl, inoFindings };

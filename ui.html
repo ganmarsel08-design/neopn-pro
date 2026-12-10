@@ -432,22 +432,23 @@ function inoRender(){
   if(!$('ino').children.length)inoInit();
   const kg=n($('iw').value)/1000;const runs=[];
   for(const x of INO){
-    const p=inoPrep(x,kg),r=n($('ir-'+x.id).value),dIn=n($('id-'+x.id).value);
-    if(p.blocked){$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
+    const p=inoPrep(x,kg),r=n($('ir-'+x.id).value),dIn=n($('id-'+x.id).value),act=$('ir-'+x.id).value.trim()!=='';
+    if(p.blocked){if(act)runs.push({item:x,active:true,run:{blocked:p.blocked}});$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
     const b=inoBackCheck(x,kg);
-    $('ip-'+x.id).innerHTML=`Набрать <b>${dfmt(p.drugMl)} мл</b> препарата + <b>${esc(x.solvent)} ${dfmt(p.solventMl)} мл</b> = ${p.finalMl} мл.<br>Конечная концентрация: <b>${dfmt(p.concUgMl)} мкг/мл</b> (${dfmt(p.concUgMl/1000)} мг/мл); 1 мл/ч = <b>${dfmt(inoDoseFromRate(x,kg,1))} мкг/кг/мин</b>.<br><span class="dg-tag">Обратная проверка: ${dfmt(b.got)} мкг/кг/мин при расходе 12 мл за 24 ч (ожидается ${dfmt(b.expected)}) — ${b.ok?'сходится':'НЕ СХОДИТСЯ'}</span>`;
+    $('ip-'+x.id).innerHTML=(p.referenceOnly?`<div class="dg-agree" style="margin:0 0 4px"><b>Справочный расчёт.</b> ${esc(p.referenceNote)}.</div>`:'')+`Набрать <b>${dfmt(p.drugMl)} мл</b> препарата + <b>${esc(x.solvent)} ${dfmt(p.solventMl)} мл</b> = ${p.finalMl} мл.<br>Конечная концентрация: <b>${dfmt(p.concUgMl)} мкг/мл</b> (${dfmt(p.concUgMl/1000)} мг/мл); 1 мл/ч = <b>${dfmt(inoDoseFromRate(x,kg,1))} мкг/кг/мин</b>.<br><span class="dg-tag">Обратная проверка: ${dfmt(b.got)} мкг/кг/мин при расходе 12 мл за 24 ч (ожидается ${dfmt(b.expected)}) — ${b.ok?'сходится':'НЕ СХОДИТСЯ'}</span>`;
     let out='';
     if(r>0){const q=inoRun(x,kg,r);
+      runs.push({item:x,active:true,run:q});
       if(q.blocked)out=`<div class="dg-bad">${esc(q.blocked)}</div>`;
       else{const c=inoDoseCheck(x,q.doseUgKgMin);
         out=`<p style="margin:6px 0"><b>${dfmt(r)} мл/ч = ${dfmt(q.doseUgKgMin)} мкг/кг/мин.</b> Шприц хватит на ${dfmt(q.hours)} ч; за сутки ${dfmt(q.dayMl)} мл (${dfmt(q.dayMlKg)} мл/кг)${x.solventKey==='nacl'?`; Na и Cl из NaCl 0,9%: по ${dfmt(q.naMmol)} ммоль (${dfmt(q.naMmolKg)} ммоль/кг)`:`; глюкоза из 5%: ${dfmt(q.glucoseMg)} мг (${dfmt(q.glucoseMgKg)} мг/кг, СУГ ${dfmt(q.girMgKgMin)} мг/кг/мин)`}.</p>${inoChip(c)}`;
-        runs.push(q)}}
+      }}
     if(dIn>0){const rr=inoRateForDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=rr.blocked?`<div class="dg-bad">${esc(rr.blocked)}</div>`:`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr.rateMlH)} мл/ч.</b></p>${inoChip(c)}`}
     $('io-'+x.id).innerHTML=out;
     const cls=l=>l==='ok'?'':l==='above-all'?'bad':l==='below'?'low':'mid';
     $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateForDose(x,kg,v).rateMlH)}</td></tr>`).join('')}</table>`;
   }
-  const tot=inoTotals(runs);$('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.any&&kg>0&&!weightProblem(kg)?`<p style="margin:0">Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
+  const tot=inoSummary(runs);$('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.incomplete?`<div class="dg-bad" style="margin:0 0 6px"><b>Суммарный объём неполный.</b> Не вошли: ${tot.excluded.map(e=>esc(e.name)+' ('+esc(e.reason)+')').join('; ')}. Не использовать как итог, для остатка жидкости и в расчёте ПП.</div>`:'')+(tot.any&&kg>0&&!weightProblem(kg)?`${tot.referenceOnly?'<p class="dg-hint" style="margin:0 0 6px"><b>Справочный расчёт:</b> концентрации допамина и добутамина взяты из перечня отделения, инструкции производителей не сверены.</p>':''}<p style="margin:0">${tot.incomplete?'<b>Частичная сумма по вошедшим позициям (не итог):</b> ':''}Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
   $('ino-fnd').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Расхождения и вопросы для согласования с врачом (схема не изменена)</h3><ul class="dg-agree" style="margin:0">${inoFindings().map(f=>`<li><b>${f.id}.</b> ${esc(f.text)}</li>`).join('')}</ul>`;
 }
 inoInit();
