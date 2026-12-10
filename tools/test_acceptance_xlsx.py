@@ -4,6 +4,7 @@ import os, subprocess, shutil, datetime, tempfile
 import openpyxl
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tmp = tempfile.mkdtemp(); src = os.path.join(root, 'docs', 'acceptance-table.xlsx')
+if not os.path.exists(src): src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'acceptance-table.xlsx')   # внутри пакета ревью
 wb = openpyxl.load_workbook(src); ws = wb['Приёмка']
 both = [r for r in range(2, ws.max_row + 1) if ws['K%d' % r].value == 'Врач и фармацевт']
 doc = [r for r in range(2, ws.max_row + 1) if ws['K%d' % r].value == 'Врач']
