@@ -15,6 +15,7 @@ const { DRUGS } = require('./drugs');
 const S3_CLINICAL_READY = false;
 const S3_STATUS = 'исследовательский справочник; pending_validation (медицинская и фармацевтическая проверка не проведена)';
 const S3_CHECKED_ON = '2026-12-10';
+const S3_CARD = { curo: 'curo', surv: 'surv', dexa: 'dexa', ibuiv: 'ibu', ibupo: 'ibu', para: 'para', fluc: 'fluc' }; // карточки общего справочника → калькулятор этапа 3 (расчёт в карточках не выполняется, S38)
 const S3_IDS = ['curo', 'surv', 'dexa', 'ibu', 'para', 'fluc'];
 const S3_NAMES = { curo: 'Порактант альфа (Куросурф)', surv: 'Берактант (Сурванта)', dexa: 'Дексаметазон', ibu: 'Ибупрофен (ГЗОАП)', para: 'Парацетамол', fluc: 'Флуконазол' };
 const S3_MIN_ML = 0.1, S3_MIN_RATE_ML_H = 0.1; // как в антибиотиках (запись A35)
@@ -63,17 +64,22 @@ const S3_FIELDS = {
   creatinine: [(v) => s3Num(v) && v > 0 && v <= 1500, 'креатинин: число >0 и ≤1500 мкмоль/л'],
   urea: [(v) => s3Num(v) && v >= 0 && v <= 100, 'мочевина: 0–100 ммоль/л'],
   alt: [(v) => s3Num(v) && v >= 0 && v <= 5000, 'АЛТ: 0–5000 Ед/л'],
+  courseNumber: [(v) => s3Int(v) && v >= 1 && v <= 3, 'номер курса ибупрофена: целое 1–3'],
+  courseDay: [(v) => s3Int(v) && v >= 1 && v <= 3, 'день курса: целое 1–3'],
+  ageHoursAtStart: [(v) => s3Num(v) && v >= 0 && v <= 8760, 'возраст при начале курса: часы жизни 0–8760'],
+  given24hMgKg: [(v) => s3Num(v) && v >= 0 && v <= 60, 'введено за последние 24 ч: 0–60 мг/кг'],
+  prevDosesMgKg: [(v) => Array.isArray(v) && v.every((x) => s3Num(x) && x > 0 && x <= 20), 'предыдущие введения курса: список доз мг/кг, каждая >0 и ≤20'],
 };
-const S3_BOOLS = ['hsPda', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'liverDisease', 'untreatedInfection', 'nsaid', 'arrhythmia', 'qtDrugs', 'highFungalRateUnit'];
+const S3_BOOLS = ['hsPda', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'liverDisease', 'untreatedInfection', 'nsaid', 'arrhythmia', 'qtDrugs', 'highFungalRateUnit', 'pdaReassessed', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'liverInjurySigns', 'postCandidaSepsisTreated'];
 const S3_IND = { curo: ['rds', 'mas', 'prophylaxis'], surv: ['rds', 'mas', 'prophylaxis'], fluc: ['treatment', 'prophylaxis'] };
 const S3_BASE = ['kg', 'gaW', 'gaD', 'pnaD'];
 function s3Required(id, p) {
   const r = S3_BASE.slice();
   if (id === 'curo' || id === 'surv') { r.push('indication', 'doseNumber'); if (s3Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev'); }
   if (id === 'dexa') r.push('untreatedInfection', 'nsaid');
-  if (id === 'ibu') r.push('hsPda', 'urineMlKgH', 'creatinine', 'urea', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice');
-  if (id === 'para') r.push('purpose', 'liverDisease');
-  if (id === 'fluc') { r.push('indication', 'creatinine', 'arrhythmia', 'qtDrugs'); if (p.indication === 'treatment') r.push('doseNumber'); if (p.indication === 'prophylaxis') r.push('birthKg', 'highFungalRateUnit'); }
+  if (id === 'ibu') { r.push('hsPda', 'urineMlKgH', 'creatinine', 'urea', 'thrombocytopenia', 'bleeding', 'nec', 'severeInfection', 'ductDependentChd', 'pulmHtn', 'severeJaundice', 'courseNumber', 'courseDay', 'ageHoursAtStart'); if (s3Int(p.courseNumber) && p.courseNumber > 1) r.push('pdaReassessed'); if (s3Int(p.courseDay) && p.courseDay > 1) r.push('prevDosesMgKg', 'hoursSincePrev'); }
+  if (id === 'para') { r.push('purpose', 'liverDisease', 'liverInjurySigns', 'renalImpairment', 'hypothermia', 'sepsis', 'dehydration', 'given24hMgKg'); if (p.purpose === 'pda') r.push('hsPda'); }
+  if (id === 'fluc') { r.push('indication', 'creatinine', 'arrhythmia', 'qtDrugs'); if (p.indication === 'treatment') r.push('doseNumber'); if (p.indication === 'prophylaxis') r.push('birthKg', 'highFungalRateUnit', 'postCandidaSepsisTreated'); }
   return r;
 }
 function s3Check(id, p) {
@@ -125,11 +131,11 @@ function evalSurf(id, key, p) {
     if (id === 'curo') {
       const o = s3Opt('200 мг/кг (разовая доза по таблице РК)', 200, p, st, { intervalH: null, route: 'интратрахеально' });
       if (dn === 1) return s3Scheme(meta, 'ok', { options: [o], warnings: w, reference: ref });
-      return s3Scheme(meta, 'provisional', { reason: 'Повторная доза порактанта в протоколе РК отдельно не указана: таблица даёт 200 мг/кг, «кратность по клинике»; интервал не указан (S07).', options: [o], warnings: w, reference: ref });
+      return s3Scheme(meta, 'blocked', { reason: 'Повторная доза порактанта и интервал в протоколе РК не указаны («кратность по клинике»): расчёт объёма не выдаётся, пока источник или врач не подтвердят дозу и интервал (S07, S32).', warnings: w, reference: ref });
     }
     const o = s3Opt('4 мл/кг (по таблице РК; при 25 мг/мл = 100 мг/кг)', 100, p, st, { mlPerKgSource: 4, intervalH: null, route: 'интратрахеально' });
     if (dn === 1) return s3Scheme(meta, 'ok', { options: [o], warnings: w, reference: ref });
-    return s3Scheme(meta, 'provisional', { reason: 'Повторная доза берактанта и интервал в протоколе РК не указаны (S07).', options: [o], warnings: w, reference: ref });
+    return s3Scheme(meta, 'blocked', { reason: 'Повторная доза берактанта и интервал в протоколе РК не указаны: расчёт объёма не выдаётся, пока источник или врач не подтвердят дозу и интервал (S07, S32).', warnings: w, reference: ref });
   }
   // ANMF
   ref.push('ANMF: интратрахеально через ЭТТ (катетер 5 Fr на 1 см короче трубки, 1–2 аликвоты, нейтральное положение, затем ~2 мл воздуха) ' + (id === 'curo' ? 'или тонкий катетер 4 Fr при нКПАП (30–120 с мини-болюсами).' : '.'));
@@ -152,7 +158,7 @@ function evalSurf(id, key, p) {
   if (p.indication === 'prophylaxis') return s3Scheme(meta, 'blocked', { reason: 'ANMF называет профилактику РДС в показаниях, но отдельной дозы не даёт (S10): расчёт не выполняется.', warnings: w, reference: ref });
   if (dn > 4) return s3Scheme(meta, 'blocked', { reason: 'ANMF: максимум 4 дозы.', warnings: w, reference: ref });
   if (dn > 1 && h < 6) return s3Scheme(meta, 'blocked', { reason: `ANMF: повтор каждые 6 ч; прошло ${s3Ru(h, 1)} ч.`, warnings: w, reference: ref });
-  if (p.indication === 'rds' && p.pnaD >= 2) w.push('ANMF: «не более 4 доз за первые 48 ч жизни» — возраст ≥2 сут; как это понимать для данного ребёнка, источник не поясняет (S08).');
+  if (p.indication === 'rds' && p.pnaD >= 2) return s3Scheme(meta, 'blocked', { reason: 'ANMF (РДС): схема ограничена первыми 48 ч жизни; возраст ≥2 сут — готовый расчёт по этой схеме не выдаётся, решение врача (S08, S33).', warnings: w, reference: ref });
   const mg = p.indication === 'mas' ? 150 : 100;
   return s3Scheme(meta, 'provisional', { reason: 'Срок пересмотра версии ANMF прошёл (S02).', options: [s3Opt(`${mg} мг/кг (${p.indication === 'mas' ? 'МАС' : 'РДС'}, доза №${dn})`, mg, p, st, { intervalH: dn > 1 ? [6, 6] : null, route: 'интратрахеально' })], warnings: w, reference: ref });
 }
@@ -219,19 +225,34 @@ function evalIbu(key, p) {
   if (hit.length) return s3Scheme(meta, 'contraindicated', { reason: 'Противопоказания ANMF: ' + hit.join('; ') + '.', warnings: w, reference: ref });
   if (s3Expired(meta)) w.push(`Срок пересмотра версии ANMF (${meta.reviewDue}) прошёл; актуальная версия не проверена (S04).`);
   w.push('Пороги тромбоцитов и билирубина источник не называет: ответы «нет» — суждение врача (S19).');
-  const route = 'в/в или внутрь';
-  const course = (label, a, b, c) => { const days = [a, b, c].map((x) => ({ mgPerKg: x, doseMg: x * p.kg })); return { label, days, intervalH: 24, route, totalMgKg: a + b + c, doseMg: { lo: a * p.kg, hi: c * p.kg } }; };
-  if (p.pnaD < 3) return s3Scheme(meta, 'provisional', { reason: 'Срок пересмотра версии ANMF прошёл (S04); возраст <72 ч: сутки жизни считаются завершёнными (S20).', options: [course('<72 ч: 10 → 5 → 5 мг/кг', 10, 5, 5)], warnings: w, reference: ref });
-  return s3Scheme(meta, 'ambiguous', { reason: 'После 72 ч ANMF даёт две схемы (высокая и низкая доза); выбор между ними источником не определён — решает врач.', options: [course('≥72 ч, высокая доза: 20 → 10 → 10 мг/кг', 20, 10, 10), course('≥72 ч, низкая доза: 10 → 5 → 5 мг/кг', 10, 5, 5)], warnings: w, reference: ref });
+  const route = 'в/в или внутрь', cn = p.courseNumber, cd = p.courseDay, ageH = p.ageHoursAtStart, prev = cd > 1 ? p.prevDosesMgKg : [];
+  if (cn > 1 && !p.pdaReassessed) return s3Scheme(meta, 'blocked', { reason: `Курс №${cn}: ANMF — повторный курс при сохраняющемся ГЗОАП; повторная оценка ГЗОАП врачом (эхо) не подтверждена, расчёт не выдаётся (S34).`, warnings: w, reference: ref });
+  if (cn === 3) w.push('Третий курс: данных мало (ANMF).');
+  if (cd > 1 && prev.length !== cd - 1) return s3Scheme(meta, 'blocked', { reason: `День курса ${cd}: нужно ${cd - 1} предыдущих введений, указано ${prev.length}.`, warnings: w, reference: ref });
+  if (cd > 1 && p.hoursSincePrev < 20) return s3Scheme(meta, 'blocked', { reason: `ANMF: курс раз в 24 ч; с предыдущего введения прошло ${s3Ru(p.hoursSincePrev, 1)} ч (<20 ч — допущение разработчика, S40).`, warnings: w, reference: ref });
+  if (cd > 1 && p.hoursSincePrev > 28) w.push(`С предыдущего введения прошло ${s3Ru(p.hoursSincePrev, 1)} ч: ANMF — раз в 24 ч; более позднее введение источником не описано, решение врача (S40).`);
+  const V = ageH < 72 ? [{ label: '<72 ч при начале курса: 10 → 5 → 5 мг/кг', d: [10, 5, 5] }] : [{ label: '≥72 ч при начале курса, высокая доза: 20 → 10 → 10 мг/кг', d: [20, 10, 10] }, { label: '≥72 ч при начале курса, низкая доза: 10 → 5 → 5 мг/кг', d: [10, 5, 5] }];
+  const nearK = (a2, b2) => Math.abs(a2 - b2) <= 0.01 * b2 + 1e-9;
+  const fit = V.filter((v) => prev.every((x, i) => nearK(x, v.d[i])));
+  if (!fit.length) return s3Scheme(meta, 'blocked', { reason: 'Предыдущие введения курса не совпадают ни с одной схемой ANMF: расчёт следующей дозы не выдаётся, решение врача.', warnings: w, reference: ref });
+  const given = prev.reduce((a2, x) => a2 + x, 0);
+  const options = fit.map((v) => ({ label: `${v.label} — день ${cd}: ${v.d[cd - 1]} мг/кг`, mgPerKg: v.d[cd - 1], doseMg: { lo: v.d[cd - 1] * p.kg, hi: v.d[cd - 1] * p.kg }, intervalH: 24, route, courseDay: cd, courseTotalMgKg: v.d[0] + v.d[1] + v.d[2], courseGivenMgKg: given }));
+  w.push(`Схема выбрана по возрасту при начале курса (${s3Ru(ageH, 0)} ч); при переходе через 72 ч в ходе курса схема не меняется.`);
+  const reason = 'Срок пересмотра версии ANMF прошёл (S04); возраст считается на начало курса, сутки жизни — завершённые (S20).';
+  if (fit.length > 1) return s3Scheme(meta, 'ambiguous', { reason: 'После 72 ч ANMF даёт две схемы (высокая и низкая доза); выбор между ними источником не определён — решает врач.', options, warnings: w, reference: ref });
+  return s3Scheme(meta, 'provisional', { reason, options, warnings: w, reference: ref });
 }
 
 // ── парацетамол
 function evalPara(key, p) {
   const d = S3.para, meta = d.anmf, w = [], ref = [];
   if (key === 'kz') return s3Scheme(null, 'nodata', { reason: 'В сохранённых текстах протоколов РК парацетамола для новорождённых нет.', src: 'протоколы РК: данных нет' });
+  if (p.purpose === 'pda' && !p.hsPda) return s3Scheme(meta, 'not-applicable', { reason: 'ГЗОАП врачом не подтверждён: парацетамол по сценарию ГЗОАП не рассчитывается.', reference: ref });
   if (p.liverDisease) return s3Scheme(meta, 'contraindicated', { reason: 'ANMF: противопоказание — активное заболевание печени.', reference: ref });
+  if (p.liverInjurySigns || (s3Num(p.alt) && p.alt > 50)) return s3Scheme(meta, 'blocked', { reason: 'Признаки повреждения печени' + (s3Num(p.alt) && p.alt > 50 ? ` (АЛТ ${s3Ru(p.alt, 0)} Ед/л >50)` : '') + ': обычный расчёт не выдаётся без отдельного решения врача; ANMF отсылает к формуляру ацетилцистеина и токсикологии (S39).', requiresDoctorDecision: true, warnings: ['Не продолжать расчёт без решения врача.'], reference: ref });
   w.push('Парацетамол в/в у новорождённых — препарат высокого риска: ошибка дозы в 10 раз давала гепатотоксичность; контроль печени и почек, пересмотр назначения каждые 24 ч. Антидот при передозировке — ацетилцистеин.');
-  if (s3Num(p.alt) && p.alt > 50) w.push(`АЛТ ${s3Ru(p.alt, 0)} Ед/л >50: ANMF при признаках острого повреждения печени отсылает к формуляру ацетилцистеина и токсикологии.`);
+  const risk = [['renalImpairment', 'нарушение функции почек'], ['hypothermia', 'гипотермия'], ['sepsis', 'сепсис'], ['dehydration', 'дегидратация']].filter(([k]) => p[k]).map((x) => x[1]);
+  if (risk.length) w.push('Факторы риска накопления парацетамола и гепатотоксичности: ' + risk.join(', ') + '. Порог и поправку источник не задаёт (S39): доза требует решения врача.');
   ref.push('Максимум 60 мг/кг/сут. Пути: в/в, внутрь, ректально (предпочтительны в/в и внутрь; свечу делить нельзя).');
   let load, maint, every = 6, label, status = 'ok', reason;
   if (p.purpose === 'analgesia') {
@@ -241,18 +262,24 @@ function evalPara(key, p) {
     const pma = s3Pma(p);
     if (pma >= 28 && p.kg >= 1) { load = 15; maint = 15; label = 'ГЗОАП, ПМВ ≥28 нед и масса ≥1000 г'; } else { load = 15; maint = 7.5; label = 'ГЗОАП, ПМВ <28 нед и/или масса <1000 г'; }
     ref.push('ГЗОАП: курс 3–7 дней, функция печени каждые 48 ч. Данные по безопасности у крайне недоношенных ограничены, наблюдение за нервно-психическим развитием 18–24 мес.');
-    status = 'provisional'; reason = 'Ось «ПМВ» в строке ГЗОАП принята как постменструальный возраст на сегодня (S24); данные безопасности при ГЗОАП ограничены.';
+    status = 'provisional'; reason = 'ПМВ (CGA/PMA) и текущая масса — оси строки ANMF Paracetamol v4.0 (S24); данные безопасности при ГЗОАП ограничены.';
   }
+  if (risk.length) { status = 'provisional'; reason = (reason ? reason + ' ' : '') + 'Факторы риска: ' + risk.join(', ') + ' — нужно решение врача.'; }
+  const g24 = p.given24hMgKg, withLoad = g24 === 0; // нагрузочная только в начале; при уже введённых дозах — поддерживающая
   const first24 = load + maint * 3; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч
   if (maint * 4 > 60 + 1e-9 || first24 > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
-  const o = { label: `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: load, mgPerKg: maint, intervalH: every, loadingMg: load * p.kg, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
-  if (d.stock && d.stock.ok) { o.volumeMl = (maint * p.kg) / d.stock.mgMl; o.loadingVolumeMl = (load * p.kg) / d.stock.mgMl; }
-  return s3Scheme(meta, status, { reason, options: [o], warnings: w, reference: ref });
+  if (g24 + (withLoad ? load : maint) > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: `За последние 24 ч уже введено ${s3Ru(g24, 1)} мг/кг: следующая доза превысила бы 60 мг/кг/сут.`, warnings: w, reference: ref });
+  const o = { label: `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: load, mgPerKg: maint, intervalH: every, loadingMg: withLoad ? load * p.kg : undefined, given24hMgKg: g24, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
+  if (d.stock && d.stock.ok) { o.volumeMl = (maint * p.kg) / d.stock.mgMl; if (withLoad) o.loadingVolumeMl = (load * p.kg) / d.stock.mgMl; }
+  return s3Scheme(meta, status, { reason, options: [o], requiresDoctorDecision: risk.length ? true : undefined, warnings: w, reference: ref });
 }
 
 // ── флуконазол
 function evalFluc(key, p) {
   const d = S3.fluc, meta = d[key], w = [], ref = [];
+  const safety = 'Ограничение безопасности действует независимо от выбора РК или ANMF (ANMF Fluconazole).';
+  if (p.arrhythmia) return s3Scheme(meta, 'contraindicated', { reason: 'Противопоказан при нарушениях сердечного ритма (риск удлинения QT). ' + safety, warnings: w, reference: ref });
+  if (p.qtDrugs) return s3Scheme(meta, 'blocked', { reason: 'Нельзя сочетать с препаратами, удлиняющими QT; решение о замене или отмене — за врачом. ' + safety, warnings: w, reference: ref });
   if (key === 'kz') {
     ref.push('РК, КП «Бактериальный сепсис» 2023: для профилактики грибковой инфекции при лечении поздних инфекций — нистатин внутрь; если внутрь нельзя — флуконазол в/в (доза в тексте не указана).');
     if (p.indication === 'treatment') return s3Scheme(meta, 'nodata', { reason: 'В сохранённых текстах протоколов РК дозы флуконазола для лечения нет (S26).', reference: ref });
@@ -266,15 +293,15 @@ function evalFluc(key, p) {
   if (s3Expired(meta)) w.push(`Срок пересмотра версии ANMF (${meta.reviewDue}) прошёл; актуальная версия не проверена (S05).`);
   w.push('Контроль: креатинин до начала, функция печени и почек и ОАК в ходе лечения. Осторожно при болезни печени и гипербилирубинемии. QT: не сочетать с препаратами, удлиняющими QT, и с субстратами CYP3A4 (цизаприд, эритромицин). Повышает концентрации барбитуратов, кофеина, бензодиазепинов, фенитоина, зидовудина (S30).');
   ref.push('Инфузия 30 мин, концентрация 2 мг/мл без разведения; растворители совместимы: глюкоза 5 % и 10 %, NaCl 0,9 %. Внутрь — доза эквивалентна в/в. Длительность курса в ANMF не указана (S28).');
-  if (p.arrhythmia) return s3Scheme(meta, 'contraindicated', { reason: 'ANMF: противопоказан при нарушениях сердечного ритма (риск удлинения QT).', warnings: w, reference: ref });
-  if (p.qtDrugs) return s3Scheme(meta, 'blocked', { reason: 'ANMF: нельзя сочетать с препаратами, удлиняющими QT; решение о замене или отмене — за врачом.', warnings: w, reference: ref });
   const renal = p.creatinine > 115;
   const st = s3Expired(meta) ? 'provisional' : 'ok', why = s3Expired(meta) ? 'Срок пересмотра версии ANMF прошёл (S05).' : undefined;
-  if (p.indication === 'prophylaxis') return s3Scheme(meta, 'provisional', { reason: 'ANMF: 6 мг/кг 2 раза в неделю; источник описывает профилактику для детей высокого риска после курса лечения кандидозного сепсиса (S29). ' + (renal ? 'Креатинин >115 мкмоль/л: для профилактики коррекция в источнике не описана.' : ''), options: [s3Opt('6 мг/кг 2 раза в неделю', 6, p, d.stock, { route: 'в/в или внутрь' })], warnings: w, reference: ref });
+  if (p.indication === 'prophylaxis' && !p.postCandidaSepsisTreated) return s3Scheme(meta, 'not-applicable', { reason: 'ANMF: профилактика описана для детей высокого риска после курса лечения кандидозного сепсиса; это показание врачом не подтверждено (S29, S37).', warnings: w, reference: ref });
+  if (p.indication === 'prophylaxis') return s3Scheme(meta, 'provisional', { reason: 'ANMF: 6 мг/кг 2 раза в неделю после курса лечения кандидозного сепсиса (S29). ' + (renal ? 'Креатинин >115 мкмоль/л: для профилактики коррекция в источнике не описана.' : ''), options: [s3Opt('6 мг/кг 2 раза в неделю', 6, p, d.stock, { route: 'в/в или внутрь' })], warnings: w, reference: ref });
   const first = p.doseNumber === 1;
-  const o = first ? s3Opt('нагрузочная 25 мг/кг', 25, p, d.stock, { route: 'в/в или внутрь', infusionRange: [30, 30] }) : s3Opt(`поддерживающая 12 мг/кг каждые ${renal ? 48 : 24} ч (через 24 ч после нагрузочной)`, 12, p, d.stock, { intervalH: renal ? 48 : 24, route: 'в/в или внутрь', infusionRange: [30, 30] });
-  if (!first && renal) w.push(`Креатинин ${s3Ru(p.creatinine, 0)} мкмоль/л >115: ANMF — удлинить интервал до 48 ч; нормы креатинина по возрасту источник не даёт (S28).`);
-  return s3Scheme(meta, st, { reason: why, options: [o], warnings: w, reference: ref });
+  const mk2 = (h) => s3Opt(`поддерживающая 12 мг/кг каждые ${h} ч`, 12, p, d.stock, { intervalH: h, route: 'в/в или внутрь', infusionRange: [30, 30] });
+  if (first) return s3Scheme(meta, st, { reason: why, options: [s3Opt('нагрузочная 25 мг/кг', 25, p, d.stock, { route: 'в/в или внутрь', infusionRange: [30, 30] })], warnings: w, reference: ref });
+  if (renal) return s3Scheme(meta, 'ambiguous', { reason: `Креатинин ${s3Ru(p.creatinine, 0)} мкмоль/л >115: ANMF предлагает рассмотреть удлинение интервала до 48 ч; интервал автоматически не меняется — выбор врача; нормы креатинина по возрасту источник не даёт (S28, S37).`, options: [mk2(24), mk2(48)], warnings: w, reference: ref });
+  return s3Scheme(meta, st, { reason: why, options: [mk2(24)], warnings: w, reference: ref });
 }
 
 // ── план
@@ -315,11 +342,15 @@ function s3Prep(id, doseMg, o) {
   if (o.optionIndex === undefined && cands.length !== 1) { // доза совпала с днями одного и того же варианта схемы — выбор однозначен; иначе решает врач
     const hit = flat.filter((x) => near(doseMg, x.mg) || (x.loadingMg && near(doseMg, x.loadingMg)));
     if (!hit.length) return B(`доза ${s3Ru(doseMg, 2)} мг не совпадает ни с одним вариантом схемы источника (допуск 1 %)`, { options: flat.map((x) => x.label) });
-    if (hit.every((x) => x.i === hit[0].i)) cands = [hit[0]]; else return B('спорное место источника: нужен явный выбор варианта схемы врачом (optionIndex)', { options: flat.map((x) => x.label) });
+    if (hit.every((x) => x.i === hit[0].i) || hit.every((x) => Math.abs(x.mg - hit[0].mg) < 1e-9)) cands = [hit[0]]; else return B('спорное место источника: нужен явный выбор варианта схемы врачом (optionIndex)', { options: flat.map((x) => x.label) });
   }
   const c = cands[0];
   const okDose = near(doseMg, c.mg) || (c.mgHi && doseMg >= c.mg - 1e-9 && doseMg <= c.mgHi + 1e-9) || (c.loadingMg && near(doseMg, c.loadingMg));
   if (!okDose) return B(`доза ${s3Ru(doseMg, 2)} мг не совпадает с вариантом схемы источника (${s3Ru(c.mg, 2)} мг${c.loadingMg ? ', нагрузочная ' + s3Ru(c.loadingMg, 2) : ''}): допуск 1 %`);
+  const loadHit = !!(c.loadingMg && near(doseMg, c.loadingMg) && !near(doseMg, c.mg)), cap = loadHit ? c.opt.loadMgPerKg : c.opt.mgPerKg, perKg = doseMg / o.patient.kg;
+  if (cap && perKg > cap + 1e-9) return B(`доза ${s3Ru(perKg, 3)} мг/кг превышает максимум схемы ${s3Ru(cap, 3)} мг/кг: допуск 1 % действует только вниз`);
+  if (id === 'ibu' && c.opt.courseTotalMgKg !== undefined && c.opt.courseGivenMgKg + perKg > c.opt.courseTotalMgKg + 1e-9) return B(`суммарная доза курса ${s3Ru(c.opt.courseGivenMgKg + perKg, 2)} мг/кг превысила бы ${s3Ru(c.opt.courseTotalMgKg, 2)} мг/кг`);
+  if (id === 'para' && o.patient.given24hMgKg + perKg > 60 + 1e-9) return B(`суточная сумма ${s3Ru(o.patient.given24hMgKg + perKg, 2)} мг/кг превысила бы 60 мг/кг/сут`);
   const warnings = [], fin = (x) => {
     for (const k of ['volumeMl', 'rateMlH']) if (x[k] !== undefined && !(Number.isFinite(x[k]) && x[k] > 0)) return B(`результат не конечен (${k}): расчёт отклонён`);
     if (x.volumeMl < S3_MIN_ML) return B(`объём ${x.volumeMl.toFixed(4)} мл меньше ${String(S3_MIN_ML).replace('.', ',')} мл: точно отмерить нельзя; нужна другая концентрация`);
@@ -388,6 +419,15 @@ const S3_ISSUES = [
   { id: 'S29', drug: 'fluc', kind: 'расхождение показаний', text: 'Профилактика: РК — ELBW/≤27 нед с 1-го дня, 3 мг/кг; ANMF — 6 мг/кг 2 раза в неделю, для детей высокого риска после лечения кандидозного сепсиса. Схемы раздельны, не объединяются.' },
   { id: 'S30', drug: 'fluc', kind: 'взаимодействия', text: 'ANMF: QT и субстраты CYP3A4; повышает концентрации кофеина и барбитуратов и др. Кофеин цитрат в справочнике отделения будет отдельным этапом — связь не реализована.' },
   { id: 'S31', drug: 'все', kind: 'допущение разработчика', text: 'Минимальный отмеряемый объём 0,1 мл и скорость 0,1 мл/ч (как A35); при пероральных объёмах <0,2 мл из концентрированной суспензии — только предупреждение. Допуск совпадения введённой дозы со схемой 1 %. Подтвердить у фармацевта.' },
+  { id: 'S32', drug: 'curo/surv', kind: 'замечание ревью: исправлено', text: 'Повторное введение по РК: доза и интервал источником не подтверждены — расчёт объёма не выдаётся (статус blocked); открыто: подтвердить схему повтора РК врачом.' },
+  { id: 'S33', drug: 'surv', kind: 'замечание ревью: исправлено', text: 'Сурванта ANMF при РДС: возраст ≥2 сут (вне первых 48 ч) — готовый расчёт не выдаётся; открыто: решение врача для таких детей.' },
+  { id: 'S34', drug: 'ibu', kind: 'замечание ревью: исправлено', text: 'Ибупрофен: введены номер и день курса, предыдущие введения, часы с предыдущего введения, возраст при начале курса, повторная оценка ГЗОАП; схема не переключается на 72 ч в ходе курса. Открыто: у ANMF нет числового допуска по времени между введениями.' },
+  { id: 'S35', drug: 'все', kind: 'замечание ревью: исправлено', text: 'Допуск 1 % действует только вниз: введённая доза не может превышать максимум схемы на кг; проверяются суточная сумма парацетамола и суммарная доза курса ибупрофена. Допуск 1 % — допущение разработчика, не утверждён.' },
+  { id: 'S36', drug: 'fluc', kind: 'замечание ревью: исправлено', text: 'Аритмия и препараты, удлиняющие QT, блокируют расчёт независимо от выбора РК или ANMF (источник ограничения — ANMF; в протоколе РК таких указаний не найдено).' },
+  { id: 'S37', drug: 'fluc', kind: 'замечание ревью: исправлено', text: 'Профилактика по ANMF только при подтверждённом показании «после лечения кандидозного сепсиса»; при креатинине >115 интервал автоматически не меняется: показываются 24 и 48 ч, выбор за врачом.' },
+  { id: 'S38', drug: 'curo/surv/dexa/ibu/para/fluc', kind: 'замечание ревью: исправлено', text: 'Параллельный расчёт препаратов этапа 3 в общем справочнике отключён (curo, surv, dexa, ibuiv, ibupo, para, fluc): оставлены справка и кнопка перехода. Доза флуконазола 5–10 мг/кг в расчёте не используется; строка в drugs.js не менялась (S26).' },
+  { id: 'S39', drug: 'para', kind: 'замечание ревью: исправлено', text: 'Парацетамол: добавлены подтверждение ГЗОАП, почки, печень, гипотермия, сепсис, дегидратация, введено за 24 ч. Признаки повреждения печени или АЛТ >50 — блок до решения врача; остальные факторы — предварительно, с решением врача. Пороги и поправки источник не называет — открыто.' },
+  { id: 'S40', drug: 'ibu', kind: 'допущение разработчика', text: 'Ибупрофен: введение раньше 20 ч после предыдущего блокируется, позже 28 ч — предупреждение; ANMF называет только «раз в 24 ч», границы допущены разработчиком.' },
 ];
 
-if (typeof module !== 'undefined') module.exports = { S3, S3_IDS, S3_NAMES, S3_ISSUES, S3_CLINICAL_READY, S3_STATUS, S3_CHECKED_ON, S3_DEXA, s3Plan, s3Prep, s3Check, s3DexaSchedule };
+if (typeof module !== 'undefined') module.exports = { S3_CARD, S3, S3_IDS, S3_NAMES, S3_ISSUES, S3_CLINICAL_READY, S3_STATUS, S3_CHECKED_ON, S3_DEXA, s3Plan, s3Prep, s3Check, s3DexaSchedule };
