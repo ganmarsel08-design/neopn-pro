@@ -27,8 +27,66 @@ main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;bord
 .dg-calc td.dg-blk{color:#8a6d1f;font-size:12px;white-space:normal}.dg-blkmsg{margin:8px 0 0;padding:7px 10px;background:#fff8e8;border:1px solid #f1e0b5;border-radius:8px;color:#6b5217;font-size:12.5px}
 #view-ino .dg-card{margin-bottom:12px}.ino-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ino-h h2{margin:0}.ino-f{color:#5b6f80;font-size:13px;margin:2px 0 8px}.ino-p{background:#f1f6fb;border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}.ino-in{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}.ino-in label{font-size:12px;color:#6b7a87}.ino-in input{display:block;width:120px;margin-top:2px;padding:8px 10px;border:1px solid #d5dde5;border-radius:10px;font:inherit;font-size:15px}.ino-t{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ino-t td.bad{color:#a12d2d;font-weight:600}.ino-t td.mid{color:#8a6d1f}.ino-t td.low{color:#8a97a3}.dg-bad{background:#fdeeee;border:1px solid #f0c9c9;color:#8a2a2a;border-radius:8px;padding:5px 9px;font-size:12.5px;margin-top:4px}.dg-lc{background:#fbf6ec}.dg-lc h3{color:#8a6d1f}.dg-three{grid-template-columns:1fr 1fr 1fr!important}details.dg-intl{margin-top:12px}details.dg-intl summary{cursor:pointer;color:#5b6f80;font-size:13px}.dg-go{border:1px solid #2f6f7e;background:#fff;color:#2f6f7e;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;margin-top:6px}
 @media(max-width:760px){.ino-t{grid-template-columns:1fr}.dg-three{grid-template-columns:1fr!important}.dg-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dg-chips button{flex:none}.dg-wrap{grid-template-columns:1fr}.dg-list{max-height:40vh!important}.dg-two{grid-template-columns:1fr}}
+
+/* ── оболочка v1.3.1: навигация и общий вид (логика расчётов не менялась) */
+:root{--bg:#EDF2F1;--sf:#fff;--ink:#17262D;--mut:#5B6B70;--line:#D5DFDE;--pri:#0E6B73;--pri2:#DCEDEC;--amb:#9A6A12;--side:248px}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#side{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--sf);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px 14px;overflow-y:auto;z-index:20}
+#side .brand{padding:2px 10px 14px}#side .brand b{display:block;font-size:19px;letter-spacing:-.01em;color:var(--pri)}#side .brand small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+#side nav{display:flex;flex-direction:column;gap:2px}#side .grp{font-size:12.5px;font-weight:600;color:var(--mut);padding:14px 10px 5px}
+#side nav button{display:flex;align-items:center;gap:9px;width:100%;margin:0;background:none;color:var(--ink);border:0;border-radius:9px;padding:8px 10px;font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+#side nav button:hover{background:#F1F6F5}#side nav button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+#side nav button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#side .grp+button:not(:has(svg)),#side nav button:not(:has(svg)){padding-left:37px}
+.side-note{margin:auto 10px 0;padding-top:16px;font-size:12px;line-height:1.45;color:var(--amb)}
+#topbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px 12px;background:rgba(237,242,241,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid transparent}
+#topbar h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.15}#sec-sub{font-size:13px;color:var(--mut);margin-top:2px}
+#print{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;flex:none}#print:hover{background:#0B5960}
+@media(min-width:980px){body{padding-left:var(--side)}main{max-width:1180px;margin:4px auto 24px;padding:0 24px}#tabbar,#drugstrip{display:none!important}.foot{padding:0 24px}}
+.card{border-color:var(--line);border-radius:14px;padding:16px}
+label{color:var(--mut)}label input,label select,.ab-f input,.ab-f select{border:1px solid #C9D5D4;border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,107,115,.35);outline-offset:1px;border-color:var(--pri)}
+button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+main button:not([class]):not(#print){background:var(--pri2);color:var(--pri);border:0;border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+main button:not([class]):hover{background:#CDE5E3}
+.ab-c,.dg-card{border-color:var(--line)}
+@media(max-width:979px){
+ #side{display:none}
+ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ #topbar{padding:calc(10px + env(safe-area-inset-top)) 16px 8px}#topbar h2{font-size:22px}#sec-sub{font-size:12.5px}
+ main{margin:6px auto 16px;padding:0 10px}.card{padding:12px}
+ input,select,textarea{font-size:16px!important}
+ #drugstrip{position:sticky;top:var(--tb,62px);z-index:14;display:flex;gap:6px;overflow-x:auto;padding:4px 12px 10px;background:rgba(237,242,241,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);scrollbar-width:none}
+ #drugstrip::-webkit-scrollbar{display:none}#drugstrip[hidden]{display:none}
+ #drugstrip button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
+ #drugstrip button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+ #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#7D8A8E;font:inherit;font-size:11px;font-weight:500;padding:4px 0;min-height:48px;cursor:pointer}
+ #tabbar button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+ #tabbar button.on{color:var(--pri)}
+}
+.dg-res{background:#F4F7F6;border:1px solid var(--line);color:#4A5A5F;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;margin-bottom:12px}
+#print[hidden]{display:none}
+@media(max-width:979px){
+ #topbar{position:static;padding-bottom:6px}#topbar h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sec-sub{display:none}#topbar .tt{min-width:0}
+ #drugstrip{top:0;padding-top:calc(8px + env(safe-area-inset-top))}
+ .ab-f{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}.ab-f label{min-width:0}.ab-f input,.ab-f select{width:100%;min-width:0}
+ .ab-f>button{grid-column:1/-1;justify-self:start}
+ .ab-f label{justify-content:flex-end}.ab-f label:has(#ab-d,#s3-d,#s5-d,#ely-d){grid-column:1/-1}
+ .dg-res:not(.open){max-height:5.6em;overflow:hidden;position:relative;cursor:pointer}.dg-res:not(.open)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2.4em;background:linear-gradient(rgba(244,247,246,0),#F4F7F6 85%)}
+ .dg-res{font-size:12.5px;padding:8px 11px}
+}
+@media(prefers-reduced-motion:no-preference){#side nav button,#tabbar button,#drugstrip button{transition:background-color .15s,color .15s}}
+@media print{#side,#topbar,#tabbar,#drugstrip{display:none!important}body{padding:0!important}}
 </style></head><body>
-<header><h1>NeoPN Pro<small id="ver"></small></h1><nav class="noprint"><button id="tab-calc" class="on">Расчёт и лист назначений</button><button id="tab-mon">Мониторинг</button><button id="tab-drugs">Препараты</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-abx">Антибиотики</button><button id="tab-s3">Лёгкие · ОАП · флуконазол</button><button id="tab-ely">Электролиты · растворы</button><button id="tab-s5">Витамины · фуросемид · прочее</button><button id="tab-rules">Правила и источники</button><button id="print">Печать</button></nav></header>
+<aside id="side" class="noprint"><div class="brand"><b>NeoPN Pro</b><small id="ver"></small></div>
+<nav aria-label="Разделы"><div class="grp">Питание</div><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Расчёт ПП и лист назначений</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Лист мониторинга</button>
+<div class="grp">Лекарства</div><button id="tab-drugs">Справочник препаратов</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-abx">Антибиотики</button><button id="tab-s3">Лёгкие, ОАП, флуконазол</button><button id="tab-ely">Электролиты и растворы</button><button id="tab-s5">Витамины, фуросемид и прочее</button>
+<div class="grp">Справка</div><button id="tab-rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Правила и источники</button></nav>
+<p class="side-note">Исследовательская версия. Каждое назначение проверяет и подтверждает врач.</p></aside>
+<div id="topbar" class="noprint"><div class="tt"><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><button id="print" type="button">Печать</button></div>
+<nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="drugs">Справочник</button><button data-k="ino">Инотропы</button><button data-k="abx">Антибиотики</button><button data-k="s3">Лёгкие, ОАП</button><button data-k="ely">Электролиты</button><button data-k="s5">Витамины и прочее</button></nav>
+<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg><span>Лист</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Правила</span></button></nav>
 <main>
 <div class="card noprint" id="inputs">
 <div class="grid" id="g1"></div>
@@ -3641,8 +3699,25 @@ function s5PrepRun(){const e=$('s5p-out'),id=$('s5-d').value,sc=$('s5p-s').value
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='s5-reset'){s5Fields(true);s5Render()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#s5-f'))s5Render();else if(t.closest('#s5p-f')||t.id==='s5p-d')s5PrepRun()});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='s5-d'){s5Fields(true);s5Render()}else if(t.closest&&t.closest('#s5-f'))s5Render();else if(t.id==='s5p-s'||t.id==='s5p-o')s5Render();else if(t.closest&&t.closest('#s5p-f'))s5PrepRun()});
-function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();s5Render()}if(k==='ely'){elyuInit();elyuRender()}if(k==='abx'){abxInit();abxRender()}if(k==='s3'){s3Init();s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit()}
+function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();s5Render()}if(k==='ely'){elyuInit();elyuRender()}if(k==='abx'){abxInit();abxRender()}if(k==='s3'){s3Init();s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit();navSync(k)}
 $('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
+
+/* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
+const NAV={calc:['Расчёт ПП','Ввод данных, расчёт по шагам и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],
+ drugs:['Справочник препаратов','Дозы протокола РК и ANMF рядом, без объединения','drugs'],ino:['Инотропная поддержка','Локальные формулы отделения','drugs'],
+ abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
+ ely:['Электролиты и растворы','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s5:['Витамины, фуросемид и прочее','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
+ rules:['Правила и источники','Правила расчёта, источники и версии','rules']};
+let navDrug='drugs';try{const v=localStorage.getItem('neopn.drug');if(v&&NAV[v]&&NAV[v][2]==='drugs')navDrug=v}catch(e){}
+function navSync(k,init){const n=NAV[k];if(!n)return;$('sec-title').textContent=n[0];$('sec-sub').textContent=n[1];document.title='NeoPN Pro — '+n[0];
+ if(n[2]==='drugs')navDrug=k;if(!init)try{localStorage.setItem('neopn.tab',k);if(n[2]==='drugs')localStorage.setItem('neopn.drug',k)}catch(e){}
+ document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.g===n[2]));
+ const ds=$('drugstrip');ds.hidden=n[2]!=='drugs';ds.querySelectorAll('button').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);if(on&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'center'})});
+ $('print').hidden=!(k==='calc'||k==='mon');if(window.scrollY>0)window.scrollTo(0,0)}
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>show(b.dataset.g==='drugs'?navDrug:b.dataset.g));
+document.querySelectorAll('#drugstrip button').forEach(b=>b.onclick=()=>show(b.dataset.k));
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.dg-res');if(r)r.classList.toggle('open')});
+navSync('calc',1);
 $('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td><input></td>'+'<td><input type="number" step="any"></td>'.repeat(4)+'<td><input type="number" step="any" placeholder="0"></td>'.repeat(4)+'<td><input type="number" step="any" placeholder="—"></td>'.repeat(2);$('infs').tBodies[0].append(tr)};
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
@@ -3753,4 +3828,5 @@ $('weight').addEventListener('input',()=>{syncInoW();if(!$('view-ino').hidden)in
   box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
   ent.addEventListener('input',e=>{if(e.isTrusted)box.querySelectorAll('input').forEach(i=>i.value='');$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
 })();
+try{const t=localStorage.getItem('neopn.tab');if(t&&t!=='calc'&&NAV[t])show(t)}catch(e){}
 </script></body></html>
