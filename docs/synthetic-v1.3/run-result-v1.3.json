@@ -1,7 +1,7 @@
 {
- "nCases": 60,
- "nCalls": 64,
- "nChecks": 232,
+ "nCases": 64,
+ "nCalls": 68,
+ "nChecks": 244,
  "nFail": 0,
  "nCallsFail": 0,
  "core": {
@@ -3703,7 +3703,7 @@
        "path": "blocked",
        "op": "contains",
        "expected": "stockConfirmed",
-       "actual": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
+       "actual": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource, число концентрации); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
        "found": true,
        "ok": true
       },
@@ -3723,7 +3723,7 @@
       }
      ],
      "reasonInfo": {
-      "blocked": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
+      "blocked": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource, число концентрации); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
       "clinicalReady": false
      },
      "volumeOrRate": {}
@@ -3765,7 +3765,7 @@
        "path": "blocked",
        "op": "contains",
        "expected": "stockConfirmed",
-       "actual": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
+       "actual": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource, число концентрации); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
        "found": true,
        "ok": true
       },
@@ -3785,7 +3785,7 @@
       }
      ],
      "reasonInfo": {
-      "blocked": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
+      "blocked": "форма и концентрация не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource, число концентрации); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)",
       "clinicalReady": false
      },
      "volumeOrRate": {}
@@ -4667,24 +4667,41 @@
   {
    "id": "SYN-V13-10",
    "section": "v1.3",
-   "title": "G11: кальций — сумма за сутки выше предела при многократных введениях",
-   "kind": "reference",
+   "title": "G11: кальций — суточная сумма выше предела (2,8 + 2×0,15 > 3 ммоль/кг): приготовление заблокировано",
+   "kind": "block",
    "calls": [
     {
      "module": "electrolytes.js",
-     "function": "elyPlan",
+     "function": "elyPrep",
      "args": [
       "cagl",
       {
-       "kg": 1.2,
-       "gaW": 28,
-       "gaD": 0,
-       "pnaD": 3,
-       "scenario": "maintenance",
-       "group": "early",
-       "centralLine": true,
-       "hrBpm": 140,
-       "given24hMmolKg": 2.95
+       "patient": {
+        "kg": 1.25,
+        "gaW": 30,
+        "gaD": 0,
+        "pnaD": 3,
+        "scenario": "correction",
+        "indication": "hypocalcaemia",
+        "hrBpm": 140,
+        "centralLine": true,
+        "renalCardiacImpairment": false,
+        "bicarbSameLine": false,
+        "cardiacArrest": false,
+        "given24hMmolKg": 2.8
+       },
+       "scheme": "anmf",
+       "mmol": 0.1875,
+       "finalVolumeMl": 2,
+       "infusionMin": 30,
+       "timesPerDay": 2,
+       "product": {
+        "saltMgMl": 100,
+        "form": "monohydrate",
+        "fromInstruction": true
+       },
+       "dailyFluidLimitMl": 400,
+       "otherInfusionsMlDay": 100
       }
      ],
      "error": null,
@@ -4696,22 +4713,314 @@
        "actual": false,
        "found": true,
        "ok": true
+      },
+      {
+       "path": "blocked",
+       "op": "contains",
+       "expected": "суточная сумма",
+       "actual": "суточная сумма 3,1 ммоль/кг превысила бы максимум 3 ммоль/кг/сут",
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "volumeMl",
+       "op": "absent",
+       "found": false,
+       "ok": true,
+       "note": "ожидалось отсутствие"
+      }
+     ],
+     "reasonInfo": {
+      "blocked": "суточная сумма 3,1 ммоль/кг превысила бы максимум 3 ммоль/кг/сут",
+      "clinicalReady": false
+     },
+     "volumeOrRate": {}
+    }
+   ],
+   "ok": true
+  },
+  {
+   "id": "SYN-V13-11",
+   "section": "v1.3",
+   "title": "G11: кальций — суточная сумма ровно на пределе (2,7 + 2×0,15 = 3,0): блока по сумме нет",
+   "kind": "reference",
+   "calls": [
+    {
+     "module": "electrolytes.js",
+     "function": "elyPrep",
+     "args": [
+      "cagl",
+      {
+       "patient": {
+        "kg": 1.25,
+        "gaW": 30,
+        "gaD": 0,
+        "pnaD": 3,
+        "scenario": "correction",
+        "indication": "hypocalcaemia",
+        "hrBpm": 140,
+        "centralLine": true,
+        "renalCardiacImpairment": false,
+        "bicarbSameLine": false,
+        "cardiacArrest": false,
+        "given24hMmolKg": 2.7
+       },
+       "scheme": "anmf",
+       "mmol": 0.1875,
+       "finalVolumeMl": 2,
+       "infusionMin": 30,
+       "timesPerDay": 2,
+       "product": {
+        "saltMgMl": 100,
+        "form": "monohydrate",
+        "fromInstruction": true
+       },
+       "dailyFluidLimitMl": 400,
+       "otherInfusionsMlDay": 100
+      }
+     ],
+     "error": null,
+     "checks": [
+      {
+       "path": "clinicalReady",
+       "op": "eq",
+       "expected": false,
+       "actual": false,
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "blocked",
+       "op": "absent",
+       "found": false,
+       "ok": true,
+       "note": "ожидалось отсутствие"
+      }
+     ],
+     "reasonInfo": {
+      "clinicalReady": false
+     },
+     "volumeOrRate": {
+      "rateMlH": 4
+     }
+    }
+   ],
+   "ok": true
+  },
+  {
+   "id": "SYN-V13-12",
+   "section": "v1.3",
+   "title": "S93: Иммунорел — продукт не подтверждён кодом (произвольный текст формы)",
+   "kind": "block",
+   "calls": [
+    {
+     "module": "stage5.js",
+     "function": "s5Prep",
+     "args": [
+      "ivig",
+      2.4,
+      {
+       "patient": {
+        "kg": 3,
+        "gaW": 37,
+        "gaD": 0,
+        "pnaD": 1,
+        "consentObtained": true,
+        "ivigIndicationConfirmed": true,
+        "doseNumber": 1,
+        "givenGKg24h": 0,
+        "priorAnaphylaxis": false
+       },
+       "scheme": "kz",
+       "fluidBudgetMlKgDay": 150,
+       "stockConfirmed": true,
+       "stockSource": "инструкция, серия 1",
+       "stockForm": "раствор для инфузий во флаконе",
+       "stockConfirmedGMl": 0.1
+      }
+     ],
+     "error": null,
+     "checks": [
+      {
+       "path": "clinicalReady",
+       "op": "eq",
+       "expected": false,
+       "actual": false,
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "blocked",
+       "op": "contains",
+       "expected": "продукт",
+       "actual": "продукт не подтверждён: stockProduct должен быть «immunorel-10pct» (Иммунорел 10 %, флакон); произвольный текст не принимается как подтверждение идентичности препарата (S93)",
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "volumeMl",
+       "op": "absent",
+       "found": false,
+       "ok": true,
+       "note": "ожидалось отсутствие"
+      }
+     ],
+     "reasonInfo": {
+      "blocked": "продукт не подтверждён: stockProduct должен быть «immunorel-10pct» (Иммунорел 10 %, флакон); произвольный текст не принимается как подтверждение идентичности препарата (S93)",
+      "clinicalReady": false
+     },
+     "volumeOrRate": {}
+    }
+   ],
+   "ok": true
+  },
+  {
+   "id": "SYN-V13-13",
+   "section": "v1.3",
+   "title": "G12: ибупрофен, третье введение — невозможная хронология (30 ч от первого, 24 ч от предыдущего)",
+   "kind": "block",
+   "calls": [
+    {
+     "module": "stage3.js",
+     "function": "s3Plan",
+     "args": [
+      "ibu",
+      {
+       "kg": 1.2,
+       "gaW": 28,
+       "gaD": 0,
+       "pnaD": 3,
+       "hsPda": true,
+       "urineMlKgH": 2,
+       "creatinine": 80,
+       "urea": 6,
+       "thrombocytopenia": false,
+       "bleeding": false,
+       "nec": false,
+       "severeInfection": false,
+       "ductDependentChd": false,
+       "pulmHtn": false,
+       "severeJaundice": false,
+       "courseNumber": 1,
+       "courseDay": 3,
+       "ageHoursAtStart": 30,
+       "prevDosesMgKg": [
+        10,
+        5
+       ],
+       "hoursSincePrev": 24,
+       "hoursSinceCourseStart": 30
+      }
+     ],
+     "error": null,
+     "checks": [
+      {
+       "path": "clinicalReady",
+       "op": "eq",
+       "expected": false,
+       "actual": false,
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "schemes.anmf.status",
+       "op": "eq",
+       "expected": "blocked",
+       "actual": "blocked",
+       "found": true,
+       "ok": true
       }
      ],
      "reasonInfo": {
       "errors": [],
-      "status": "pending_validation",
+      "status": "исследовательский справочник; pending_validation (медицинская и фармацевтическая проверка не проведена)",
       "clinicalReady": false,
       "schemes": {
        "kz": {
-        "status": "none",
-        "reason": "не заполнено: renalCardiacImpairment, bicarbSameLine, cardiacArrest — расчёта нет",
+        "status": "conflict",
+        "reason": "Протокол РК содержит две разные схемы ибупрофена (20/10 и 10/5 мг/кг/сут), число доз и интервал не указаны: выбор не делается, мл не считаются (S16).",
         "options": 0
        },
        "anmf": {
-        "status": "none",
-        "reason": "не заполнено: renalCardiacImpairment, bicarbSameLine, cardiacArrest — расчёта нет",
+        "status": "blocked",
+        "reason": "Невозможная хронология курса: день курса 3: с первого введения прошло 30 ч, а с предыдущего 24 ч — интервалы между более ранними введениями получаются короче 20 ч (нужно не менее 44 ч с первого введения). Проверьте ввод; расчёт не выдаётся, время между введениями не достраивается условным графиком 24 ч (G12).",
         "options": 0
+       }
+      }
+     },
+     "volumeOrRate": {}
+    }
+   ],
+   "ok": true
+  },
+  {
+   "id": "SYN-V13-14",
+   "section": "v1.3",
+   "title": "G13: парацетамол, продолжение курса — нагрузочной дозы в варианте нет",
+   "kind": "reference",
+   "calls": [
+    {
+     "module": "stage3.js",
+     "function": "s3Plan",
+     "args": [
+      "para",
+      {
+       "kg": 1.2,
+       "gaW": 28,
+       "gaD": 0,
+       "pnaD": 5,
+       "purpose": "analgesia",
+       "hsPda": true,
+       "liverDisease": false,
+       "liverInjurySigns": false,
+       "renalImpairment": false,
+       "hypothermia": false,
+       "sepsis": false,
+       "dehydration": false,
+       "given24hMgKg": 20,
+       "courseState": "continuation",
+       "hoursSincePrev": 6
+      }
+     ],
+     "error": null,
+     "checks": [
+      {
+       "path": "clinicalReady",
+       "op": "eq",
+       "expected": false,
+       "actual": false,
+       "found": true,
+       "ok": true
+      },
+      {
+       "path": "schemes.anmf.options.0.loadingMg",
+       "op": "absent",
+       "found": true,
+       "ok": true,
+       "note": "ожидалось отсутствие"
+      },
+      {
+       "path": "schemes.anmf.options.0.label",
+       "op": "contains",
+       "expected": "продолжение курса",
+       "actual": "обезболивание, масса <2,0 кг: поддерживающая 7,5 мг/кг каждые 6 ч (продолжение курса)",
+       "found": true,
+       "ok": true
+      }
+     ],
+     "reasonInfo": {
+      "errors": [],
+      "status": "исследовательский справочник; pending_validation (медицинская и фармацевтическая проверка не проведена)",
+      "clinicalReady": false,
+      "schemes": {
+       "kz": {
+        "status": "nodata",
+        "reason": "В сохранённых текстах протоколов РК парацетамола для новорождённых нет.",
+        "options": 0
+       },
+       "anmf": {
+        "status": "ok",
+        "options": 1
        }
       }
      },

@@ -101,7 +101,7 @@ function run(test, close) {
     assert.ok(o.options.every((x) => x.mgPerKg <= 20));
   });
   test('ибупрофен: курс — день, предыдущие введения, время, возраст на начало; схема не переключается на 72 ч в ходе курса; повторный курс требует переоценки ГЗОАП', () => {
-    const d3 = (o) => sc('ibu', IB({ ageHoursAtStart: 60, pnaD: 4, hoursSinceCourseStart: 48, courseDay: 3, prevDosesMgKg: [10, 5], hoursSincePrev: 24, ...o }), 'anmf');
+    const d3 = (o) => sc('ibu', IB({ ageHoursAtStart: 60, pnaD: 5, hoursSinceCourseStart: 60, courseDay: 3, prevDosesMgKg: [10, 5], hoursSincePrev: 24, ...o }), 'anmf');
     assert.equal(d3().status, 'provisional'); assert.equal(d3().options[0].mgPerKg, 5); assert.equal(d3().options[0].courseGivenMgKg, 15); // возраст сейчас >72 ч, но схема — «<72 ч на начало курса»
     assert.equal(sc('ibu', IB({ courseDay: 2 }), 'anmf').status, 'none'); assert.equal(s3Plan('ibu', IB({ courseDay: 2 })).inputStatus, 'incomplete');
     assert.equal(d3({ prevDosesMgKg: [10] }).status, 'blocked'); assert.equal(d3({ prevDosesMgKg: [12, 5] }).status, 'blocked');

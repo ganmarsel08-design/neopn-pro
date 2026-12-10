@@ -1,14 +1,15 @@
 'use strict';
 // Тесты этапа 5: фитоменадион, Виталипид, витамин E, Ферровит-С, фуросемид, Иммунорел, Амфолип, ганцикловир, офтальмологические и остальные. Запуск отдельно: node test-stage5.js
 const assert = require('node:assert/strict');
-const { S5, S5_IDS, S5_ISSUES, s5Plan, s5Prep: s5PrepRaw, s5Check, s5Keys } = require('./stage5');
+const { S5_PRODUCTS, S5, S5_IDS, S5_ISSUES, s5Plan, s5Prep: s5PrepRaw, s5Check, s5Keys } = require('./stage5');
 const { DRUGS } = require('./drugs');
 // v1.3 (S85/S93): подтверждение концентрации — число, равное используемому. Фикстуры старых тестов, где stockConfirmed===true, дополняются
 // формой и числом, равным используемой концентрации; тест несоответствия — в test-v13.js. Входы без stockConfirmed не трогаются.
 const s5Prep = (id, dose, ctx) => {
   if (!ctx || ctx.stockConfirmed !== true) return s5PrepRaw(id, dose, ctx);
   const c = ((DRUGS.find((d) => d.id === id) || {}).conc || [])[0] || {};
-  const add = { stockForm: 'форма отделения' };
+  const pr = S5_PRODUCTS[id] || {};
+  const add = { stockProduct: pr.code, stockFormCode: pr.form, stockManufacturer: 'производитель по упаковке', stockSourceType: 'instruction' };
   if (ctx.capsuleIU !== undefined) add.stockConfirmedIU = ctx.capsuleIU;
   else if (ctx.ironMgPerMl !== undefined) add.stockConfirmedMgMl = ctx.ironMgPerMl;
   else if (ctx.pharmacyConcMgMl !== undefined) add.stockConfirmedMgMl = ctx.pharmacyConcMgMl;

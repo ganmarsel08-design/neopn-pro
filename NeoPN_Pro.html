@@ -1978,6 +1978,8 @@ function evalIbu(key, p) {
     if (cd === 1 && !(ageH >= lo && ageH < hi)) return bad(`возраст при начале курса ${s3Ru(ageH, 1)} ч не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
     if (cd > 1) {
       if (p.hoursSinceCourseStart < p.hoursSincePrev) return bad(`с первого введения прошло ${s3Ru(p.hoursSinceCourseStart, 1)} ч, что меньше, чем с предыдущего (${s3Ru(p.hoursSincePrev, 1)} ч).`);
+      const minStart = (cd - 2) * 20 + p.hoursSincePrev; // v1.3.1: предыдущие cd-2 интервалов между введениями курса — не короче 20 ч (допущение S40), иначе хронология невозможна
+      if (p.hoursSinceCourseStart < minStart - 1e-9) return bad(`день курса ${cd}: с первого введения прошло ${s3Ru(p.hoursSinceCourseStart, 1)} ч, а с предыдущего ${s3Ru(p.hoursSincePrev, 1)} ч — интервалы между более ранними введениями получаются короче 20 ч (нужно не менее ${s3Ru(minStart, 1)} ч с первого введения).`);
       const nowH = ageH + p.hoursSinceCourseStart;
       if (!(nowH >= lo && nowH < hi)) return bad(`возраст на момент введения (${s3Ru(ageH, 1)} + ${s3Ru(p.hoursSinceCourseStart, 1)} = ${s3Ru(nowH, 1)} ч) не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
     }
@@ -2025,10 +2027,11 @@ function evalPara(key, p) {
   }
   if (risk.length) { status = 'provisional'; reason = (reason ? reason + ' ' : '') + 'Факторы риска: ' + risk.join(', ') + ' — нужно решение врача.'; }
   const g24 = p.given24hMgKg, withLoad = p.courseState === 'start' && g24 === 0; // G13: нагрузочная предлагается только при подтверждённом начале курса; автоматически не выбирается (см. s3Prep)
-  const first24 = load + maint * 3; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч
-  if (maint * 4 > 60 + 1e-9 || first24 > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
+  const cont = p.courseState === 'continuation';
+  const first24 = withLoad ? load + maint * 3 : undefined; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч (только при начале курса)
+  if (maint * 4 > 60 + 1e-9 || (withLoad && first24 > 60 + 1e-9)) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
   if (g24 + (withLoad ? load : maint) > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: `За последние 24 ч уже введено ${s3Ru(g24, 1)} мг/кг: следующая доза превысила бы 60 мг/кг/сут.`, warnings: w, reference: ref });
-  const o = { label: `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: load, mgPerKg: maint, intervalH: every, loadingMg: withLoad ? load * p.kg : undefined, given24hMgKg: g24, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
+  const o = { label: cont ? `${label}: поддерживающая ${s3Ru(maint, 1)} мг/кг каждые 6 ч (продолжение курса)` : `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: cont ? undefined : load, mgPerKg: maint, intervalH: every, loadingMg: withLoad ? load * p.kg : undefined, given24hMgKg: g24, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
   if (d.stock && d.stock.ok) { o.volumeMl = (maint * p.kg) / d.stock.mgMl; if (withLoad) o.loadingVolumeMl = (load * p.kg) / d.stock.mgMl; }
   return s3Scheme(meta, status, { reason, options: [o], requiresDoctorDecision: risk.length ? true : undefined, warnings: w, reference: ref });
 }
@@ -2189,8 +2192,8 @@ const S3_ISSUES = [
   { id: 'S38', drug: 'curo/surv/dexa/ibu/para/fluc', kind: 'замечание ревью: исправлено', text: 'Параллельный расчёт препаратов этапа 3 в общем справочнике отключён (curo, surv, dexa, ibuiv, ibupo, para, fluc): оставлены справка и кнопка перехода. Доза флуконазола 5–10 мг/кг в расчёте не используется; строка в drugs.js не менялась (S26).' },
   { id: 'S39', drug: 'para', kind: 'замечание ревью: исправлено', text: 'Парацетамол: добавлены подтверждение ГЗОАП, почки, печень, гипотермия, сепсис, дегидратация, введено за 24 ч. Признаки повреждения печени или АЛТ >50 — блок до решения врача; остальные факторы — предварительно, с решением врача. Пороги и поправки источник не называет — открыто.' },
   { id: 'S40', drug: 'ibu', kind: 'допущение разработчика', text: 'Ибупрофен: введение раньше 20 ч после предыдущего блокируется, позже 28 ч — предупреждение; ANMF называет только «раз в 24 ч», границы допущены разработчиком.' },
-  { id: 'G12', drug: 'ibu', kind: 'исправлено в v1.3', text: 'Ибупрофен: возраст при начале курса согласован с завершёнными сутками pnaD как полуоткрытый диапазон [pnaD×24; (pnaD+1)×24) ч (верхняя граница не включается); для дня курса >1 вводятся фактические часы с первого введения (hoursSinceCourseStart), условный график 24 ч не подставляется; недостаток данных — блок.' },
-  { id: 'G13', drug: 'para', kind: 'исправлено в v1.3', text: 'Парацетамол: обязательное состояние курса courseState (start/continuation). Нулевое поступление за 24 ч само по себе не доказывает новый курс; нагрузочная доза автоматически не выбирается — в приготовлении только при loadingDoseApproved:true. Продолжение: часы с предыдущей дозы обязательны, <6 ч — блок (допуск не вводится).' },
+  { id: 'G12', drug: 'ibu', kind: 'исправлено в v1.3', text: 'Ибупрофен: возраст при начале курса согласован с завершёнными сутками pnaD как полуоткрытый диапазон [pnaD×24; (pnaD+1)×24) ч (верхняя граница не включается); для дня курса >1 вводятся фактические часы с первого введения (hoursSinceCourseStart), условный график 24 ч не подставляется; недостаток данных — блок. v1.3.1: для дня курса >2 интервалы между более ранними введениями не короче 20 ч (допущение S40); при невозможной хронологии или неполной истории — блок.' },
+  { id: 'G13', drug: 'para', kind: 'исправлено в v1.3', text: 'Парацетамол: обязательное состояние курса courseState (start/continuation). Нулевое поступление за 24 ч само по себе не доказывает новый курс; нагрузочная доза автоматически не выбирается — в приготовлении только при loadingDoseApproved:true. Продолжение: часы с предыдущей дозы обязательны, <6 ч — блок (допуск не вводится). v1.3.1: при продолжении курса нагрузочная доза не показывается ни в карточке расчёта, ни в описании варианта.' },
   { id: 'G14', drug: 'fluc', kind: 'исправлено в v1.3', text: 'Флуконазол: обязательный ответ hypersensitivity; «да» — противопоказание в обеих схемах (РК и ANMF), для лечения и профилактики, до остальных проверок.' },
 ];
 
@@ -3141,9 +3144,29 @@ function s5Plan(id, p) {
 // подтверждение формы и концентрации по инструкции конкретного препарата (S85): флаг conc.ok справочника — не подтверждение
 const S5_CONF_UNIT = { MgMl: 'мг/мл', GMl: 'г/мл', IU: 'ЕД в капсуле' };
 // S85/S93 (v1.3): числовое совпадение необходимо, но недостаточно — нужны ещё описание формы и подтверждённое по инструкции число, равное используемому в расчёте (допуска нет, значение не подставляется)
-const s5Confirm = (o, key, used) => {
-  if (!(o.stockConfirmed === true && typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3)) return 'форма и концентрация не подтверждены по инструкции конкретного препарата: нужны stockConfirmed:true и stockSource (документ, серия/дата, кто подтвердил); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)';
-  if (!(typeof o.stockForm === 'string' && o.stockForm.trim().length >= 3)) return 'не описана лекарственная форма конкретного препарата отделения (stockForm: форма, объём или масса во флаконе, производитель): совпадение числа концентрации необходимо, но недостаточно для подтверждения формы (S93)';
+// v1.3.1 (S93): подтверждение — структурное, а не произвольный текст. Препарат отождествляется выбранным кодом продукта из реестра кода и кодом формы;
+// производитель и источник записываются как обязательные поля. Код производителя проверить программно нельзя — он только фиксируется для врача/фармацевта.
+const S5_PRODUCTS = {
+  vitk: { code: 'amri-k', form: 'solution-ampoule', name: 'Амри-К, р-р 10 мг/мл, амп.' },
+  vitalip: { code: 'vitalipid-n-infant', form: 'emulsion-ampoule', name: 'Виталипид Н детский, эмульсия' },
+  vite: { code: 'vitamin-e-capsule', form: 'capsule', name: 'Витамин Е, капсулы' },
+  iron: { code: 'ferrovit-c', form: 'drops', name: 'Ферровит-С, капли' },
+  furo: { code: 'furosemide-1pct', form: 'solution-ampoule', name: 'Фуросемид 1 %, амп.' },
+  ivig: { code: 'immunorel-10pct', form: 'solution-vial', name: 'Иммунорел 10 %, флакон' },
+  amphol: { code: 'ampholip', form: 'concentrate-vial', name: 'Амфолип, концентрат' },
+  ganc: { code: 'ganvir-pharmacy-solution', form: 'solution-pharmacy', name: 'Ганвир, раствор аптеки' },
+  bud: { code: 'pulmicort-suspension', form: 'suspension-inhalation', name: 'Пульмикорт, суспензия для ингаляций' },
+};
+const S5_SOURCE_TYPES = ['instruction', 'pharmacy-label', 'manufacturer-spec'];
+const s5Confirm = (o, key, used, id) => {
+  if (o.stockConfirmed !== true) return 'форма и концентрация не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource, число концентрации); флаг справочника не равен проверенной инструкции — объём остаётся заблокированным (S85)';
+  const pr = S5_PRODUCTS[id];
+  if (!pr) return 'для препарата в реестре кода нет описания продукта: объём не считается (S93)';
+  if (o.stockProduct !== pr.code) return `продукт не подтверждён: stockProduct должен быть «${pr.code}» (${pr.name}); произвольный текст не принимается как подтверждение идентичности препарата (S93)`;
+  if (o.stockFormCode !== pr.form) return `форма не подтверждена: stockFormCode должен быть «${pr.form}» для этого продукта (S93)`;
+  if (!(typeof o.stockManufacturer === 'string' && o.stockManufacturer.trim().length >= 2)) return 'не указан производитель конкретного препарата отделения (stockManufacturer): программа его не проверяет, но без записи подтверждение неполное (S93)';
+  if (!S5_SOURCE_TYPES.includes(o.stockSourceType)) return 'не указан тип источника подтверждения (stockSourceType: instruction | pharmacy-label | manufacturer-spec) (S93)';
+  if (!(typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3)) return 'не указан источник подтверждения (stockSource: документ, серия/дата, кто подтвердил) (S93)';
   const f = 'stockConfirmed' + key, v = o[f], u = S5_CONF_UNIT[key];
   if (!(typeof v === 'number' && Number.isFinite(v) && v > 0)) return `не введена концентрация, подтверждённая по инструкции (${f}, ${u}): число, равное используемой в расчёте; значение не подставляется автоматически (S93)`;
   if (v !== used) return `подтверждённая по инструкции концентрация ${s5Ru(v, 4)} ${u} не совпадает с используемой в расчёте ${s5Ru(used, 4)} ${u}: допуска нет, значение автоматически не меняется (S93)`;
@@ -3192,10 +3215,10 @@ function s5Prep(id, dose, o) {
         x.dailyMlKg = dailyMl / P.kg;
       }
     }
-    return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, confirmedSource: o.stockSource ? o.stockSource.trim() : undefined, scheme: o.scheme, option: opt.label, dose, unit: opt.unit, ...x, warnings: (x.warnings || []).concat(sc.status === 'provisional' ? ['Схема предварительная: ' + (sc.reason || 'см. причину в схеме')] : []) };
+    return { clinicalReady: false, provisional: sc.status === 'provisional' || undefined, confirmedSource: o.stockSource ? o.stockSource.trim() : undefined, confirmedProduct: o.stockProduct ? { code: o.stockProduct, form: o.stockFormCode, manufacturer: o.stockManufacturer, sourceType: o.stockSourceType } : undefined, scheme: o.scheme, option: opt.label, dose, unit: opt.unit, ...x, warnings: (x.warnings || []).concat(sc.status === 'provisional' ? ['Схема предварительная: ' + (sc.reason || 'см. причину в схеме')] : []) };
   };
   const stock = drug.stock;
-  const needStock = () => (stock && stock.ok ? (stock.gMl ? s5Confirm(o, 'GMl', stock.gMl) : s5Confirm(o, 'MgMl', stock.mgMl)) : 'концентрация препарата отделения не подтверждена');
+  const needStock = () => (stock && stock.ok ? (stock.gMl ? s5Confirm(o, 'GMl', stock.gMl, id) : s5Confirm(o, 'MgMl', stock.mgMl, id)) : 'концентрация препарата отделения не подтверждена');
   if (id === 'vitk') {
     if (o.formConfirmed !== true) return B('лекарственная форма Амри-К (10 мг/мл) не подтверждена как пригодная для схемы источника: ANMF описывает Konakion MM Paediatric (S50) — врач или фармацевт подтверждает форму (formConfirmed)');
     const m = needStock(); if (m) return B(m);
@@ -3213,7 +3236,7 @@ function s5Prep(id, dose, o) {
   if (id === 'vite') {
     const ci = o.capsuleIU, conf = o.capsuleConfirmed === true;
     if (!(s5Pos(ci) && conf)) return B('содержание витамина Е в капсуле отделения не подтверждено (укажите capsuleIU в ЕД и capsuleConfirmed): число капсул не рассчитывается (S59)');
-    const cm = s5Confirm(o, 'IU', ci); if (cm) return B(cm);
+    const cm = s5Confirm(o, 'IU', ci, id); if (cm) return B(cm);
     const n = dose / ci;
     if (Math.abs(n - Math.round(n)) > 0.01 * n || Math.round(n) < 1) return B(`дозе ${s5Ru(dose, 1)} ЕД соответствует ${s5Ru(n, 2)} капсулы: доли капсулы не считаются; нужна жидкая форма или другое содержание`);
     const cnt = Math.round(n), actual = cnt * ci; // после округления фактическая доза проверяется заново (S82)
@@ -3224,7 +3247,7 @@ function s5Prep(id, dose, o) {
   }
   if (id === 'iron') {
     if (!(s5Pos(o.ironMgPerMl) && o.contentConfirmed === true)) return B('содержание элементарного железа в 1 мл препарата не подтверждено (укажите ironMgPerMl и contentConfirmed по упаковке): мл не рассчитывается (S60)');
-    { const cm = s5Confirm(o, 'MgMl', o.ironMgPerMl); if (cm) return B(cm); }
+    { const cm = s5Confirm(o, 'MgMl', o.ironMgPerMl, id); if (cm) return B(cm); }
     if (P.dietIronMgKgDay > 0 && P.kg) { // итоговая выбранная доза + питание: трактовка суммарного максимума не разрешена (S94)
       const tot = dose / P.kg + P.dietIronMgKgDay;
       if (opt.capDayPerKg && tot > opt.capDayPerKg + 1e-9) return B(`выбранная доза ${s5Ru(dose / P.kg, 2)} мг Fe/кг/сут + питание ${s5Ru(P.dietIronMgKgDay, 1)} = ${s5Ru(tot, 2)} мг/кг/сут превышает максимум ANMF ${opt.capDayPerKg}: считается ли максимум суммарным, не решено — решение врача, объём не выдаётся (S94)`);
@@ -3264,7 +3287,7 @@ function s5Prep(id, dose, o) {
   if (id === 'ganc') {
     if (!(o.pharmacyPrepared === true && s5Pos(o.pharmacyConcMgMl))) return B('цитотоксик: раствор готовит аптека — укажите pharmacyPrepared и концентрацию аптечного раствора pharmacyConcMgMl; на отделении порошок не разводится (S70)');
     if (o.pharmacyConcMgMl > 10 + 1e-9) return B('концентрация выше 10 мг/мл (предел инструкции и ANMF)');
-    { const cm = s5Confirm(o, 'MgMl', o.pharmacyConcMgMl); if (cm) return B(cm); }
+    { const cm = s5Confirm(o, 'MgMl', o.pharmacyConcMgMl, id); if (cm) return B(cm); }
     const ml = dose / o.pharmacyConcMgMl;
     return fin({ volumeMl: ml, rateMlH: ml, infusionMin: 60, pharmacyConcMgMl: o.pharmacyConcMgMl, warnings: ['Инфузия 60 мин, лучше центральный доступ; не вводить с другими препаратами.'] });
   }
@@ -3318,7 +3341,7 @@ const S5_ISSUES = [
   { id: 'S90', drug: 'amphol', kind: 'клиническое решение', text: '[журнал G3] Инструкция РК от 02.11.2018 № 017747: безопасность Амфолипа до одного месяца жизни не установлена. В приложении отдельного блока по возрасту нет (расчёт блокируется по показанию, локализации, почкам и мониторингу). Решение — врач и фармацевт: блок или предупреждение. Клиническое приготовление не разблокировать.' },
   { id: 'S91', drug: 'vitk', kind: 'клиническое решение', text: '[журнал G4] Амри-К (РК-ЛС-5№018193, инструкция от 18.01.2017 № 006052): ГБН указана среди противопоказаний, а ветка ГБН (100 мкг/кг в/м, РК) считается для Амри-К. Применимость ветки к конкретной форме — решение врача и фармацевта; в/в разведение Konakion MM Paediatric на Амри-К не переносится; регистрационный статус инструкции проверить; схемы AAP 2022 и ANMF хранить раздельно.' },
   { id: 'S92', drug: 'rani', kind: 'исправлено', text: '[журнал G5] Основание блокировки объёма Луцентиса исправлено: не «универсальный минимум 0,1 мл», а интравитреальное введение офтальмологом специализированным высокоточным оборудованием; приготовление вне приложения. Блокировка сохранена. КП РК № 166 от 05.08.2022 — проверить.' },
-  { id: 'S93', drug: 'ivig', kind: 'неподтверждённая концентрация', text: 'Иммунорел: в перечне отделения 10 %, 50 мл; на сайте производителя Reliance Life Sciences найдена форма 5 % (ссылка ⚠). Инструкция именно для 10 % не подтверждена; потенциальная двукратная ошибка объёма — предварительный приоритет P1. Концентрацию 10 % на 5 % автоматически не заменять; приготовление и скорость заблокированы.' },
+  { id: 'S93', drug: 'ivig', kind: 'неподтверждённая концентрация', text: 'Иммунорел: в перечне отделения 10 %, 50 мл; на сайте производителя Reliance Life Sciences найдена форма 5 % (ссылка ⚠). Инструкция именно для 10 % не подтверждена; потенциальная двукратная ошибка объёма — предварительный приоритет P1. Концентрацию 10 % на 5 % автоматически не заменять; приготовление и скорость заблокированы. v1.3.1: идентичность препарата подтверждается структурно (код продукта из реестра кода, код формы, производитель, тип и текст источника, число концентрации); произвольный текст не принимается. Производитель программой не проверяется, только фиксируется.' },
   { id: 'S94', drug: 'iron', kind: 'клиническое решение', text: '[журнал G6] Железо: профилактический уровень 2 мг/кг/сут обеспечивается питанием или препаратом (ANMF Iron v6.0, стр. 1–2); при поступлении из питания >0 схема профилактики блокируется (добавка сверху не предлагается), решение врача. Лечебная доза: итоговая выбранная доза + питание проверяется в s5Prep против максимума 6 мг/кг/сут; при превышении объём не выдаётся. Открыто: считается ли максимум суммарным.' },
   { id: 'S95', drug: 'ganc', kind: 'клиническое решение', text: '[журнал G7] Ганцикловир, ветка РК: КП МЗ РК 2023 ограничивает начало терапии симптомной среднетяжёлой и тяжёлой врождённой ЦМВ первыми 30 сутками жизни. Возраст начала курса = возраст − дни курса; >30 сут — блок и отдельное решение врача; продолжение курса, начатого в срок, отделено от начала. Допущение: дни курса введены врачом приблизительно. Дни курса больше возраста ребёнка — невозможная хронология, блок для обеих схем.' },
   { id: 'G8', drug: 'ganc', kind: 'исправлено в v1.3', text: 'Ганцикловир: порог тромбоцитов раздельный — РК <50 ×10⁹/л, ANMF <25 ×10⁹/л; пороги не смешиваются, блок с решением врача. Нейтропения и возобновление терапии автоматически не решаются.' },
@@ -3571,7 +3594,8 @@ const S5UP={
  furo:[['route','Способ','sel',[['iv','в/в'],['oral','внутрь']]],['diluted','Болюс: разведение 0,5 мг/мл','bool'],['strength','Инфузия: крепость','sel',[['single','single, 0,5 мг/кг/мл'],['double','double, 1 мг/кг/мл']]]],
  ganc:[['pharmacyPrepared','Раствор готовит аптека','bool'],['pharmacyConcMgMl','Концентрация раствора аптеки, мг/мл','num']]};
 const S5U_TITLE={kz:'Протокол РК / справочник отделения',anmf:'ANMF (международные)',idsa:'IDSA (альтернатива, справочник)'};
-const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['stockForm','Лекарственная форма отделения (как в инструкции)','t'],['stockConfirmedMgMl','Подтверждённая концентрация, мг/мл (число должно совпасть с расчётом)','num'],['stockConfirmedGMl','Подтверждённая концентрация, г/мл (для Иммунорела)','num'],['stockConfirmedIU','Подтверждённое содержание, ЕД в капсуле (витамин E)','num'],['fluidBudgetMlKgDay','Доступный остаток жидкости, мл/кг/сут: суточный объём минус другие назначенные инфузии (не общий объём)','num']];
+const S5_FORMS=[['solution-ampoule','раствор, ампула'],['solution-vial','раствор, флакон'],['emulsion-ampoule','эмульсия, ампула'],['concentrate-vial','концентрат, флакон'],['suspension-inhalation','суспензия для ингаляций'],['capsule','капсула'],['drops','капли'],['solution-pharmacy','раствор, приготовлен аптекой']];
+const S5UP_COMMON=[['stockConfirmed','Форма и концентрация подтверждены по инструкции конкретного препарата','bool'],['stockProduct','Продукт отделения (выберите из перечня; текст не принимается)','sel',Object.keys(S5_PRODUCTS).map(k=>[S5_PRODUCTS[k].code,S5_PRODUCTS[k].name])],['stockFormCode','Форма продукта','sel',S5_FORMS],['stockManufacturer','Производитель (по упаковке)','t'],['stockSourceType','Тип источника подтверждения','sel',[['instruction','инструкция'],['pharmacy-label','этикетка аптеки'],['manufacturer-spec','спецификация производителя']]],['stockSource','Источник подтверждения (документ, серия/дата, кто подтвердил)','t'],['stockConfirmedMgMl','Подтверждённая концентрация, мг/мл (число должно совпасть с расчётом)','num'],['stockConfirmedGMl','Подтверждённая концентрация, г/мл (для Иммунорела)','num'],['stockConfirmedIU','Подтверждённое содержание, ЕД в капсуле (витамин E)','num'],['fluidBudgetMlKgDay','Доступный остаток жидкости, мл/кг/сут: суточный объём минус другие назначенные инфузии (не общий объём)','num']];
 const s5Vals={},s5pVals={};
 const s5uF=(c,vals)=>c.map(([k,l,t,o])=>{const v=vals[k];const f=t==='t'?`<input data-k="${k}" autocomplete="off" value="${esc(v||'')}">`:t==='bool'?`<select data-k="${k}"><option value="">—</option>${S5U_YN.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">— выберите —</option>${o.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(v||'')}">`;return `<label>${esc(l)}${f}</label>`}).join('');
 const s5uRd=(sel,c,vals)=>{const g=k=>{const e=document.querySelector(sel+' [data-k="'+k+'"]');return e?e.value:''};const o={};for(const [k,,t] of c){const v=g(k);o[k]=t==='t'?(v.trim()===''?undefined:v.trim()):t==='bool'?abxB(v):t==='sel'?(v||undefined):t==='g'?(abxN(v)===undefined?undefined:abxN(v)/1000):abxN(v)}document.querySelectorAll(sel+' [data-k]').forEach(e=>{vals[e.dataset.k]=e.value});return o};

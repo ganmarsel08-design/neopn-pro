@@ -3360,27 +3360,44 @@
     {
       "id": "SYN-V13-10",
       "section": "v1.3",
-      "title": "G11: кальций — сумма за сутки выше предела при многократных введениях",
+      "title": "G11: кальций — суточная сумма выше предела (2,8 + 2×0,15 > 3 ммоль/кг): приготовление заблокировано",
       "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
       "source": "anmf",
-      "expected_kind": "reference",
+      "expected_kind": "block",
       "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
       "calls": [
         {
           "module": "electrolytes.js",
-          "function": "elyPlan",
+          "function": "elyPrep",
           "args": [
             "cagl",
             {
-              "kg": 1.2,
-              "gaW": 28,
-              "gaD": 0,
-              "pnaD": 3,
-              "scenario": "maintenance",
-              "group": "early",
-              "centralLine": true,
-              "hrBpm": 140,
-              "given24hMmolKg": 2.95
+              "patient": {
+                "kg": 1.25,
+                "gaW": 30,
+                "gaD": 0,
+                "pnaD": 3,
+                "scenario": "correction",
+                "indication": "hypocalcaemia",
+                "hrBpm": 140,
+                "centralLine": true,
+                "renalCardiacImpairment": false,
+                "bicarbSameLine": false,
+                "cardiacArrest": false,
+                "given24hMmolKg": 2.8
+              },
+              "scheme": "anmf",
+              "mmol": 0.1875,
+              "finalVolumeMl": 2,
+              "infusionMin": 30,
+              "timesPerDay": 2,
+              "product": {
+                "saltMgMl": 100,
+                "form": "monohydrate",
+                "fromInstruction": true
+              },
+              "dailyFluidLimitMl": 400,
+              "otherInfusionsMlDay": 100
             }
           ],
           "checks": [
@@ -3388,6 +3405,233 @@
               "path": "clinicalReady",
               "op": "eq",
               "value": false
+            },
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "суточная сумма"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-11",
+      "section": "v1.3",
+      "title": "G11: кальций — суточная сумма ровно на пределе (2,7 + 2×0,15 = 3,0): блока по сумме нет",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "electrolytes.js",
+          "function": "elyPrep",
+          "args": [
+            "cagl",
+            {
+              "patient": {
+                "kg": 1.25,
+                "gaW": 30,
+                "gaD": 0,
+                "pnaD": 3,
+                "scenario": "correction",
+                "indication": "hypocalcaemia",
+                "hrBpm": 140,
+                "centralLine": true,
+                "renalCardiacImpairment": false,
+                "bicarbSameLine": false,
+                "cardiacArrest": false,
+                "given24hMmolKg": 2.7
+              },
+              "scheme": "anmf",
+              "mmol": 0.1875,
+              "finalVolumeMl": 2,
+              "infusionMin": 30,
+              "timesPerDay": 2,
+              "product": {
+                "saltMgMl": 100,
+                "form": "monohydrate",
+                "fromInstruction": true
+              },
+              "dailyFluidLimitMl": 400,
+              "otherInfusionsMlDay": 100
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "blocked",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-12",
+      "section": "v1.3",
+      "title": "S93: Иммунорел — продукт не подтверждён кодом (произвольный текст формы)",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage5.js",
+          "function": "s5Prep",
+          "args": [
+            "ivig",
+            2.4,
+            {
+              "patient": {
+                "kg": 3,
+                "gaW": 37,
+                "gaD": 0,
+                "pnaD": 1,
+                "consentObtained": true,
+                "ivigIndicationConfirmed": true,
+                "doseNumber": 1,
+                "givenGKg24h": 0,
+                "priorAnaphylaxis": false
+              },
+              "scheme": "kz",
+              "fluidBudgetMlKgDay": 150,
+              "stockConfirmed": true,
+              "stockSource": "инструкция, серия 1",
+              "stockForm": "раствор для инфузий во флаконе",
+              "stockConfirmedGMl": 0.1
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "blocked",
+              "op": "contains",
+              "value": "продукт"
+            },
+            {
+              "path": "volumeMl",
+              "op": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-13",
+      "section": "v1.3",
+      "title": "G12: ибупрофен, третье введение — невозможная хронология (30 ч от первого, 24 ч от предыдущего)",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "block",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "ibu",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 3,
+              "hsPda": true,
+              "urineMlKgH": 2,
+              "creatinine": 80,
+              "urea": 6,
+              "thrombocytopenia": false,
+              "bleeding": false,
+              "nec": false,
+              "severeInfection": false,
+              "ductDependentChd": false,
+              "pulmHtn": false,
+              "severeJaundice": false,
+              "courseNumber": 1,
+              "courseDay": 3,
+              "ageHoursAtStart": 30,
+              "prevDosesMgKg": [
+                10,
+                5
+              ],
+              "hoursSincePrev": 24,
+              "hoursSinceCourseStart": 30
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.status",
+              "op": "eq",
+              "value": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SYN-V13-14",
+      "section": "v1.3",
+      "title": "G13: парацетамол, продолжение курса — нагрузочной дозы в варианте нет",
+      "clinical_context": "Синтетические данные; проверка защитной блокировки v1.3.",
+      "source": "anmf",
+      "expected_kind": "reference",
+      "control_calculation": "Ожидание из согласованных требований v1.3; не клиническая рекомендация.",
+      "calls": [
+        {
+          "module": "stage3.js",
+          "function": "s3Plan",
+          "args": [
+            "para",
+            {
+              "kg": 1.2,
+              "gaW": 28,
+              "gaD": 0,
+              "pnaD": 5,
+              "purpose": "analgesia",
+              "hsPda": true,
+              "liverDisease": false,
+              "liverInjurySigns": false,
+              "renalImpairment": false,
+              "hypothermia": false,
+              "sepsis": false,
+              "dehydration": false,
+              "given24hMgKg": 20,
+              "courseState": "continuation",
+              "hoursSincePrev": 6
+            }
+          ],
+          "checks": [
+            {
+              "path": "clinicalReady",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "path": "schemes.anmf.options.0.loadingMg",
+              "op": "absent"
+            },
+            {
+              "path": "schemes.anmf.options.0.label",
+              "op": "contains",
+              "value": "продолжение курса"
             }
           ]
         }

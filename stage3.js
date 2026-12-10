@@ -233,6 +233,8 @@ function evalIbu(key, p) {
     if (cd === 1 && !(ageH >= lo && ageH < hi)) return bad(`возраст при начале курса ${s3Ru(ageH, 1)} ч не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
     if (cd > 1) {
       if (p.hoursSinceCourseStart < p.hoursSincePrev) return bad(`с первого введения прошло ${s3Ru(p.hoursSinceCourseStart, 1)} ч, что меньше, чем с предыдущего (${s3Ru(p.hoursSincePrev, 1)} ч).`);
+      const minStart = (cd - 2) * 20 + p.hoursSincePrev; // v1.3.1: предыдущие cd-2 интервалов между введениями курса — не короче 20 ч (допущение S40), иначе хронология невозможна
+      if (p.hoursSinceCourseStart < minStart - 1e-9) return bad(`день курса ${cd}: с первого введения прошло ${s3Ru(p.hoursSinceCourseStart, 1)} ч, а с предыдущего ${s3Ru(p.hoursSincePrev, 1)} ч — интервалы между более ранними введениями получаются короче 20 ч (нужно не менее ${s3Ru(minStart, 1)} ч с первого введения).`);
       const nowH = ageH + p.hoursSinceCourseStart;
       if (!(nowH >= lo && nowH < hi)) return bad(`возраст на момент введения (${s3Ru(ageH, 1)} + ${s3Ru(p.hoursSinceCourseStart, 1)} = ${s3Ru(nowH, 1)} ч) не лежит в диапазоне ${lo} ч (включая) – ${hi} ч (не включая) для ${p.pnaD} завершённых суток жизни.`);
     }
@@ -280,10 +282,11 @@ function evalPara(key, p) {
   }
   if (risk.length) { status = 'provisional'; reason = (reason ? reason + ' ' : '') + 'Факторы риска: ' + risk.join(', ') + ' — нужно решение врача.'; }
   const g24 = p.given24hMgKg, withLoad = p.courseState === 'start' && g24 === 0; // G13: нагрузочная предлагается только при подтверждённом начале курса; автоматически не выбирается (см. s3Prep)
-  const first24 = load + maint * 3; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч
-  if (maint * 4 > 60 + 1e-9 || first24 > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
+  const cont = p.courseState === 'continuation';
+  const first24 = withLoad ? load + maint * 3 : undefined; // нагрузочная + три поддерживающих за первые 24 ч при шаге 6 ч (только при начале курса)
+  if (maint * 4 > 60 + 1e-9 || (withLoad && first24 > 60 + 1e-9)) return s3Scheme(meta, 'blocked', { reason: 'Суточная сумма превысила бы 60 мг/кг/сут.', warnings: w, reference: ref });
   if (g24 + (withLoad ? load : maint) > 60 + 1e-9) return s3Scheme(meta, 'blocked', { reason: `За последние 24 ч уже введено ${s3Ru(g24, 1)} мг/кг: следующая доза превысила бы 60 мг/кг/сут.`, warnings: w, reference: ref });
-  const o = { label: `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: load, mgPerKg: maint, intervalH: every, loadingMg: withLoad ? load * p.kg : undefined, given24hMgKg: g24, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
+  const o = { label: cont ? `${label}: поддерживающая ${s3Ru(maint, 1)} мг/кг каждые 6 ч (продолжение курса)` : `${label}: нагрузочная ${s3Ru(load, 1)}, затем ${s3Ru(maint, 1)} мг/кг каждые 6 ч`, loadMgPerKg: cont ? undefined : load, mgPerKg: maint, intervalH: every, loadingMg: withLoad ? load * p.kg : undefined, given24hMgKg: g24, doseMg: { lo: maint * p.kg, hi: maint * p.kg }, perDayMgKg: maint * 4, first24hMgKg: first24, route: 'внутрь (в/в в перечне отделения не подтверждён)' };
   if (d.stock && d.stock.ok) { o.volumeMl = (maint * p.kg) / d.stock.mgMl; if (withLoad) o.loadingVolumeMl = (load * p.kg) / d.stock.mgMl; }
   return s3Scheme(meta, status, { reason, options: [o], requiresDoctorDecision: risk.length ? true : undefined, warnings: w, reference: ref });
 }
@@ -444,8 +447,8 @@ const S3_ISSUES = [
   { id: 'S38', drug: 'curo/surv/dexa/ibu/para/fluc', kind: 'замечание ревью: исправлено', text: 'Параллельный расчёт препаратов этапа 3 в общем справочнике отключён (curo, surv, dexa, ibuiv, ibupo, para, fluc): оставлены справка и кнопка перехода. Доза флуконазола 5–10 мг/кг в расчёте не используется; строка в drugs.js не менялась (S26).' },
   { id: 'S39', drug: 'para', kind: 'замечание ревью: исправлено', text: 'Парацетамол: добавлены подтверждение ГЗОАП, почки, печень, гипотермия, сепсис, дегидратация, введено за 24 ч. Признаки повреждения печени или АЛТ >50 — блок до решения врача; остальные факторы — предварительно, с решением врача. Пороги и поправки источник не называет — открыто.' },
   { id: 'S40', drug: 'ibu', kind: 'допущение разработчика', text: 'Ибупрофен: введение раньше 20 ч после предыдущего блокируется, позже 28 ч — предупреждение; ANMF называет только «раз в 24 ч», границы допущены разработчиком.' },
-  { id: 'G12', drug: 'ibu', kind: 'исправлено в v1.3', text: 'Ибупрофен: возраст при начале курса согласован с завершёнными сутками pnaD как полуоткрытый диапазон [pnaD×24; (pnaD+1)×24) ч (верхняя граница не включается); для дня курса >1 вводятся фактические часы с первого введения (hoursSinceCourseStart), условный график 24 ч не подставляется; недостаток данных — блок.' },
-  { id: 'G13', drug: 'para', kind: 'исправлено в v1.3', text: 'Парацетамол: обязательное состояние курса courseState (start/continuation). Нулевое поступление за 24 ч само по себе не доказывает новый курс; нагрузочная доза автоматически не выбирается — в приготовлении только при loadingDoseApproved:true. Продолжение: часы с предыдущей дозы обязательны, <6 ч — блок (допуск не вводится).' },
+  { id: 'G12', drug: 'ibu', kind: 'исправлено в v1.3', text: 'Ибупрофен: возраст при начале курса согласован с завершёнными сутками pnaD как полуоткрытый диапазон [pnaD×24; (pnaD+1)×24) ч (верхняя граница не включается); для дня курса >1 вводятся фактические часы с первого введения (hoursSinceCourseStart), условный график 24 ч не подставляется; недостаток данных — блок. v1.3.1: для дня курса >2 интервалы между более ранними введениями не короче 20 ч (допущение S40); при невозможной хронологии или неполной истории — блок.' },
+  { id: 'G13', drug: 'para', kind: 'исправлено в v1.3', text: 'Парацетамол: обязательное состояние курса courseState (start/continuation). Нулевое поступление за 24 ч само по себе не доказывает новый курс; нагрузочная доза автоматически не выбирается — в приготовлении только при loadingDoseApproved:true. Продолжение: часы с предыдущей дозы обязательны, <6 ч — блок (допуск не вводится). v1.3.1: при продолжении курса нагрузочная доза не показывается ни в карточке расчёта, ни в описании варианта.' },
   { id: 'G14', drug: 'fluc', kind: 'исправлено в v1.3', text: 'Флуконазол: обязательный ответ hypersensitivity; «да» — противопоказание в обеих схемах (РК и ANMF), для лечения и профилактики, до остальных проверок.' },
 ];
 
