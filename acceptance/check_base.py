@@ -8,8 +8,11 @@ for i in compare.X:
         t=0.05 if 'всего' in lab else 0.005
         if not compare.ok(m,n,t): fails+=1; print('РАСХОЖДЕНИЕ',i,lab,'ручной',m,'NeoPN',n)
 blk={i:bool(compare.N[i].get('blocks')) for i in compare.N}
-for i,exp in {'E03':True,'E10':True}.items():
-    if blk[i]!=exp: fails+=1; print('РАСХОЖДЕНИЕ',i,'блокировка ожидалась')
+# Ожидаемая блокировка — из ручного расчёта: цель СУГ недостижима на глюкозе 10% или скорость жиров > 0,15 г/кг/ч.
+# После D1 (жир молока вычитается) E10 больше не превышает 0,15 г/кг/ч, поэтому список не задаётся вручную.
+exp={i:(not compare.M[i]['reachable']) or compare.M[i]['fatGKgH']>0.15+1e-9 for i in compare.N}
 for i in blk:
-    if i not in('E03','E10') and blk[i]: fails+=1; print('РАСХОЖДЕНИЕ',i,'неожиданная блокировка',compare.N[i]['blocks'])
+    if exp[i] and not blk[i]: fails+=1; print('РАСХОЖДЕНИЕ',i,'блокировка ожидалась')
+    if blk[i] and not exp[i]: fails+=1; print('РАСХОЖДЕНИЕ',i,'неожиданная блокировка',compare.N[i]['blocks'])
+print('Ожидаемые блокировки:',', '.join(i for i in exp if exp[i]) or 'нет')
 print('Итого расхождений:',fails); sys.exit(1 if fails else 0)

@@ -8,7 +8,7 @@ def manual(c):
     kc,pr,ft,cb=MILK[c['milk']] if c['milk'] else (0,0,0,0); q=ent/100
     milk={'kcal':kc*q,'prot':pr*q,'fat':ft*q,'carb':cb*q}
     aa_g=c['aa']*kg-milk['prot']; aa_g=0 if aa_g<0.5*kg else aa_g; aa=aa_g/0.1
-    fat=c['fat']*kg/0.2
+    fat_g=max(0,c['fat']*kg-milk['fat']); fat=fat_g/0.2   # D1 (решение врача 2026-12-09): жир молока вычитается из дозы Смофлипида
     ca=c['ca']*kg
     lytes=c['dol']>=4
     na=c['na']*kg/1.711 if lytes else 0; k=c['k']*kg/0.537 if lytes else 0; mg=c['mg']*kg/1.01 if lytes else 0
@@ -22,7 +22,7 @@ def manual(c):
     osm=(gG/180*1000+(aa*885+ca*680+na*3418+k*1074+mg*2030)/1000)/main*1000
     kcal=gG*3.4+aa_g*4+fat*2
     return {'kg':kg,'perDay':perDay,'ent':ent,'ivMl':iv,'aa':aa,'fat':fat,'ca':ca,'na':na,'k':k,'mg':mg,'main':main,'rest':rest,'g10':g10,'water':water,'reachable':reach,
-            'girTarget':c['gir'],'girActual':gir_act,'girMax':gir_max,'rateMain':main/24,'rateFat':fat/c['fatH'],'fatGKgH':c['fat']/c['fatH'],'conc':gG/main*100,'osm':osm,
+            'girTarget':c['gir'],'girActual':gir_act,'girMax':gir_max,'rateMain':main/24,'rateFat':fat/c['fatH'],'fatGKgH':fat_g/kg/c['fatH'],'conc':gG/main*100,'osm':osm,
             'kcalParenteral':kcal,'kcalTotal':kcal+milk['kcal'],'mmolNa':na*1.711,'mmolK':k*0.537,'mmolMg':mg*1.01,'clMmol':na*1.711+k*0.537,'aaG':aa_g,'protTotal':aa_g+milk['prot']}
 if __name__=='__main__':
     d=os.path.dirname(os.path.abspath(__file__)); cases=json.load(open(d+'/cases.json'))
