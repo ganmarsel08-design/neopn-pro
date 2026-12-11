@@ -227,4 +227,15 @@ function ordPrintRows(list) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };
+// Кормление по часам (замечание врача 11.12.2026): если врач ввёл объём каждого кормления, в бланк «ПИТАНИЕ» печатаются эти объёмы,
+// а не сумма, поделённая поровну. Только когда сумма по часам совпадает с энтеральным объёмом расчёта (иначе сетка устарела): тогда null,
+// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO.
+function ordFeedCells(slots, entMl) {
+  if (!Array.isArray(slots) || slots.length !== 8 || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
+  if (!(Math.abs(slots.reduce((a, v) => a + v, 0) - entMl) <= 0.005 + 1e-9)) return null;
+  const c = {};
+  slots.forEach((v, i) => { c[(i < 4 ? 'AI' : 'AO') + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
+  return c;
+}
+
+if (typeof module !== 'undefined') module.exports = { ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };

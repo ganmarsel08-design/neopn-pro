@@ -312,6 +312,22 @@ function run(test) {
     for (const f of ['ui.html', 'stage3.js', 'stage5.js', 'electrolytes.js', 'antibiotics.js', 'inotropes.js']) assert.ok(!stale.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ': устаревшая надпись о том, что в расчёт ПП ничего не передаётся');
     assert.match(ui, /id="view-abx"[^\n]*лист назначений/i); assert.match(ui, /id="view-ino"[^\n]*лист назначений/i);
   });
+
+  test('кормление по часам: в бланк печатаются введённые объёмы, а не сумма поровну', () => {
+    const { printCells } = require('./print-fill');
+    const slots = [13, 14, 15, 16, 17, 18, 19, 20], o = { ...PN, weight: '1400', weightG: '1400', birthWeightG: 1600, total: 150, enteralMl: 132, milk: 'Гр.молоко', access: 'central' };
+    const r = calculate(o), pc = printCells(o, r);
+    assert.equal(pc.cells.AI18, '16,5');                                   // ядро и бланк делят поровну — это и было замечание
+    const fc = O.ordFeedCells(slots, r.entMl);
+    assert.deepEqual(fc, { AI18: '13', AI19: '14', AI20: '15', AI21: '16', AO18: '17', AO19: '18', AO20: '19', AO21: '20' });
+    assert.equal(pc.cells.AG18, '9:00'); assert.equal(pc.cells.AM18, '21:00');   // часы бланка совпадают с сеткой ввода 09:00…06:00
+    assert.deepEqual(O.ordFeedCells([12.25, 0, 10, 10, 10, 10, 10, 10], 72.25).AI18, '12,25');
+    assert.equal(O.ordFeedCells(slots, 120), null);                          // сетка не совпадает с энтеральным объёмом — печать как раньше
+    assert.equal(O.ordFeedCells(null, 132), null); assert.equal(O.ordFeedCells([0, 0, 0, 0, 0, 0, 0, 0], 0), null);
+    assert.equal(O.ordFeedCells([1, 2, 3], 6), null); assert.equal(O.ordFeedCells([NaN, 0, 0, 0, 0, 0, 0, 0], 0), null);
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.ok(/ordFeedCells\(window\.fhSlots\(\),r\.entMl\)/.test(ui) && /window\.fhSlots=/.test(ui), 'сетка кормлений не передаётся в бланк');
+  });
 }
 
 if (require.main === module) {
