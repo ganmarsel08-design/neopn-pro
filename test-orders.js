@@ -172,6 +172,39 @@ function run(test) {
     assert.doesNotMatch(ui, /const t=ordPrintLine\(ordLast\.list\);return t\?/, 'под бланком снова вся строка назначений');
   });
 
+  test('вкладка «Проверка и печать»: кнопка печати не бывает мёртвой; при блоках печать только после отметки врача; правки не трогают расчёт; другой ребёнок — лист заново', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), vm = require('node:vm');
+    assert.doesNotMatch(ui, /\$\('print'\)\.disabled/, 'кнопка «Печать» снова блокируется намертво');
+    assert.match(ui, /\$\('print'\)\.onclick=\(\)=>\{prnEnd\(\);if\(!printOk\)\{show\('prn'\);return\}/);
+    assert.match(ui, /prn:\['view-prn','tab-prn'\]/); assert.match(ui, /<button data-g="prn">/); assert.match(ui, /body\.prn-mode main>\*:not\(#view-prn\)\{display:none!important\}/);
+    const code = ui.slice(ui.indexOf("const PRINT_T_BLK="), ui.indexOf('function fit(print){'));
+    const E = {}, mk = (id) => E[id] || (E[id] = { id, value: '', checked: false, hidden: false, disabled: false, textContent: '', _h: '', cells: [], msgs: [], on: {},
+      get innerHTML() { return this._h; }, set innerHTML(v) { this._h = v; this.cells = v ? [{ contentEditable: '', removeAttribute() {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, closest() { return this; } }] : []; },
+      querySelectorAll(q) { return q.includes('.msg') ? this.msgs : q.includes('[hidden]') ? [] : this.cells; }, addEventListener(t, f) { this.on[t] = f; } });
+    const body = { classList: { s: new Set(), add(...c) { c.forEach((x) => this.s.add(x)); }, remove(...c) { c.forEach((x) => this.s.delete(x)); }, contains(c) { return this.s.has(c); }, toggle(c, v) { v ? this.s.add(c) : this.s.delete(c); } } };
+    let printed = 0; const ctx = { $: mk, esc: String, last: null, read: () => ({ name: 'А', card: '1' }), fit() {}, PRINT_GRID_HTML: '<table class="xp"></table>', document: { body }, window: { print() { printed++; } }, addEventListener() {} };
+    vm.createContext(ctx); vm.runInContext(code.replace(/^const |^let /gm, 'var ') + ';this.prnOpen=prnOpen;this.ed=()=>prnEd;', ctx);
+    // 1) расчёт есть, блоков нет — печать сразу
+    ctx.last = { o: { name: 'А', card: '1' }, r: { ok: 1 } }; mk('sheet').innerHTML = '<td>Гентамицин</td>'; mk('sheet').textContent = 'Гентамицин'; mk('monsheet').textContent = 'мон';
+    ctx.prnOpen(); assert.equal(mk('prn-go').disabled, false); assert.equal(mk('prn-okl').hidden, true); assert.match(mk('prn-sheet').innerHTML, /Гентамицин/);
+    assert.equal(mk('prn-sheet').cells[0].contentEditable, 'true', 'клетки листа не редактируются');
+    // 2) блок в расчёте — печать ждёт отметки врача
+    mk('msgs').msgs = [{ textContent: 'Блок: периферический доступ, осмолярность выше порога' }];
+    ctx.prnOpen(); assert.equal(mk('prn-go').disabled, true); assert.equal(mk('prn-okl').hidden, false); assert.match(mk('prn-msgs').innerHTML, /периферический доступ/);
+    mk('prn-go').onclick(); assert.equal(printed, 0, 'напечатано без отметки врача');
+    mk('prn-ok').checked = true; mk('prn-ok').onchange(); assert.equal(mk('prn-go').disabled, false); assert.equal(mk('prn-note').hidden, false);
+    body.classList.add('noprint-all'); mk('prn-go').onclick(); assert.equal(printed, 1); assert.ok(body.classList.contains('prn-mode') && !body.classList.contains('noprint-all'));
+    ctx.prnEnd(); assert.ok(!body.classList.contains('prn-mode') && body.classList.contains('noprint-all'), 'после печати запрет обычной печати не вернулся');
+    // 3) правка врача остаётся, пока тот же ребёнок; расчёт не трогается; изменение расчёта — предупреждение
+    mk('prn-sheet').on.input({ target: mk('prn-sheet').cells[0] }); assert.equal(ctx.ed(), 1); assert.equal(mk('sheet').textContent, 'Гентамицин');
+    mk('sheet').textContent = 'Амикацин'; ctx.prnOpen(); assert.equal(ctx.ed(), 1, 'правки врача стёрты без спроса'); assert.match(mk('prn-msgs').innerHTML, /Расчёт изменился/);
+    // 4) другой ребёнок — лист берётся заново, правки прежнего не печатаются
+    ctx.last = { o: { name: 'Б', card: '2' }, r: { ok: 1 } }; mk('sheet').innerHTML = '<td>Амикацин</td>'; ctx.prnOpen(); assert.equal(ctx.ed(), 0); assert.match(mk('prn-sheet').innerHTML, /Амикацин/); assert.equal(mk('prn-ok').checked, false);
+    // 5) расчёта нет — пустой бланк для ручного заполнения, печать после отметки
+    ctx.last = { o: { name: 'Б', card: '2' }, r: { missing: true } }; mk('sheet').innerHTML = ''; mk('sheet').textContent = ''; ctx.prnLoad();
+    assert.match(mk('prn-sheet').innerHTML, /class="xp"/); assert.match(mk('prn-msgs').innerHTML, /Лист пустой/); assert.equal(mk('prn-go').disabled, true);
+  });
+
   test('лист назначений: подключён в интерфейсе и сборке; инотропы передаются только через него; ядро ПП не трогает данные модулей', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
     assert.match(b, /'orders\.js'/);
