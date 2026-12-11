@@ -11,6 +11,7 @@ const INO_MIN_PER_DAY = 1440;
 const INO_STATUS = 'department/pending_validation';
 const INO_CLINICAL_READY = false;   // как и в ядре ПП: не готово к клиническому применению
 const INO_FEED_TO_PN = false;
+const INO_MIN_DRUG_ML = 0.1;        // защитный порог разработчика: набор препарата меньше 0,1 мл не считается измеримым (подтвердить по оборудованию отделения, F6)
 const NA_MMOL_ML = 0.154;           // NaCl 0,9% = 154 ммоль/л Na и Cl
 const GLU5_MG_ML = 50;              // глюкоза 5% = 50 мг/мл
 
@@ -64,6 +65,8 @@ function inoFormula(item, kg) {
 function inoPrep(item, kg) {
   const f = inoFormula(item, kg);
   if (f.blocked) return f;
+  // v1.3.3 (AUD-03b): объём меньше измеримого — готовый рецепт не выдаётся; двойное разведение не вводится, решение за врачом.
+  if (f.drugMl < INO_MIN_DRUG_ML - 1e-12) return { blocked: `набор препарата ${String(Math.round(f.drugMl * 1000) / 1000).replace('.', ',')} мл меньше измеримого минимума ${String(INO_MIN_DRUG_ML).replace('.', ',')} мл — готовый рецепт не выдаётся; способ приготовления определяет врач (F6)` };
   const st = inoStock(item);
   if (!st.confirmed) return { blocked: 'приготовление заблокировано: ' + st.reason };
   const { formulaOnly, ...r } = f;
@@ -71,8 +74,8 @@ function inoPrep(item, kg) {
 }
 // Доза, мкг/кг/мин, при скорости rate мл/ч: концентрация шприца пропорциональна массе, поэтому масса сокращается. Неверный вход → NaN, не Infinity.
 const inoFin = (x) => (Number.isFinite(x) ? x : NaN);
-const inoDoseFromRate = (item, kg, rate) => (inoOkNum(rate) ? inoFin(rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60) : NaN);
-const inoRateFromDose = (item, kg, dose) => (inoOkNum(dose) ? inoFin(dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60)) : NaN);
+const inoDoseFromRate = (item, kg, rate) => (!weightProblem(kg) && inoOkNum(rate) ? inoFin(rate * (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML) / 60) : NaN);
+const inoRateFromDose = (item, kg, dose) => (!weightProblem(kg) && inoOkNum(dose) ? inoFin(dose / (item.mult * INO_MIN_PER_DAY / INO_FINAL_ML / 60)) : NaN);
 // Скорость для дозы: готовая скорость выдаётся только внутри диапазонов источников и при подтверждённой ампуле.
 function inoRateForDose(item, kg, dose) {
   const p = inoPrep(item, kg); if (p.blocked) return { blocked: p.blocked };
@@ -163,6 +166,7 @@ function inoFindings() {
     { id: 'F3', drug: 'all', text: 'Из формул следует режим: шприц 12 мл расходуется за 24 ч (0,5 мл/ч); при 0,5 мл/ч доза равна множителю формулы (0,5 мкг/кг/мин адреналин и Карденор, 5 мкг/кг/мин допамин и добутамин), а 1 мл/ч = удвоенный множитель. Подтвердить, что именно так принято в отделении.' },
     { id: 'F4', drug: 'all', text: `Сравнение концентрации по массе с международным разведением на 50 мл (ANMF), мкг/кг в 1 мл: допамин ${f(r.dopa.local)} против ${f(r.dopa.intl)} (одинаково); добутамин ${f(r.dobu.local)} против ${f(r.dobu.intl)} (одинаково); адреналин ${f(r.adr.local)} против ${f(r.adr.intl)} (в ${f(r.adr.ratio)} раз концентрированнее); Карденор ${f(r.nor.local)} против ${f(r.nor.intl)} (в ${f(r.nor.ratio)} раз концентрированнее). У адреналина и Карденора на 1 мл/ч приходится 1 мкг/кг/мин, дозы 0,05–0,3 требуют скоростей 0,05–0,3 мл/ч — проверить точность шприцевого насоса. Для сведения врача.` },
     { id: 'F5', drug: 'all', text: 'Допамин и добутамин: дозы протоколов выражены как действующее вещество (гидрохлорид, как на ампуле); различий соль/основание в источниках не нашлось. До подтверждения инструкций конкретных производителей (концентрации 40 и 12,5 мг/мл взяты из перечня отделения) расчёт по ним справочный. Натрий и хлор считаются только из растворителя; хлорид натрия и прочие вспомогательные вещества ампул не учитываются.' },
+    { id: 'F6', drug: 'all', text: 'Минимальный измеримый объём препарата для набора принят разработчиком 0,1 мл как защитный порог (при меньшем объёме рецепт не выдаётся). Подтвердить по градуировке шприцев отделения; двойное разведение не вводилось — выбор способа приготовления за врачом.' },
   ];
 }
 

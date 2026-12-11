@@ -24,12 +24,13 @@ function printCells(o, r) {
   };
   // Объёмы: при массе < 1 кг — сотые (ЭНМТ: ошибка суммы не больше 0,05 мл), иначе десятые, как в Excel.
   const vol = (v) => fmt(v, kg < 1 ? 2 : 1);
+  const pnum = (v) => Number(String(v ?? '').trim().replace(',', '.'));   // v1.3.3 (AUD-13): десятичная запятая в полях шапки, как в расчёте
   // Шапка
   Object.assign(c, { D1: ddmmyy(o.date), N1: o.card, AL1: 'Жамбылский областной перинатальный центр', AL2: 'Отделение интенсивной терапии', AL3: 'ЛИСТ НАЗНАЧЕНИЙ ОИТ',
-    H2: o.name, H4: ddmmyy(o.bd), AA4: fmt(r.dol - 1, 0), H6: fmt(Number(o.ga) || null, 1), AA6: Number(o.ga) ? fmt(Number(o.ga) + (r.dol - 1) / 7, 1) : '',
-    K7: o.bw, AA7: o.weight, K10: o.weight, I11: fmt(r.perDay, 1), O11: fmt(Number(o.total), 0), I14: fmt(r.perDay, 1), O14: fmt(Number(o.total), 0),
+    H2: o.name, H4: ddmmyy(o.bd), AA4: fmt(r.dol - 1, 0), H6: fmt(pnum(o.ga) || null, 1), AA6: pnum(o.ga) ? fmt(pnum(o.ga) + (r.dol - 1) / 7, 1) : '',
+    K7: o.bw, AA7: o.weight, K10: o.weight, I11: fmt(r.perDay, 1), O11: fmt(pnum(o.total), 0), I14: fmt(r.perDay, 1), O14: fmt(pnum(o.total), 0),
     Z10: ddmmyy(o.date, 1), H36: ddmmyy(o.date, 1) });
-  const bw = Number(o.bw), w = Number(o.weight);
+  const bw = pnum(o.bw), w = pnum(o.weight);
   if (bw > 0 && w > 0) { const d = (w - bw) / bw * 100; Object.assign(c, { P7: 'всего', R7: d === 0 ? '±' : d > 0 ? '+' : '–', S7: fmt(Math.abs(d), 1) + '%' }); }
   // Таблица продуктов (строки 6–15)
   const gMl = r.ml.g10 + r.ml.g40, ionMl = r.ml.w + r.ml.ca + r.ml.na + r.ml.k + r.ml.mg, inf = r.infusions;

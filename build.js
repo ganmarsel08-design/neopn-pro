@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const strip = (s) => s.replace(/^'use strict';\n/, '').replace(/^const \{ RULES, MILKS(?:, MILK_IONS)? \} = require\('\.\/rules'\);\n/m, '').replace(/^const \{ RULES \} = require\('\.\/rules'\);\n/m, '').replace(/^const \{ girTimeline \} = require\('\.\/gir-timeline'\);\n/m, '')
   .replace(/^const \{[^}]*\} = require\('\.\/drugs'\);\n/m, '').replace(/if \(typeof module !== 'undefined'\)[^\n]*\n?/g, '').replace(/^module\.exports\s*=[^\n]*\n?/gm, '');
-const bundle = ['rules.js', 'core.js', 'gir-timeline.js', 'print-fill.js', 'monitor-grid.js', 'print-grid.js', 'drugs.js', 'inotropes.js', 'antibiotics.js', 'stage3.js', 'electrolytes.js', 'stage5.js'].map((f) => strip(fs.readFileSync(f, 'utf8'))).join('\n');
+const bundle = ['rules.js', 'core.js', 'gir-timeline.js', 'print-fill.js', 'monitor-grid.js', 'print-grid.js', 'pn-checks.js', 'drugs.js', 'inotropes.js', 'antibiotics.js', 'stage3.js', 'electrolytes.js', 'stage5.js'].map((f) => strip(fs.readFileSync(f, 'utf8'))).join('\n');
 const ui = fs.readFileSync('ui.html', 'utf8');
 if (ui.split('/*CORE*/').length !== 2) { console.error('В ui.html должен быть ровно один маркер /*CORE*/'); process.exit(1); }
 const out = ui.replace('/*CORE*/', () => bundle);

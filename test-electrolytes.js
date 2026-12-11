@@ -159,7 +159,7 @@ function run(test, close) {
     assert.ok(elyPnCheck(p, { Na: { pn: Infinity, extra: 0 } }).blocked);
   });
   test('этап 4: реестр E01–E28, G11 и проверка единицы значений', () => {
-    assert.equal(ELY_ISSUES.length, 31); ELY_ISSUES.forEach((x, i) => { assert.equal(x.id, i < 28 ? 'E' + String(i + 1).padStart(2, '0') : ['G11', 'G20', 'G25'][i - 28]); assert.ok(x.text.length > 20); });
+    assert.equal(ELY_ISSUES.length, 33); ELY_ISSUES.forEach((x, i) => { assert.equal(x.id, i < 28 ? 'E' + String(i + 1).padStart(2, '0') : ['G11', 'G20', 'G25', 'G26', 'G27'][i - 28]); assert.ok(x.text.length > 20); });
     assert.deepEqual(elyCheck('kcl', null).errors, ['нет данных пациента']);
     assert.equal(elyPlan('cagl', CA({ indication: 'xx' })).inputStatus, 'invalid');
     assert.equal(elyPlan('kcl', K({ urineOutputOk: 'да' })).inputStatus, 'invalid');

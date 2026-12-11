@@ -100,7 +100,9 @@ function calculate(o) {
   const caMlKg = caIn ?? SC.caMlKg;
   ml.ca = caMlKg * kg;
   const early = dol < SC.lytesFromDay && !o.lytes;
-  if (early && (naIn || kIn || mgIn)) notes.push('Электролиты не добавлены: 1–3-и сутки жизни (кроме кальция).');
+  // v1.3.3 (AUD-12): электролит, назначенный врачом вручную в мл, не считается «не добавленным».
+  const earlyOff = [['NaCl', naIn, 'na'], ['KCl', kIn, 'k'], ['MgSO₄', mgIn, 'mg']].filter(([, v, k]) => v && mlIn[k] === undefined).map(([n]) => n);
+  if (early && earlyOff.length) notes.push('Электролиты не добавлены: 1–3-и сутки жизни (кроме кальция). Не назначены: ' + earlyOff.join(', ') + '.');
   if (!early) { ml.na = naIn * kg / S.na; ml.k = kIn * kg / S.k; ml.mg = mgIn * kg / S.mg; }
   // Ручная правка врача в мл заменяет расчётное значение строки; глюкоза/вода добирают остаток.
   const manual = Object.keys(mlIn);
@@ -220,7 +222,7 @@ function calculate(o) {
     incomplete.reasons.push('хлор носителей');
     notes.push('Хлор из NaCl и KCl основного раствора посчитан; хлор и другие противоионы носителей не указаны — суммарный хлор неполон. Хлор из натрия автоматически не выводится.');
   }
-  const res = { ...base, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
+  const res = { ...base, aaKg: mlIn.aa !== undefined ? aaG / kg : aaKg, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmHigh, peripheralUncertain, printWarnings, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
     intake, ions, nutrients, feedStart, feedSlots, girTarget: gir || null, girConfirmed, girGap: gir > 0 ? girAct - gir : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
