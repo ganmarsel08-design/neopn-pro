@@ -573,6 +573,7 @@ require('./test-electrolytes').run(test, close);
 require('./test-stage5').run(test, close);
 require('./test-e2e-negative').run(test, close);
 require('./test-v13').run(test, close);
+require('./test-naznach').run(test, close);
 require('./test-v132').run(test, close);
 require('./test-v133').run(test, close);
 require('./test-orders').run(test, close);
