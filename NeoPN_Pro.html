@@ -93,15 +93,20 @@ main button:not([class]):hover{background:#CDE5E3}
 .ord-x{flex:none;background:#fff;border:1px solid #C9D5D4;color:#3B4A4F;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.ord-x:hover{background:#F1F6F5}
 .ord-c{margin-top:8px;padding:7px 10px;border-radius:8px;font-size:13px;background:#E7F3F2;color:#0B5960;border:1px solid #CBE3E1}.ord-c.st-info,.ord-c.no{background:#F3F5F6;color:#4A5A5F;border-color:#DDE3E6}.ord-c.st-pending,.ord-c.st-weight,.ord-c.st-patient,.ord-c.st-stale,.ord-c.st-partial,.ord-c.st-conflict,.ord-c.st-dup,.ord-c.st-limit{background:#FFF7ED;color:#9A3412;border-color:#F3D4B5}
 .sheet .ord-p{font-size:10.5px;line-height:1.25;margin:3px 0 0;color:#000}
+#side nav button[hidden],#drugstrip button[hidden]{display:none!important}
+.naz-pt{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px}.naz-pt.miss{border-color:#e0b04a;background:#fff8e6}
+.naz-g{font-weight:600;margin:14px 0 6px;color:#4A5A5F}.naz-row{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px}
+.naz-row.on{border-color:var(--pri)}.naz-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.naz-h label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px}
+.naz-h input[type=checkbox]{width:20px;height:20px}.naz-h select{font:inherit;font-size:14px;padding:4px 6px}.naz-v{font-size:14.5px;margin-top:4px}.naz-s{font-size:12.5px;color:#5f6f74;margin-top:2px}.naz-w{font-size:13px;color:#8a5a00;margin-top:2px}
 @media(max-width:979px){.ord-i{flex-direction:column}.ord-x{align-self:flex-end;padding:8px 14px}}
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>NeoPN Pro</b><small id="ver"></small></div>
 <nav aria-label="Разделы"><div class="grp">Питание</div><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Расчёт ПП и лист назначений</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Лист мониторинга</button>
-<div class="grp">Лекарства</div><button id="tab-drugs">Справочник препаратов</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-abx">Антибиотики</button><button id="tab-s3">Лёгкие, ОАП, флуконазол</button><button id="tab-ely">Электролиты и растворы</button><button id="tab-s5">Витамины, фуросемид и прочее</button>
+<div class="grp">Лекарства</div><button id="tab-naz">Назначения</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
 <div class="grp">Справка</div><button id="tab-rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Правила и источники</button></nav>
 <p class="side-note">Исследовательская версия. Каждое назначение проверяет и подтверждает врач.</p></aside>
 <div id="topbar" class="noprint"><div class="tt"><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button></div></div>
-<nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="drugs">Справочник</button><button data-k="ino">Инотропы</button><button data-k="abx">Антибиотики</button><button data-k="s3">Лёгкие, ОАП</button><button data-k="ely">Электролиты</button><button data-k="s5">Витамины и прочее</button></nav>
+<nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
 <nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg><span>Лист</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Правила</span></button></nav>
 <main>
 <div class="card noprint" id="inputs">
@@ -117,6 +122,7 @@ main button:not([class]):hover{background:#CDE5E3}
 <div id="msgs"></div></div>
 <div id="view-calc"><div class="sheet" id="sheet"></div></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
+<div id="view-naz" class="noprint" hidden><div class="dg-res"><b>Назначения.</b> Доза считается сама по массе сегодня, гестации и дню жизни из полей выше (те же, что в расчёте ПП). Отметьте препарат: он попадёт в лист назначений, а его объём войдёт в расчёт ПП. Строка протокола и источник подписаны у каждого препарата. Результат проверяет врач.</div><div class="naz-pt" id="nz-pt"></div><div class="naz-h" style="margin:4px 0 8px"><label><input type="checkbox" id="nz-men"> Менингит (дозы для менингита, где они есть в протоколе)</label></div><div id="nz-list"></div><div class="dg-res" id="nz-foot" style="margin-top:12px"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом. Готовый расчёт приготовления попадает в лист назначений на вкладке «Расчёт ПП» и входит в расчёт ПП после проверок (масса, пациент, число введений); заблокированный расчёт не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
 <label>Показание<select id="ab-i"><option value="">— выберите —</option></select></label><label>Гипотермия<select id="ab-h"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Одновременно назначен другой аминогликозид (гентамицин/амикацин)<select id="ab-ag"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Ибупрофен/индометацин<select id="ab-c"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Функция почек<select id="ab-r"><option value="">—</option><option value="normal">без нарушения</option><option value="impaired">нарушена</option></select></label>
@@ -746,6 +752,19 @@ function ordAbx({ id, name, prep, opt, doseMg, kg, ctx }) {
   return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
+// «Назначения» (упрощённая вкладка, naznach.js): в/в болюс. Число введений за сутки — по интервалу протокола;
+// если интервал не делит сутки нацело (18, 36, 48 ч, 2 раза в неделю), берётся наибольшее число введений в один день (объём не занижается).
+function ordNaz({ id, name, calc, schema, ctx }) {
+  const x = calc && (schema === 'men' ? calc.men : calc.base);
+  if (!x || x.textOnly || x.range || !x.ml || !ordPos(x.ml[0]) || !ordPos(x.h)) return null;
+  const exact = ordTimes(x.h), times = exact !== undefined ? exact : Math.max(1, Math.ceil(24 / x.h - 1e-9));
+  const u = x.u === 'ЕД' ? ' ЕД' : ' мг', every = x.h === 84 ? '2 раза в неделю' : 'каждые ' + ordF(x.h, 0) + ' ч';
+  const notes = [];
+  if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
+  if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
+  return ordMk({ key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
+    perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, note: notes.join('; ') || undefined });
+}
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
 function ordS3({ id, name, prep, opt, route, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
@@ -834,8 +853,9 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
   let list = (orders || []).map((x) => ordEval(x, pnW, docTimes[x.key], env));
   const swap = (pred, state, reason) => { list = list.map((x) => (pred(x) ? { ...x, state, reason: typeof reason === 'function' ? reason(x) : reason } : x)); };
   // гентамицин и амикацин одновременно (АМГ-2): оба не учитываются, пока врач не оставит один
-  if (list.some((x) => x.key === 'abx:genta') && list.some((x) => x.key === 'abx:amik'))
-    swap((x) => x.key === 'abx:genta' || x.key === 'abx:amik', 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
+  const isG = (x) => x.key === 'abx:genta' || x.key === 'naz:genta', isA = (x) => x.key === 'abx:amik' || x.key === 'naz:amik';
+  if (list.some(isG) && list.some(isA))
+    swap((x) => isG(x) || isA(x), 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
   // один препарат записан дважды
   const cnt = {}; for (const x of list) { const k = ordNorm(x.name); if (k) cnt[k] = (cnt[k] || 0) + 1; }
   swap((x) => x.state === 'ok' && cnt[ordNorm(x.name)] > 1, 'dup', (x) => `${x.name}: этот препарат назначен в листе дважды — двойной учёт; оставьте одну запись.`);
@@ -871,6 +891,183 @@ function ordPrintLine(list) {
     return t;
   });
   return items.length ? 'Назначено во вкладках препаратов: ' + items.join('; ') + '.' : '';
+}
+
+
+// Вкладка «Назначения» (упрощённая, 11.12.2026): врач вводит только массу, гестацию и день жизни (те же поля, что в «Расчёт ПП»),
+// программа сама выбирает строку протокола и считает разовую дозу, интервал, мл и мл/сут.
+// Основной источник — КП МЗ РК «Бактериальный сепсис новорождённого», 2023 (таблицы доз). Где в КП РК дозы нет — другой источник, он подписан в строке.
+// Правила чтения таблиц (одинаковые для всех препаратов):
+//  • ГВ — полные недели гестации при рождении; ПКВ = ГВ + возраст в сутках / 7, полные недели (строки «≤29, 30–36, 37–44, ≥45 нед» — по ПКВ, иначе «≥45» невозможно);
+//  • возраст, сут = день жизни − 1 (день рождения = 1-й день жизни). «<7» и «0–7 сут» = возраст 0–7 сут; «>7» = с 8 сут; «<14» = 0–14; «>14» = с 15; «≤28» = 0–28; «>28» = с 29;
+//  • если в таблице две строки сходятся на одной неделе (ампициллин «≤34» и «≥34»), неделя относится к первой строке.
+// Порошки: мл считаются по разведению NAZ_DIL — его подтверждает отделение. Результат — расчёт для проверки врачом.
+
+const NAZ_SRC = {
+  kzSepsis: 'КП МЗ РК «Бактериальный сепсис новорождённого», 2023',
+  kzNec: 'КП МЗ РК «НЭК новорождённых», 2023',
+  kzCmv: 'КП МЗ РК «Врождённая и перинатальная ЦМВ-инфекция», 2023',
+  kzRds: 'КП МЗ РК «РДС», 2016',
+  aAmox: 'ANMF Amoxicillin-clavulanate v1.3 (2023) — в КП РК дозы нет',
+  aFluc: 'ANMF Fluconazole v3.0 (2021) — в КП РК лечебная доза без интервала',
+  idsa: 'IDSA, кандидоз, 2016 — в КП РК дозы нет',
+};
+
+// Разведение порошков (одно место на весь проект). confirmed: false — значение предложено, отделение ещё не подтвердило.
+const NAZ_DIL = {
+  ampi: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  benz: { vial: '1 000 000 ЕД', mg: 1000000, ml: 5, confirmed: false },
+  amik: { vial: '500 мг', mg: 500, ml: 10, confirmed: false },
+  vanco: { vial: '1000 мг', mg: 1000, ml: 20, confirmed: false },
+  piptaz: { vial: '4,5 г (пиперациллин 4 г)', mg: 4000, ml: 20, confirmed: false },
+  cefaz: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  cefep: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  cefotax: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  ceftaz: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  ceftri: { vial: '1 г', mg: 1000, ml: 10, confirmed: false },
+  mero: { vial: '1 г', mg: 1000, ml: 20, confirmed: false },
+  amoxclav: { vial: '600 мг (амоксициллин 500 мг)', mg: 500, ml: 10, confirmed: false },
+  ganc: { vial: '500 мг', mg: 500, ml: 10, confirmed: false },
+};
+
+// Таблица интервалов по ПКВ (КП РК 2023: ванкомицин, пиперациллин/тазобактам, цефазолин, цефтазидим, клиндамицин).
+// last — интервал при ПКВ ≥45 нед (у препаратов разный).
+const nazPmaTable = (p, h29a, h29b, last) => {
+  if (p.pma <= 29) return p.age <= h29a.d ? { h: h29a.h1, row: `ПКВ ≤29 нед, 0–${h29a.d} сут` } : { h: h29a.h2, row: `ПКВ ≤29 нед, >${h29a.d} сут` };
+  if (p.pma <= 36) return p.age <= 14 ? { h: 12, row: 'ПКВ 30–36 нед, 0–14 сут' } : { h: 8, row: 'ПКВ 30–36 нед, >14 сут' };
+  if (p.pma <= 44) return p.age <= 7 ? { h: 12, row: 'ПКВ 37–44 нед, 0–7 сут' } : { h: 8, row: 'ПКВ 37–44 нед, >7 сут' };
+  return { h: last, row: 'ПКВ ≥45 нед' };
+};
+const NAZ_T28 = { d: 28, h1: 12, h2: 8 };
+
+// Каждый препарат: rule(p) → { d: [от, до] на кг, u: 'мг' | 'ЕД', h: интервал, row: строка протокола, load?: нагрузочная на кг }.
+// men(p) — схема при менингите (если в источнике есть отдельная).
+const NAZ = [
+  // ── Антибиотики (КП РК «Бактериальный сепсис новорождённого», 2023)
+  { id: 'ampi', g: 'Антибиотики', n: 'Ампициллин', src: 'kzSepsis', dil: 'ampi',
+    rule: (p) => (p.ga <= 34 ? (p.age <= 7 ? { d: [50, 50], h: 12, row: 'ГВ ≤34 нед, 0–7 сут' } : { d: [75, 75], h: 12, row: 'ГВ ≤34 нед, >7 сут' }) : { d: [50, 50], h: 8, row: 'ГВ ≥35 нед' }),
+    men: (p) => (p.age <= 7 ? { d: [100, 100], h: 12, row: 'менингит, 0–7 сут' } : { d: [75, 75], h: 6, row: 'менингит, >7 сут' }) },
+  { id: 'benz', g: 'Антибиотики', n: 'Бензилпенициллин', u: 'ЕД', src: 'kzSepsis', dil: 'benz',
+    rule: () => ({ d: [50000, 50000], h: 8, row: 'сепсис' }),
+    men: (p) => (p.age <= 7 ? { d: [150000, 150000], h: 8, row: 'менингит, 0–7 сут' } : { d: [125000, 125000], h: 6, row: 'менингит, >7 сут' }) },
+  { id: 'genta', g: 'Антибиотики', n: 'Гентамицин', src: 'kzSepsis', stock: { mgMl: 40, l: 'р-р 40 мг/мл' },
+    rule: (p) => {
+      if (p.ga <= 29) return p.age <= 7 ? { d: [5, 5], h: 48, row: 'ГВ ≤29 нед, 0–7 сут' } : p.age <= 28 ? { d: [4, 4], h: 36, row: 'ГВ ≤29 нед, 8–28 сут' } : { d: [4, 4], h: 24, row: 'ГВ ≤29 нед, >28 сут' };
+      if (p.ga <= 34) return p.age <= 7 ? { d: [4.5, 4.5], h: 36, row: 'ГВ 30–34 нед, 0–7 сут' } : { d: [4, 4], h: 24, row: 'ГВ 30–34 нед, >7 сут' };
+      return { d: [4, 4], h: 24, row: 'ГВ ≥35 нед' };
+    }, note: 'Не вместе с амикацином.' },
+  { id: 'amik', g: 'Антибиотики', n: 'Амикацин', src: 'kzSepsis', dil: 'amik',
+    rule: (p) => {
+      if (p.ga <= 29) return p.age <= 7 ? { d: [14, 14], h: 48, row: 'ГВ ≤29 нед, 0–7 сут' } : p.age <= 28 ? { d: [12, 12], h: 36, row: 'ГВ ≤29 нед, 8–28 сут' } : { d: [12, 12], h: 24, row: 'ГВ ≤29 нед, >28 сут' };
+      if (p.ga <= 34) return p.age <= 7 ? { d: [12, 12], h: 36, row: 'ГВ 30–34 нед, 0–7 сут' } : { d: [12, 12], h: 24, row: 'ГВ 30–34 нед, >7 сут' };
+      return { d: [12, 12], h: 24, row: 'ГВ ≥35 нед' };
+    }, note: 'Не вместе с гентамицином.' },
+  { id: 'vanco', g: 'Антибиотики', n: 'Ванкомицин', src: 'kzSepsis', dil: 'vanco',
+    rule: (p) => ({ d: [10, 15], ...nazPmaTable(p, { d: 14, h1: 18, h2: 12 }, null, 6) }) },
+  { id: 'piptaz', g: 'Антибиотики', n: 'Пиперациллин/тазобактам', doseOf: 'по пиперациллину', src: 'kzSepsis', dil: 'piptaz',
+    rule: (p) => ({ d: [100, 100], ...nazPmaTable(p, NAZ_T28, null, 8) }) },
+  { id: 'cefaz', g: 'Антибиотики', n: 'Цефазолин', src: 'kzSepsis', dil: 'cefaz',
+    rule: (p) => ({ d: [25, 25], ...nazPmaTable(p, NAZ_T28, null, 6) }) },
+  { id: 'cefotax', g: 'Антибиотики', n: 'Цефотаксим', src: 'kzSepsis', dil: 'cefotax',
+    rule: (p) => (p.age <= 7 ? { d: [50, 50], h: 12, row: '0–7 сут, любой ГВ' } : p.ga < 32 ? { d: [50, 50], h: 8, row: 'ГВ <32 нед, >7 сут' } : { d: [50, 50], h: 6, row: 'ГВ ≥32 нед, >7 сут' }),
+    men: (p) => (p.age <= 7 ? { text: 'менингит, 0–7 сут: 100–150 мг/кг/сут, каждые 8–12 ч' } : { text: 'менингит, >7 сут: 150–200 мг/кг/сут, каждые 6–8 ч' }) },
+  { id: 'ceftaz', g: 'Антибиотики', n: 'Цефтазидим', src: 'kzSepsis', dil: 'ceftaz',
+    rule: (p) => ({ d: [30, 30], ...nazPmaTable(p, NAZ_T28, null, 8) }),
+    men: (p) => (p.age <= 7 ? { text: 'менингит, 0–7 сут: 100–150 мг/кг/сут, каждые 8–12 ч' } : { d: [50, 50], h: 8, row: 'менингит, >7 сут: 150 мг/кг/сут каждые 8 ч' }) },
+  { id: 'ceftri', g: 'Антибиотики', n: 'Цефтриаксон', src: 'kzSepsis', dil: 'ceftri',
+    rule: () => ({ d: [50, 50], h: 24, row: 'сепсис' }),
+    men: () => ({ d: [80, 80], h: 24, load: 100, row: 'менингит: нагрузочная 100 мг/кг, далее 80 мг/кг' }),
+    note: 'Не вводить одновременно с кальцием в/в, в том числе с ПП; осторожно при желтухе.' },
+  { id: 'cefep', g: 'Антибиотики', n: 'Цефепим', src: 'kzSepsis', dil: 'cefep',
+    rule: (p) => (p.age <= 28 ? { d: [30, 30], h: 12, row: '0–28 сут' } : { d: [50, 50], h: 12, row: '>28 сут' }),
+    men: () => ({ d: [50, 50], h: 12, row: 'менингит или тяжёлая инфекция (синегнойная палочка, энтеробактер)' }) },
+  { id: 'mero', g: 'Антибиотики', n: 'Меропенем', src: 'kzSepsis', dil: 'mero',
+    rule: (p) => (p.ga < 32 ? (p.age <= 14 ? { d: [20, 20], h: 12, row: 'ГВ <32 нед, 0–14 сут' } : { d: [20, 20], h: 8, row: 'ГВ <32 нед, >14 сут' }) : p.age <= 14 ? { d: [20, 20], h: 8, row: 'ГВ ≥32 нед, 0–14 сут' } : { d: [30, 30], h: 8, row: 'ГВ ≥32 нед, >14 сут' }),
+    men: (p) => (p.ga < 32 && p.age <= 14 ? { d: [40, 40], h: 12, row: 'менингит, ГВ <32 нед, 0–14 сут' } : { d: [40, 40], h: 8, row: p.ga < 32 ? 'менингит, ГВ <32 нед, >14 сут' : 'менингит, ГВ ≥32 нед' }) },
+  { id: 'clinda', g: 'Антибиотики', n: 'Клиндамицин', src: 'kzSepsis', stock: { mgMl: 150, l: 'р-р 150 мг/мл' }, stockConfirmed: false,
+    rule: (p) => ({ d: [5, 7.5], ...nazPmaTable(p, NAZ_T28, null, 6) }) },
+  { id: 'metro', g: 'Антибиотики', n: 'Метронидазол', src: 'kzNec', stock: { mgMl: 5, l: 'р-р 5 мг/мл' },
+    rule: () => ({ d: [7.5, 7.5], h: 12, row: 'НЭК: 7,5 мг/кг 2 раза в сутки' }) },
+  { id: 'amoxclav', g: 'Антибиотики', n: 'Амоксициллин/клавуланат', doseOf: 'по амоксициллину', src: 'aAmox', dil: 'amoxclav',
+    rule: () => ({ d: [25, 25], h: 12, row: 'в/в' }) },
+  // ── Противогрибковые и противовирусные
+  { id: 'fluc', g: 'Противогрибковые и противовирусные', n: 'Флуконазол (лечение)', src: 'aFluc', stock: { mgMl: 2, l: 'р-р 2 мг/мл' },
+    rule: () => ({ d: [12, 12], h: 24, load: 25, row: 'лечение: нагрузочная 25 мг/кг, далее 12 мг/кг' }) },
+  { id: 'flucp', g: 'Противогрибковые и противовирусные', n: 'Флуконазол (профилактика)', src: 'kzRds', stock: { mgMl: 2, l: 'р-р 2 мг/мл' },
+    rule: () => ({ d: [3, 3], h: 84, row: 'профилактика: 3 мг/кг 2 раза в неделю' }) },
+  { id: 'amphol', g: 'Противогрибковые и противовирусные', n: 'Амфотерицин B, липидный комплекс', src: 'idsa', stock: { mgMl: 5, l: 'конц. 5 мг/мл' },
+    rule: () => ({ d: [3, 5], h: 24, row: '3–5 мг/кг 1 раз в сутки' }) },
+  { id: 'ganc', g: 'Противогрибковые и противовирусные', n: 'Ганцикловир', src: 'kzCmv', dil: 'ganc',
+    rule: () => ({ d: [6, 6], h: 12, row: 'ЦМВ: 6 мг/кг 2 раза в сутки' }) },
+];
+
+// Препараты, о которых спрашивали, но дозы нет ни в КП РК, ни в других источниках проекта: не считаются, пока отделение не даст источник.
+const NAZ_NO_SOURCE = ['Колистиметат (колистин)', 'Линезолид'];
+
+const nazPos = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;
+const nazNum = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return undefined; const x = Number(s); return Number.isFinite(x) ? x : NaN; };
+const nazR = (x, k) => Math.round(x * 10 ** k) / 10 ** k;
+// Разумная точность: мг — до 0,1 (<10 мг — до 0,01); мл — до 0,01.
+const nazMg = (x) => nazR(x, x < 10 ? 2 : 1);
+const nazMl = (x) => nazR(x, 2);
+
+// Пациент из полей «Расчёт ПП»: масса сегодня (г), гестация (нед + дни), день жизни.
+function nazPatient(v) {
+  const w = nazNum(v.weight), ga = nazNum(v.ga), gad = nazNum(v.gad) ?? 0, dol = nazNum(v.dol), miss = [];
+  if (!nazPos(w) || w < 300 || w > 7000) miss.push('масса сегодня (г)');
+  if (!nazPos(ga) || ga < 22 || ga > 44 || !Number.isInteger(ga)) miss.push('гестация (полные недели)');
+  if (!Number.isInteger(gad) || gad < 0 || gad > 6) miss.push('гестация, + дней (0–6)');
+  if (!Number.isInteger(dol) || dol < 1 || dol > 365) miss.push('день жизни (1-й день — день рождения)');
+  if (miss.length) return { missing: miss };
+  const age = dol - 1, pmaExact = ga + (gad + age) / 7;
+  return { kg: w / 1000, w, ga, gad, dol, age, pma: Math.floor(pmaExact + 1e-9), pmaD: Math.round((pmaExact - Math.floor(pmaExact + 1e-9)) * 7) };
+}
+
+const nazStock = (d) => {
+  if (d.stock) return { mgMl: d.stock.mgMl, l: d.stock.l, confirmed: d.stockConfirmed !== false };
+  const x = NAZ_DIL[d.dil];
+  if (!x) return null;
+  return { mgMl: x.mg / x.ml, l: `${x.vial} + ${x.ml} мл`, confirmed: x.confirmed };
+};
+
+// Расчёт одной схемы. perKg — выбранная разовая доза на кг (для диапазона; без выбора считается весь диапазон).
+function nazDose(d, s, p, perKg) {
+  // В источнике только суточная доза и диапазон интервала: разовую дозу выбирает врач, программа её не подставляет.
+  if (s.text) return { row: s.text, textOnly: true, u: d.u || 'мг' };
+  const st = nazStock(d), u = d.u || 'мг';
+  const per = nazPos(perKg) && perKg >= s.d[0] - 1e-9 && perKg <= s.d[1] + 1e-9 ? [perKg, perKg] : s.d;
+  const mg = per.map((x) => x * p.kg), ml = st ? mg.map((x) => x / st.mgMl) : null;
+  const perDay = 24 / s.h;
+  const out = { row: s.row, perKg: per, range: per[0] !== per[1], u, mg: mg.map(nazMg), h: s.h, perDay: nazR(perDay, 2),
+    timesInt: Number.isInteger(perDay) ? perDay : undefined, ml: ml ? ml.map(nazMl) : null, mlDay: ml ? ml.map((x) => nazR(x * perDay, 1)) : null,
+    stock: st };
+  if (nazPos(s.load)) { out.loadPerKg = s.load; out.loadMg = nazMg(s.load * p.kg); out.loadMl = st ? nazMl((s.load * p.kg) / st.mgMl) : null; }
+  return out;
+}
+
+// Полный расчёт препарата: основная схема и (если есть) схема при менингите.
+function nazCalc(id, v, opt = {}) {
+  const d = NAZ.find((x) => x.id === id);
+  if (!d) return { error: 'нет такого препарата' };
+  const p = v && v.kg ? v : nazPatient(v || {});
+  if (p.missing) return { missing: p.missing };
+  const base = nazDose(d, d.rule(p), p, opt.perKg);
+  const men = d.men ? nazDose(d, d.men(p), p, opt.perKg) : null;
+  return { id, n: d.n, g: d.g, doseOf: d.doseOf, src: NAZ_SRC[d.src], note: d.note, base, men, patient: p };
+}
+
+const nazF = (x, k = 2) => String(nazR(x, k)).replace('.', ',');
+const nazRange = (a, k = 2) => (a[0] === a[1] ? nazF(a[0], k) : nazF(a[0], k) + '–' + nazF(a[1], k));
+const nazEvery = (h) => (h === 84 ? '2 раза в неделю' : `каждые ${nazF(h, 0)} ч`);
+// Короткая строка для врача: «50 мг/кг = 62,5 мг каждые 12 ч · 0,63 мл»
+function nazLine(x) {
+  if (x.textOnly) return x.row + ' — разовую дозу и интервал выбирает врач';
+  const u = x.u === 'ЕД' ? 'ЕД' : 'мг';
+  let t = '';
+  if (x.loadMg !== undefined) t += `нагрузочная ${nazF(x.loadPerKg)} ${u}/кг = ${nazF(x.loadMg)} ${u}${x.loadMl !== null ? ` (${nazF(x.loadMl)} мл)` : ''}, далее `;
+  t += `${nazRange(x.perKg)} ${u}/кг = ${nazRange(x.mg)} ${u} ${nazEvery(x.h)}`;
+  if (x.ml) t += ` · ${nazRange(x.ml)} мл`;
+  return t;
 }
 
 
@@ -3742,7 +3939,7 @@ const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
 // аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
 function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');return e.concat(uiGaErrors($('ga').value,$('gad').value))}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6],ca:v[7],mg:v[8],cl:v[9],osm:v[10]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});return ordLast.o}
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6],ca:v[7],mg:v[8],cl:v[9],osm:v[10]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});return ordLast.o}
 const HRS=['09:00','12:00','15:00','18:00','21:00','00:00','03:00','06:00'];
 const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
 let last=null;let inoGirCtx=null;
@@ -3763,7 +3960,7 @@ function ordRender(){const L=ordLast.list,box=$('ords');if(!box)return;
 function ordPtNow(){return ['card','name','bd'].map(i=>(($(i)||{}).value||'').trim().toLowerCase()).join('|')}
 const ordCom=p=>JSON.stringify([p.kg,p.gaW,p.gaD,p.pnaD]);
 // данные пациента во вкладках сейчас: антибиотики — вся форма; остальные вкладки — масса, ГВ, возраст (поля препарата зависят от выбранного препарата)
-function ordCtxNow(){const c={};try{c.abx=JSON.stringify(abxRead())}catch(e){}try{c.s3=ordCom(s3Read())}catch(e){}try{c.ely=ordCom(elyuRead())}catch(e){}try{c.s5=ordCom(s5Read())}catch(e){}return c}
+function ordCtxNow(){const c={naz:nazCtx()};try{c.abx=JSON.stringify(abxRead())}catch(e){}try{c.s3=ordCom(s3Read())}catch(e){}try{c.ely=ordCom(elyuRead())}catch(e){}try{c.s5=ordCom(s5Read())}catch(e){}return c}
 // Новый расчёт заменяет прежний; пустой (схема или доза не выбраны, расчёт заблокирован) — снимает назначение. К записи добавляются пациент (карта, фамилия, дата рождения), у убранной вручную — сброс при пустом расчёте.
 function ordSet(key,x,quiet){const cur=ORD.get(key);let ch=false;
  if(!x){delete ORD_OFF[key];if(cur){ORD.delete(key);delete ORD_T[key];delete ORD_C[key];ch=true}}
@@ -3772,9 +3969,32 @@ function ordSet(key,x,quiet){const cur=ORD.get(key);let ch=false;
 function ordChip(key){const x=ordLast.list.find(y=>y.key===key);if(!x)return `<div class="ord-c no">${ORD_OFF[key]?'Убрано из листа назначений. Измените расчёт, чтобы назначить снова.':'В лист назначений не передано: расчёт не готов или заблокирован.'}</div>`;
  return `<div class="ord-c st-${x.state}">${x.state==='ok'?'✓ В листе назначений ПП: '+esc(ordVol(x)):x.state==='info'?'В листе назначений: '+esc(x.reason):'В листе назначений, но не учтено: '+esc(x.reason)}</div>`}
 function ordPrefillW(k){const w=$('weight').value.trim();if(!(n(w)>0))return;const sel={abx:'#ab-w',s3:'#s3-f [data-k="w"]',ely:'#ely-f [data-k="w"]',s5:'#s5-f [data-k="w"]'}[k];const el=sel&&document.querySelector(sel);if(el&&el.value.trim()===''){el.value=w;el.dispatchEvent(new Event('input',{bubbles:true}))}}
+// ── «Назначения» (11.12.2026): доза по массе, гестации и дню жизни из полей расчёта ПП (naznach.js); отмеченный препарат → лист назначений.
+const NAZ_STEPS={vanco:[10,12.5,15],clinda:[5,6,7.5],amphol:[3,4,5]};
+const nazPtV=()=>({weight:$('weight').value,ga:$('ga').value,gad:$('gad').value,dol:$('dol').value});
+function nazCtx(){const v=nazPtV(),m=$('nz-men');return JSON.stringify([v.weight,v.ga,v.gad,v.dol,!!(m&&m.checked)])}
+function nazInit(){const L=$('nz-list');if(!L||L.dataset.ok)return;L.dataset.ok=1;let g='',h='';
+ for(const d of NAZ){if(d.g!==g){g=d.g;h+=`<div class="naz-g">${esc(g)}</div>`}
+  const st=NAZ_STEPS[d.id];h+=`<div class="naz-row" id="nz-r-${d.id}"><div class="naz-h"><label><input type="checkbox" data-naz="${d.id}"> <b>${esc(d.n)}</b></label>${st?`<select data-nazk="${d.id}" aria-label="Разовая доза ${esc(d.n)}, мг/кг"><option value="">доза, мг/кг…</option>${st.map(x=>`<option value="${x}">${f(x,2)} мг/кг</option>`).join('')}</select>`:''}</div><div class="naz-v" id="nz-v-${d.id}"></div><div class="naz-s" id="nz-s-${d.id}"></div><div class="naz-w" id="nz-w-${d.id}"></div><div id="nz-c-${d.id}"></div></div>`}
+ L.innerHTML=h;
+ const dil=Object.entries(NAZ_DIL).filter(([,x])=>!x.confirmed).map(([id,x])=>{const d=NAZ.find(y=>y.dil===id);return `${esc(d?d.n:id)}: ${esc(x.vial)} + ${x.ml} мл`});
+ $('nz-foot').innerHTML=`<b>Разведение порошков</b> (мл в расчёте зависят от него; предложено, отделение ещё не подтвердило): ${dil.join('; ')}. Клиндамицин: раствор 150 мг/мл.<br><b>Нет источника дозы:</b> ${NAZ_NO_SOURCE.map(esc).join(', ')} — не считаются, пока отделение не даст протокол.`;
+ L.addEventListener('change',()=>render());$('nz-men').addEventListener('change',()=>render())}
+function nazState(d){const c=document.querySelector(`[data-naz="${d.id}"]`),k=document.querySelector(`[data-nazk="${d.id}"]`);return {on:!!(c&&c.checked),perKg:k&&k.value!==''?Number(k.value):undefined}}
+function nazSync(){nazInit();const v=nazPtV(),men=$('nz-men').checked,ctx=nazCtx();
+ for(const d of NAZ){const s=nazState(d);let x=null;if(s.on){const r=nazCalc(d.id,v,{perKg:s.perKg});if(!r.missing)x=ordNaz({id:d.id,name:d.n,calc:r,schema:men&&r.men?'men':'base',ctx})}ordSet('naz:'+d.id,x,true)}}
+function nazView(){nazInit();const v=nazPtV(),p=nazPatient(v),men=$('nz-men').checked,pt=$('nz-pt');
+ if(p.missing){pt.className='naz-pt miss';pt.textContent='Введите выше: '+p.missing.join(', ')+'. Без этого доза не считается.'}
+ else{pt.className='naz-pt';pt.innerHTML=`Масса <b>${f(p.w,0)} г</b> · ГВ <b>${p.ga}+${p.gad}</b> нед · день жизни <b>${p.dol}</b> (возраст ${p.age} сут) · ПКВ <b>${p.pma}+${p.pmaD}</b> нед`}
+ for(const d of NAZ){const s=nazState(d),r=p.missing?null:nazCalc(d.id,p,{perKg:s.perKg}),x=r?(men&&r.men?r.men:r.base):null;
+  $('nz-r-'+d.id).classList.toggle('on',s.on);
+  $('nz-v-'+d.id).textContent=x?nazLine(x)+(d.doseOf?' ('+d.doseOf+')':''):'';
+  $('nz-s-'+d.id).textContent=r?(x.textOnly?'':x.row+(x.stock?' · '+x.stock.l+(x.stock.confirmed?'':' (разведение не подтверждено)'):'')+' · ')+r.src:'';
+  const w=[];if(d.note)w.push(d.note);if(s.on&&x&&x.range)w.push('Выберите разовую дозу в мг/кг — без неё в лист назначений не передаётся.');if(s.on&&x&&x.textOnly)w.push('В протоколе нет разовой дозы — в лист назначений не передаётся; назначьте вручную.');
+  $('nz-w-'+d.id).textContent=w.join(' ');$('nz-c-'+d.id).innerHTML=s.on?ordChip('naz:'+d.id):''}}
 function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
- ordRender();const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
+ ordRender();nazView();const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
  steps(o,r);
  let h=ordLast.blockers.map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
@@ -3857,7 +4077,7 @@ function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Obje
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
 rulesRender();
-const tabs={calc:['view-calc','tab-calc'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
+const tabs={calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],rules:['view-rules','tab-rules'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
 /* ── вкладка «Лёгкие · ОАП · флуконазол» (этап 3): ввод → s3Plan (две раздельные схемы), график дексаметазона, объём → s3Prep */
 const S3_YN=[['1','да'],['0','нет']];
 const S3UI={
@@ -4043,16 +4263,17 @@ function s5PrepRun(){const e=$('s5p-out'),id=$('s5-d').value,sc=$('s5p-s').value
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='s5-reset'){s5Fields(true);s5Render()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#s5-f'))s5Render();else if(t.closest('#s5p-f')||t.id==='s5p-d')s5PrepRun()});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='s5-d'){s5Fields(true);s5Render()}else if(t.closest&&t.closest('#s5-f'))s5Render();else if(t.id==='s5p-s'||t.id==='s5p-o')s5Render();else if(t.closest&&t.closest('#s5p-f'))s5PrepRun()});
-function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit();navSync(k)}
-$('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
+function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz')render();fit();navSync(k)}
+$('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
 const NAV={calc:['Расчёт ПП','Ввод данных, расчёт по шагам и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],
+ naz:['Назначения','Масса, гестация, день жизни — доза считается сама','drugs'],
  drugs:['Справочник препаратов','Дозы протокола РК и ANMF рядом, без объединения','drugs'],ino:['Инотропная поддержка','Локальные формулы отделения','drugs'],
  abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
  ely:['Электролиты и растворы','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s5:['Витамины, фуросемид и прочее','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
  rules:['Правила и источники','Правила расчёта, источники и версии','rules']};
-let navDrug='drugs';try{const v=localStorage.getItem('neopn.drug');if(v&&NAV[v]&&NAV[v][2]==='drugs')navDrug=v}catch(e){}
+const NAZ_OLD=['drugs','abx','s3','ely','s5'];let navDrug='naz';try{const v=localStorage.getItem('neopn.drug');if(v&&NAV[v]&&NAV[v][2]==='drugs'&&!NAZ_OLD.includes(v))navDrug=v}catch(e){}
 function navSync(k,init){const n=NAV[k];if(!n)return;$('sec-title').textContent=n[0];$('sec-sub').textContent=n[1];document.title='NeoPN Pro — '+n[0];
  if(n[2]==='drugs')navDrug=k;if(!init)try{localStorage.setItem('neopn.tab',k);if(n[2]==='drugs')localStorage.setItem('neopn.drug',k)}catch(e){}
  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.g===n[2]));

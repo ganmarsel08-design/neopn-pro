@@ -1,0 +1,84 @@
+'use strict';
+// Вкладка «Назначения» (naznach.js) и её передача в лист назначений (ordNaz). Дозы — по таблицам КП МЗ РК «Бактериальный сепсис новорождённого», 2023.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const N = require('./naznach');
+const O = require('./orders');
+
+function run(test) {
+  const pt = (weight, ga, gad, dol) => ({ weight: String(weight), ga: String(ga), gad: String(gad), dol: String(dol) });
+  const base = (id, v, o) => N.nazCalc(id, v, o).base;
+
+  test('назначения: нужны только масса, гестация и день жизни; без них дозы нет', () => {
+    assert.deepEqual(N.nazPatient(pt('', '', '', '')).missing.length, 3);
+    assert.ok(N.nazCalc('genta', pt(1000, 28, 0, '')).missing);
+    const p = N.nazPatient(pt(1250, 29, 3, 5));
+    assert.equal(p.kg, 1.25); assert.equal(p.age, 4); assert.equal(p.pma, 30); assert.equal(p.pmaD, 0);
+  });
+
+  test('назначения: гентамицин и амикацин по ГВ и возрасту (КП РК 2023)', () => {
+    let x = base('genta', pt(850, 26, 2, 3)); assert.deepEqual([x.perKg[0], x.h, x.mg[0]], [5, 48, 4.25]); assert.equal(x.ml[0], 0.11);
+    x = base('genta', pt(850, 26, 2, 9)); assert.deepEqual([x.perKg[0], x.h], [4, 36]);   // возраст 8 сут
+    x = base('genta', pt(850, 26, 2, 30)); assert.deepEqual([x.perKg[0], x.h], [4, 24]);
+    x = base('genta', pt(1600, 32, 0, 3)); assert.deepEqual([x.perKg[0], x.h], [4.5, 36]);
+    x = base('genta', pt(3200, 39, 0, 2)); assert.deepEqual([x.perKg[0], x.h, x.mg[0]], [4, 24, 12.8]);
+    x = base('amik', pt(850, 26, 2, 3)); assert.deepEqual([x.perKg[0], x.h], [14, 48]);
+    x = base('amik', pt(3200, 39, 0, 2)); assert.deepEqual([x.perKg[0], x.h, x.mg[0]], [12, 24, 38.4]);
+  });
+
+  test('назначения: граница первой недели — возраст 0–7 сут (день жизни 1–8), с 8 сут — другая строка', () => {
+    assert.equal(base('ampi', pt(1500, 30, 0, 8)).perKg[0], 50);
+    assert.equal(base('ampi', pt(1500, 30, 0, 9)).perKg[0], 75);
+    assert.equal(base('ampi', pt(2500, 34, 0, 9)).perKg[0], 75, '34 нед относится к строке ≤34');
+    assert.deepEqual([base('ampi', pt(2600, 35, 0, 9)).perKg[0], base('ampi', pt(2600, 35, 0, 9)).h], [50, 8]);
+  });
+
+  test('назначения: ванкомицин и пиперациллин — интервал по ПКВ; диапазон дозы выбирает врач', () => {
+    let x = base('vanco', pt(850, 26, 2, 3)); assert.deepEqual([x.h, x.range], [18, true]);
+    x = base('vanco', pt(850, 26, 2, 3), { perKg: 15 }); assert.deepEqual([x.range, x.mg[0]], [false, 12.8]);
+    assert.equal(base('vanco', pt(850, 26, 2, 3), { perKg: 20 }).range, true, 'доза вне диапазона протокола не принимается');
+    assert.equal(base('vanco', pt(3200, 39, 0, 20)).h, 8);
+    assert.equal(base('piptaz', pt(3200, 39, 0, 2)).h, 12); assert.equal(base('piptaz', pt(3200, 39, 0, 20)).h, 8);
+  });
+
+  test('назначения: меропенем, цефотаксим, цефтриаксон при менингите', () => {
+    assert.deepEqual([base('mero', pt(3200, 39, 0, 20)).perKg[0], base('mero', pt(3200, 39, 0, 20)).h], [30, 8]);
+    const m = N.nazCalc('mero', pt(1000, 28, 0, 3)).men; assert.deepEqual([m.perKg[0], m.h], [40, 12]);
+    assert.equal(N.nazCalc('cefotax', pt(1000, 28, 0, 3)).men.textOnly, true, 'в протоколе только суточная доза — разовую не придумываем');
+    const c = N.nazCalc('ceftri', pt(2000, 36, 0, 3)).men; assert.deepEqual([c.perKg[0], c.loadPerKg, c.loadMg], [80, 100, 200]);
+  });
+
+  test('назначения: мл по разведению; у каждого препарата подписан источник', () => {
+    const x = base('ampi', pt(1250, 29, 3, 5)); assert.equal(x.mg[0], 62.5); assert.equal(x.ml[0], 0.63); assert.equal(x.mlDay[0], 1.3);
+    for (const d of N.NAZ) { const r = N.nazCalc(d.id, pt(1500, 30, 0, 5)); assert.ok(r.src, d.id + ': нет источника'); assert.ok(N.nazStock(d), d.id + ': нет концентрации'); }
+  });
+
+  test('назначения → лист назначений: объём болюса входит в «Препараты + растворители», гента + амика — конфликт', () => {
+    const v = pt(1250, 29, 3, 5), PN = { weight: '1250' };
+    const a = O.ordNaz({ id: 'ampi', name: 'Ампициллин', calc: N.nazCalc('ampi', v), schema: 'base', ctx: 'c' });
+    assert.deepEqual([a.key, a.route, a.kind, a.times, a.dayMl], ['naz:ampi', 'iv', 'bolus', 2, 1.26]);
+    const r = O.ordApply(PN, [a]); assert.equal(r.list[0].state, 'ok'); assert.equal(r.bolusMl, 1.26);
+    const g = O.ordNaz({ id: 'genta', name: 'Гентамицин', calc: N.nazCalc('genta', v), schema: 'base', ctx: 'c' });
+    assert.deepEqual([g.times, g.timesFrom], [1, 'наибольшее за сутки'], 'каждые 36 ч: объём как в день введения');
+    const k = O.ordNaz({ id: 'amik', name: 'Амикацин', calc: N.nazCalc('amik', v), schema: 'base', ctx: 'c' });
+    assert.deepEqual(O.ordApply(PN, [g, k]).list.map((x) => x.state), ['conflict', 'conflict']);
+    assert.equal(O.ordNaz({ id: 'vanco', name: 'Ванкомицин', calc: N.nazCalc('vanco', v), schema: 'base', ctx: 'c' }), null, 'без выбранной дозы не передаётся');
+    assert.equal(O.ordNaz({ id: 'vanco', name: 'Ванкомицин', calc: N.nazCalc('vanco', v, { perKg: 10 }), schema: 'base', ctx: 'c' }).times, 2);
+    assert.equal(O.ordNaz({ id: 'cefotax', name: 'Цефотаксим', calc: N.nazCalc('cefotax', v), schema: 'men', ctx: 'c' }), null);
+  });
+
+  test('назначения: вкладка подключена в интерфейсе и сборке, старые вкладки препаратов скрыты, инотропы на месте', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
+    assert.match(b, /'naznach\.js'/); assert.match(ui, /id="view-naz"/); assert.match(ui, /<button id="tab-naz">Назначения<\/button><button id="tab-ino">/);
+    for (const id of ['drugs', 'abx', 's3', 'ely', 's5']) assert.match(ui, new RegExp(`<button id="tab-${id}" hidden>`));
+    assert.match(ui, /nazSync\(\);ordLast=ordApply\(/, 'назначения синхронизируются перед расчётом листа');
+  });
+}
+
+if (require.main === module) {
+  let ok = 0, bad = 0;
+  run((name, fn) => { try { fn(); ok++; console.log('ok   ', name); } catch (e) { bad++; console.log('FAIL ', name, '\n     ', e.message); } });
+  console.log(`\n${ok} passed, ${bad} failed`); process.exitCode = bad ? 1 : 0;
+}
+module.exports = { run };

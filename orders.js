@@ -73,6 +73,19 @@ function ordAbx({ id, name, prep, opt, doseMg, kg, ctx }) {
   return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
+// «Назначения» (упрощённая вкладка, naznach.js): в/в болюс. Число введений за сутки — по интервалу протокола;
+// если интервал не делит сутки нацело (18, 36, 48 ч, 2 раза в неделю), берётся наибольшее число введений в один день (объём не занижается).
+function ordNaz({ id, name, calc, schema, ctx }) {
+  const x = calc && (schema === 'men' ? calc.men : calc.base);
+  if (!x || x.textOnly || x.range || !x.ml || !ordPos(x.ml[0]) || !ordPos(x.h)) return null;
+  const exact = ordTimes(x.h), times = exact !== undefined ? exact : Math.max(1, Math.ceil(24 / x.h - 1e-9));
+  const u = x.u === 'ЕД' ? ' ЕД' : ' мг', every = x.h === 84 ? '2 раза в неделю' : 'каждые ' + ordF(x.h, 0) + ' ч';
+  const notes = [];
+  if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
+  if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
+  return ordMk({ key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
+    perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, note: notes.join('; ') || undefined });
+}
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
 function ordS3({ id, name, prep, opt, route, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
@@ -161,8 +174,9 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
   let list = (orders || []).map((x) => ordEval(x, pnW, docTimes[x.key], env));
   const swap = (pred, state, reason) => { list = list.map((x) => (pred(x) ? { ...x, state, reason: typeof reason === 'function' ? reason(x) : reason } : x)); };
   // гентамицин и амикацин одновременно (АМГ-2): оба не учитываются, пока врач не оставит один
-  if (list.some((x) => x.key === 'abx:genta') && list.some((x) => x.key === 'abx:amik'))
-    swap((x) => x.key === 'abx:genta' || x.key === 'abx:amik', 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
+  const isG = (x) => x.key === 'abx:genta' || x.key === 'naz:genta', isA = (x) => x.key === 'abx:amik' || x.key === 'naz:amik';
+  if (list.some(isG) && list.some(isA))
+    swap((x) => isG(x) || isA(x), 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
   // один препарат записан дважды
   const cnt = {}; for (const x of list) { const k = ordNorm(x.name); if (k) cnt[k] = (cnt[k] || 0) + 1; }
   swap((x) => x.state === 'ok' && cnt[ordNorm(x.name)] > 1, 'dup', (x) => `${x.name}: этот препарат назначен в листе дважды — двойной учёт; оставьте одну запись.`);
@@ -200,4 +214,4 @@ function ordPrintLine(list) {
   return items.length ? 'Назначено во вкладках препаратов: ' + items.join('; ') + '.' : '';
 }
 
-if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordF };
+if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordF };
