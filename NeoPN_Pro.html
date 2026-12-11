@@ -926,6 +926,17 @@ function ordPrintRows(list) {
   });
 }
 
+// Кормление по часам (замечание врача 11.12.2026): если врач ввёл объём каждого кормления, в бланк «ПИТАНИЕ» печатаются эти объёмы,
+// а не сумма, поделённая поровну. Только когда сумма по часам совпадает с энтеральным объёмом расчёта (иначе сетка устарела): тогда null,
+// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO.
+function ordFeedCells(slots, entMl) {
+  if (!Array.isArray(slots) || slots.length !== 8 || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
+  if (!(Math.abs(slots.reduce((a, v) => a + v, 0) - entMl) <= 0.005 + 1e-9)) return null;
+  const c = {};
+  slots.forEach((v, i) => { c[(i < 4 ? 'AI' : 'AO') + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
+  return c;
+}
+
 
 // Вкладка «Назначения» (упрощённая, 11.12.2026): врач вводит только массу, гестацию и день жизни (те же поля, что в «Расчёт ПП»),
 // программа сама выбирает строку протокола и считает разовую дозу, интервал, мл и мл/сут.
@@ -4130,6 +4141,7 @@ function render(){
  const pmo=!!m.querySelector('.pn-more[open]');m.innerHTML=h;if(pmo){const d=m.querySelector('.pn-more');if(d)d.open=true}
  if(r.error){$('sheet').innerHTML='';monRender();return}
  const pc=printCells(o,r), over=pc.overflow;
+ {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}   // кормления по часам — как введены
  if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
@@ -4602,6 +4614,7 @@ $('weight').addEventListener('input',()=>{syncInoW();inoRender()});
   const ent=$('enteral'),lab=ent.closest('label');lab.parentNode.insertBefore(box,lab.nextSibling);
   const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0);
   const sum=()=>[...box.querySelectorAll('input')].reduce((a,i)=>a+val(i.value),0);
+  window.fhSlots=()=>{const ins=[...box.querySelectorAll('input')];return ins.some(i=>i.value.trim()!=='')?ins.map(i=>val(i.value)):null};
   const done=()=>{const any=[...box.querySelectorAll('input')].some(i=>i.value.trim()!=='');if(!any)return;const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent='Всего за сутки: '+f(q,2)+' мл → в расчёт'};
   ent.addEventListener('focus',()=>box.classList.add('on'));ent.addEventListener('click',()=>box.classList.add('on'));
   box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
