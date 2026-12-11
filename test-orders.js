@@ -157,6 +157,21 @@ function run(test) {
     const pend = O.ordApply(PN, [ld]).list; assert.equal(pend[0].state, 'pending'); assert.equal(O.ordPrintLine(pend), '');
   });
 
+  test('лист назначений: в бланк — таблицы «Парентеральные введения» и «Текущие назначения»; инотропы и растворы остаются в блоке инфузий ПП', () => {
+    const g = genta(), ord = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.2 });
+    const it = item('dopa'), run = I.inoRun(it, 1.2, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg: 1.2 });
+    const rows = O.ordPrintRows(O.ordApply(PN, [ord, io]).list);
+    assert.equal(rows.length, 1); assert.equal(rows[0].name, 'Гентамицин'); assert.equal(rows[0].par, true); assert.equal(rows[0].route, 'в/в');
+    assert.match(rows[0].dose, /^[\d,]+ мг$/); assert.equal(rows[0].hours, '×1/сут'); assert.match(rows[0].dil, /^[\d,]+ мл на введение$/);
+    const nz = O.ordPrintRows([{ key: 'naz:f', name: 'Флуконазол', dose: '4,59 мг 2 раза в неделю', route: 'iv', kind: 'bolus', times: 1, perDoseMl: 2.3, state: 'ok' },
+      { key: 's3:i', name: 'Ибупрофен', dose: '12 мг', route: 'oral', kind: 'bolus', times: 1, perDoseMl: 0.6, state: 'info' },
+      { key: 'x', name: 'Ждёт', dose: '1 мг', route: 'iv', kind: 'bolus', state: 'pending' }]);
+    assert.deepEqual(nz.map((x) => [x.name, x.hours, x.dose, x.par]), [['Флуконазол', '2 р/нед', '4,59 мг', true], ['Ибупрофен', '×1/сут', '12 мг', false]]);
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.match(ui, /ordFillSheet\(\);monRender\(\)/); assert.match(ui, /ORD_SHEET=\{par:\[19,29\],cur:\[31,35\]\}/);
+    assert.doesNotMatch(ui, /const t=ordPrintLine\(ordLast\.list\);return t\?/, 'под бланком снова вся строка назначений');
+  });
+
   test('лист назначений: подключён в интерфейсе и сборке; инотропы передаются только через него; ядро ПП не трогает данные модулей', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
     assert.match(b, /'orders\.js'/);

@@ -214,4 +214,17 @@ function ordPrintLine(list) {
   return items.length ? 'Назначено во вкладках препаратов: ' + items.join('; ') + '.' : '';
 }
 
-if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordF };
+// Строки таблиц печатного листа (решение врача 11.12.2026): все назначения вкладок, кроме непрерывных инфузий (инотропы, растворы — они в блоке инфузий ПП).
+// par — парентеральный путь (таблица «Парентеральные введения»), иначе «Текущие назначения». Интервал из текста дозы переносится в «Часы».
+const ORD_PAR = ['iv', 'lipid', 'im'];
+function ordPrintRows(list) {
+  return (list || []).filter((x) => (x.state === 'ok' || x.state === 'info') && x.kind !== 'infusion').map((x) => {
+    let dose = String(x.dose || ''), hours = '';
+    const m = dose.match(/\s+(каждые [\d,]+ ч|2 раза в неделю)$/);
+    if (m) { hours = m[1] === '2 раза в неделю' ? '2 р/нед' : m[1]; dose = dose.slice(0, m.index); } else if (x.kind === 'cont') hours = '24 ч'; else if (x.times !== undefined) hours = '×' + x.times + '/сут';
+    const dil = x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
+    return { par: ORD_PAR.includes(x.route), hours, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };
