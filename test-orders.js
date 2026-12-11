@@ -1,0 +1,175 @@
+'use strict';
+// Тесты листа назначений (решение врача 11.12.2026: результаты вкладок препаратов автоматически попадают в расчёт ПП).
+// Перенос идёт только через уже существующие поля ввода ПП: «Препараты + растворители, мл» и таблицу «Инфузии».
+// Формулы модулей и ядро ПП не меняются. Запуск отдельно: node test-orders.js
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const { calculate } = require('./core');
+const I = require('./inotropes'), A = require('./antibiotics'), E = require('./electrolytes'), S3 = require('./stage3');
+const O = require('./orders');
+
+const PN = { date: '2026-12-09', name: 'Тестовая', card: 'Э-403', bd: '2026-12-08', ga: 30, bw: 1600, weight: '1200', weightG: '1200', birthWeightG: 1600, dol: 2, total: 150, enteralMl: 20, milk: 'Гр.молоко', access: 'central', drugs: '', infusions: [] };
+const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≠ ${b}`);
+const strip = (r) => JSON.stringify({ ...r, notes: undefined });
+const P = (o = {}) => ({ kg: 1.2, gaW: 36, gaD: 0, pnaD: 10, indication: 'sepsis', hypothermia: false, cox: false, renal: 'normal', concurrentAminoglycoside: false, ...o });
+const genta = () => { const p = P(), pl = A.abxPlan('genta', p), opt = pl.schemes.kz.options[0]; return { opt, prep: A.abxPrep('genta', opt.doseMg.lo, { patient: p, scheme: 'kz', optionIndex: 0, infusionMin: opt.infusionRange ? opt.infusionRange[0] : 30, access: 'central' }), dose: opt.doseMg.lo }; };
+const item = (id) => I.INO.find((x) => x.id === id);
+
+function run(test) {
+  test('лист назначений: кратность из интервала схемы — только если интервал делит сутки', () => {
+    assert.equal(O.ordTimes(24), 1); assert.equal(O.ordTimes(12), 2); assert.equal(O.ordTimes(8), 3); assert.equal(O.ordTimes(6), 4);
+    assert.equal(O.ordTimes([6, 6]), 4); assert.equal(O.ordTimes([6, 12]), undefined); assert.equal(O.ordTimes(36), undefined); assert.equal(O.ordTimes(48), undefined);
+    for (const x of [null, undefined, 0, -12, 5, 7, NaN, '12', Infinity]) assert.equal(O.ordTimes(x), undefined, String(x));
+  });
+
+  test('лист назначений: гентамицин (схема РК, каждые 24 ч) попадает в «Препараты + растворители» как ручной ввод того же объёма', () => {
+    const g = genta(); assert.equal(g.prep.blocked, undefined);
+    const ord = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.2 });
+    assert.equal(ord.key, 'abx:genta'); assert.equal(ord.route, 'iv'); assert.equal(ord.kind, 'bolus'); assert.equal(ord.times, 1);
+    close(ord.perDoseMl, g.prep.volumeMl);
+    const a = O.ordApply(PN, [ord]); assert.equal(a.list[0].state, 'ok'); assert.deepEqual(a.blockers, []);
+    close(a.o.drugs, g.prep.volumeMl); close(a.bolusMl, g.prep.volumeMl);
+    assert.equal(strip(calculate(a.o)), strip(calculate({ ...PN, drugs: g.prep.volumeMl })));
+    // ручной объём врача не затирается, а складывается
+    const b = O.ordApply({ ...PN, drugs: '1,5' }, [ord]); close(b.o.drugs, 1.5 + g.prep.volumeMl);
+    // ничего не назначено — ввод ПП не меняется
+    const c = O.ordApply(PN, []); assert.equal(c.o.drugs, ''); assert.deepEqual(c.o.infusions, []);
+  });
+
+  test('лист назначений: кратность неясна (нагрузочная доза, интервал по ТЛМ, интервал > 24 ч) — объём не учитывается, печать блокируется, пока врач не введёт число введений', () => {
+    const opt = { label: 'x', doseMg: { lo: 9, hi: 9 }, intervalH: 12, loadingMg: 18 };
+    const prep = { volumeMl: 1.8, clinicalReady: false };
+    const ld = O.ordAbx({ id: 'vanco', name: 'Ванкомицин', prep, opt, doseMg: 18, kg: 1.2 });
+    assert.equal(ld.times, undefined);
+    let a = O.ordApply(PN, [ld]); assert.equal(a.list[0].state, 'pending'); assert.equal(a.o.drugs, ''); assert.equal(a.blockers.length, 1); assert.match(a.blockers[0], /Ванкомицин.*введений/);
+    a = O.ordApply(PN, [ld], { 'abx:vanco': '1' }); assert.equal(a.list[0].state, 'ok'); close(a.o.drugs, 1.8); assert.equal(a.list[0].timesFrom, 'врач');
+    for (const bad of ['0', '25', '1,5', 'abc', '']) assert.equal(O.ordApply(PN, [ld], { 'abx:vanco': bad }).list[0].state, 'pending', bad);
+    const md = O.ordAbx({ id: 'vanco', name: 'Ванкомицин', prep, opt, doseMg: 9, kg: 1.2 }); assert.equal(md.times, 2);
+    assert.equal(O.ordAbx({ id: 'amik', name: 'Амикацин', prep, opt: { ...opt, loadingMg: undefined, intervalNote: 'по ТЛМ' }, doseMg: 9, kg: 1.2 }).times, undefined);
+    assert.equal(O.ordAbx({ id: 'x', name: 'X', prep, opt: { ...opt, loadingMg: undefined, intervalH: 36 }, doseMg: 9, kg: 1.2 }).times, undefined);
+    // заблокированный модулем расчёт в лист не попадает
+    assert.equal(O.ordAbx({ id: 'x', name: 'X', prep: { blocked: 'нет' }, opt, doseMg: 9, kg: 1.2 }), null);
+    assert.equal(O.ordAbx({ id: 'x', name: 'X', prep: undefined, opt, doseMg: 9, kg: 1.2 }), null);
+  });
+
+  test('лист назначений: масса во вкладке не совпадает с массой в расчёте ПП — не учитывается, печать блокируется', () => {
+    const g = genta(), ord = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.25 });
+    const a = O.ordApply(PN, [ord]); assert.equal(a.list[0].state, 'weight'); assert.equal(a.o.drugs, ''); assert.match(a.blockers[0], /Гентамицин.*1250.*1200/);
+    assert.equal(O.ordApply({ ...PN, weight: '' }, [ord]).list[0].state, 'weight');
+    // допуск 0,5 г, как при переносе массы во вкладку инотропов
+    assert.equal(O.ordApply({ ...PN, weight: '1249,6' }, [ord]).list[0].state, 'ok');
+  });
+
+  test('лист назначений: инотроп идёт строкой «Инфузии» с составом растворителя — расчёт ПП тот же, что при ручном вводе такой строки', () => {
+    for (const id of I.INO.map((x) => x.id)) {
+      const it = item(id), run = I.inoRun(it, 1.2, 0.5); if (run.blocked) continue;
+      const ord = O.ordIno({ item: it, run, rate: 0.5, kg: 1.2 });
+      assert.equal(ord.kind, 'infusion'); assert.equal(ord.key, 'ino:' + id);
+      const a = O.ordApply(PN, [ord]); assert.equal(a.list[0].state, 'ok', id); assert.equal(a.o.infusions.length, 1); assert.equal(a.o.drugs, '');
+      const row = a.o.infusions[0]; close(row.rate, 0.5); close(row.hours, 24);
+      close(row.glucose, run.glucoseMg / run.dayMl / 10); close(row.na, run.naMmol / run.dayMl); close(row.cl, run.clMmol / run.dayMl);
+      assert.equal(row.k, 0); assert.equal(row.ca, 0); assert.equal(row.mg, 0); assert.equal(row.osm, '');
+      const r = calculate(a.o); assert.equal(r.errors, undefined, JSON.stringify(r.errors));
+      close(r.infusions[0].volume, 12);
+      close(r.girCarriers, run.girMgKgMin, 1e-9);
+      assert.equal(strip(r), strip(calculate({ ...PN, infusions: [{ ...row }] })));
+    }
+    assert.equal(O.ordIno({ item: item('dopa'), run: { blocked: 'вне схемы' }, rate: 9, kg: 1.2 }), null);
+  });
+
+  test('лист назначений: ручные строки «Инфузии» со стартом — непрерывные строки из вкладок получают старт 0 ч (идут все сутки)', () => {
+    const it = item('dopa'), ord = O.ordIno({ item: it, run: I.inoRun(it, 1.2, 0.5), rate: 0.5, kg: 1.2 });
+    const man = { name: 'Глюкоза', rate: '1', hours: '6', glucose: '10', start: '2', na: '0', k: '0', ca: '0', mg: '0', cl: '0', osm: '' };
+    const a = O.ordApply({ ...PN, infusions: [man] }, [ord]); assert.equal(a.o.infusions[1].start, 0);
+    assert.equal(calculate(a.o).errors, undefined);
+    assert.equal(O.ordApply(PN, [ord]).o.infusions[0].start, undefined);
+  });
+
+  test('лист назначений: введение не в/в (внутрь, интратрахеально) показывается в листе, но в объём ПП не входит и печать не блокирует', () => {
+    const ord = O.ordS3({ id: 'ibu', name: 'Ибупрофен', prep: { volumeMl: 0.6, doseMg: 12, clinicalReady: false }, opt: { intervalH: 24 }, route: 'oral', kg: 1.2 });
+    const a = O.ordApply(PN, [ord]); assert.equal(a.list[0].state, 'info'); assert.equal(a.o.drugs, ''); assert.deepEqual(a.blockers, []);
+    assert.match(O.ordPrintLine(a.list), /Ибупрофен 12 мг внутрь.*в объём ПП не входит/);
+    const sf = O.ordS3({ id: 'curo', name: 'Куросурф', prep: { volumeMl: 3, doseMg: 240 }, opt: { intervalH: null }, route: 'ett', kg: 1.2 });
+    assert.equal(O.ordApply(PN, [sf]).list[0].state, 'info');
+    // флуконазол в/в: интервал 72 ч — число введений сегодня вводит врач
+    const fl = O.ordS3({ id: 'fluc', name: 'Флуконазол', prep: { volumeMl: 7.2, doseMg: 14.4, rateMlH: 14.4 }, opt: { intervalH: 72 }, route: 'iv', kg: 1.2 });
+    assert.equal(O.ordApply(PN, [fl]).list[0].state, 'pending');
+  });
+
+  test('лист назначений: электролиты — суточный объём из вкладки; 24-часовая инфузия соли на NaCl 0,9 % идёт строкой «Инфузии» с составом', () => {
+    const K = (o = {}) => ({ kg: 1.2, gaW: 30, gaD: 0, pnaD: 3, scenario: 'correction', serumK: 2.8, ecgChanges: false, kLabHoursAgo: 0.5, hyperkalaemia: false, oliguriaAzotaemia: false, heartBlockOrVf: false, acuteDehydration: false, otherKContra: false, urineOutputOk: true, fluidContainsK: false, ...o });
+    const base = { patient: K(), scheme: 'anmf', mmol: 3.6, finalVolumeMl: 120, infusionMin: 1440, product: { saltMgMl: 74.551, form: 'kcl', fromInstruction: true }, access: 'central', diluent: 'nacl', ecgMonitoring: true, prevMmolKg24h: 0, doctorConfirmed: true, dailyFluidLimitMl: 400, otherInfusionsMlDay: 100 };
+    const pr = E.elyPrep('kcl', base); assert.equal(pr.blocked, undefined, pr.blocked);
+    const o24 = O.ordEly({ id: 'kcl', name: 'Калия хлорид', prep: pr, diluent: 'nacl', kg: 1.2 });
+    assert.equal(o24.kind, 'infusion'); const row = O.ordApply(PN, [o24]).o.infusions[0];
+    close(row.rate, pr.rateMlH); close(row.hours, 24); close(row.k, pr.finalConcMmolMl); close(row.na, 0.154 * pr.diluentMl / pr.finalVolumeMl);
+    close(row.cl, pr.finalConcMmolMl + 0.154 * pr.diluentMl / pr.finalVolumeMl); assert.equal(row.glucose, 0); assert.equal(row.ca, 0); assert.equal(row.mg, 0);
+    // растворитель — глюкоза неизвестной концентрации: состав не выводится, объём уходит в «Препараты + растворители»
+    const og = O.ordEly({ id: 'kcl', name: 'Калия хлорид', prep: pr, diluent: 'glucose', kg: 1.2 }); assert.equal(og.kind, 'bolus');
+    const ag = O.ordApply(PN, [og]); close(ag.o.drugs, pr.dayVolumeMl); assert.equal(ag.list[0].state, 'ok');
+    // кальция глюконат короткой инфузией 4 раза в сутки: суточный объём вкладки (с её числом введений)
+    const CA = { kg: 1.2, gaW: 30, gaD: 0, pnaD: 3, scenario: 'correction', indication: 'hypocalcaemia', hrBpm: 140, centralLine: true, renalCardiacImpairment: false, bicarbSameLine: false, cardiacArrest: false, given24hMmolKg: 0 };
+    const pc = E.elyPrep('cagl', { patient: CA, scheme: 'anmf', mmol: 0.18, finalVolumeMl: 1.8, infusionMin: 30, timesPerDay: 4, product: { saltMgMl: 100, form: 'monohydrate', fromInstruction: true }, dailyFluidLimitMl: 400, otherInfusionsMlDay: 100 });
+    assert.equal(pc.blocked, undefined, pc.blocked);
+    const oc = O.ordEly({ id: 'cagl', name: 'Кальция глюконат', prep: pc, kg: 1.2 }); assert.equal(oc.kind, 'bolus'); assert.equal(oc.times, 4);
+    close(O.ordApply(PN, [oc]).o.drugs, pc.dayVolumeMl);
+    // болюс NaCl 0,9 %: число болюсов за сутки вводит врач
+    const nb = O.ordEly({ id: 'nacl', name: 'NaCl 0,9 %', prep: { volumeMl: 12, mlPerKg: 10, mmolNa: 1.848, rateMlH: undefined, dayVolumeMl: 12 }, kg: 1.2 });
+    assert.equal(O.ordApply(PN, [nb]).list[0].state, 'pending'); close(O.ordApply(PN, [nb], { 'ely:nacl': '2' }).o.drugs, 24);
+    // поддерживающий NaCl 0,9 % на сутки: строкой «Инфузии»
+    const nm = O.ordEly({ id: 'nacl', name: 'NaCl 0,9 %', prep: { mmol: 3.7, volumeMl: 24, rateMlH: 1, stockMmolMl: 0.154, dayVolumeMl: 24 }, kg: 1.2 });
+    const rn = O.ordApply(PN, [nm]).o.infusions[0]; close(rn.rate, 1); close(rn.hours, 24); close(rn.na, 0.154); close(rn.cl, 0.154); assert.equal(rn.glucose, 0);
+    // глюкоза 10 % по СУГ: строкой «Инфузии» с глюкозой и осмолярностью вкладки
+    const gl = O.ordEly({ id: 'glu10', name: 'Глюкоза 10 %', prep: { girMgKgMin: 4, concMgMl: 100, osmolarityMosmL: 555, rateMlH: 2.88, dayVolumeMl: 69.12 }, kg: 1.2 });
+    const rg = O.ordApply(PN, [gl]).o.infusions[0]; close(rg.glucose, 10); close(rg.rate, 2.88); assert.equal(rg.osm, 555);
+    assert.equal(calculate(O.ordApply(PN, [gl]).o).errors, undefined);
+    assert.equal(O.ordEly({ id: 'kcl', name: 'K', prep: { blocked: 'x' }, kg: 1.2 }), null);
+  });
+
+  test('лист назначений: вкладка «Витамины и прочее» — Виталипид (суточная доза в жировую эмульсию) учитывается, капсулы и в/м — нет, инфузия фуросемида — суточный объём', () => {
+    const v = O.ordS5({ id: 'vitalip', name: 'Виталипид', prep: { volumeMl: 4.8 }, opt: { unit: 'мл', lo: 4.8, hi: 4.8 }, dose: 4.8, kg: 1.2 });
+    const a = O.ordApply(PN, [v]); assert.equal(a.list[0].state, 'ok'); close(a.o.drugs, 4.8); assert.match(O.ordPrintLine(a.list), /в жировую эмульсию/);
+    assert.equal(O.ordApply(PN, [O.ordS5({ id: 'vite', name: 'Витамин E', prep: { capsules: 1 }, opt: { unit: 'ЕД', route: 'oral' }, dose: 25, kg: 1.2 })]).list[0].state, 'info');
+    assert.equal(O.ordApply(PN, [O.ordS5({ id: 'vitk', name: 'Витамин K', prep: { volumeMl: 0.1 }, opt: { unit: 'мг', route: 'im' }, dose: 1, kg: 1.2 })]).list[0].state, 'info');
+    const fu = O.ordS5({ id: 'furo', name: 'Фуросемид', prep: { rateMlH: 0.2 }, opt: { unit: 'мг/ч', route: 'iv', mode: 'infusion' }, dose: 0.12, kg: 1.2 });
+    const af = O.ordApply(PN, [fu]); close(af.o.drugs, 4.8); assert.deepEqual(af.o.infusions, []);
+    const am = O.ordS5({ id: 'amphol', name: 'Амфолип', prep: { volumeMl: 1.8 }, opt: { unit: 'мг', route: 'iv', intervalH: 24 }, dose: 9, kg: 1.2 });
+    close(O.ordApply(PN, [am]).o.drugs, 1.8);
+    // путь введения в схеме не указан — объём не учитывается, решает врач
+    const un = O.ordS5({ id: 'zzz', name: 'Z', prep: { volumeMl: 1 }, opt: { unit: 'мг' }, dose: 1, kg: 1.2 });
+    assert.equal(O.ordApply(PN, [un]).list[0].state, 'pending');
+  });
+
+  test('лист назначений: мусор в ручном поле «Препараты + растворители» не маскируется суммой — ядро выдаёт ошибку', () => {
+    const g = genta(), ord = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.2 });
+    const a = O.ordApply({ ...PN, drugs: '2а' }, [ord]); assert.equal(a.o.drugs, '2а');
+    assert.ok(calculate(a.o).errors.some((e) => /Препараты/.test(e)));
+  });
+
+  test('лист назначений: строка для печати — что назначено, путь, кратность, объём; заблокированные в строку не попадают', () => {
+    const g = genta(), ord = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.2 });
+    const it = item('dopa'), run = I.inoRun(it, 1.2, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg: 1.2 });
+    const t = O.ordPrintLine(O.ordApply(PN, [ord, io]).list);
+    assert.match(t, /^Назначено во вкладках препаратов: /); assert.match(t, /Гентамицин [\d,]+ мг в\/в ×1\/сут — [\d,]+ мл\/сут/); assert.match(t, /Допамин|допамин/i); assert.match(t, /0,5 мл\/ч/);
+    assert.equal(O.ordPrintLine([]), '');
+    const ld = O.ordAbx({ id: 'vanco', name: 'Ванкомицин', prep: { volumeMl: 1.8 }, opt: { doseMg: { lo: 9, hi: 9 }, intervalH: 12, loadingMg: 18 }, doseMg: 18, kg: 1.2 });
+    const pend = O.ordApply(PN, [ld]).list; assert.equal(pend[0].state, 'pending'); assert.equal(O.ordPrintLine(pend), '');
+  });
+
+  test('лист назначений: подключён в интерфейсе и сборке; инотропы передаются только через него; ядро ПП не трогает данные модулей', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
+    assert.match(b, /'orders\.js'/);
+    assert.match(ui, /ordApply\(/); assert.match(ui, /ordPrintLine\(/); assert.match(ui, /ORD\.clear\(\)/, '«Новый пациент» не очищает лист назначений');
+    assert.match(ui, /okp=printAllowed\(r,pc\)&&!ordLast\.blockers\.length/, 'печать не блокируется при неучтённых назначениях');
+    for (const f of ['abxPrepRun', 's3PrepRun', 'elyuPrepRun', 's5PrepRun', 'inoRender']) assert.match(ui, new RegExp('function ' + f + '\\(\\)[\\s\\S]*?ordSet\\('), f + ' не передаёт результат в лист');
+    assert.equal(I.INO_FEED_TO_PN, true);
+    for (const f of ['core.js', 'rules.js', 'print-fill.js', 'gir-timeline.js']) assert.ok(!/ord[A-Z]|inoRun|inoSummary/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f);
+  });
+}
+
+if (require.main === module) {
+  let ok = 0, bad = 0;
+  run((name, fn) => { try { fn(); ok++; console.log('ok   ', name); } catch (e) { bad++; console.log('FAIL ', name, '\n     ', e.message); } });
+  console.log(`\n${ok} passed, ${bad} failed`); process.exitCode = bad ? 1 : 0;
+}
+module.exports = { run };

@@ -84,6 +84,16 @@ main button:not([class]):hover{background:#CDE5E3}
 }
 @media(prefers-reduced-motion:no-preference){#side nav button,#tabbar button,#drugstrip button{transition:background-color .15s,color .15s}}
 @media print{#side,#topbar,#tabbar,#drugstrip{display:none!important}body{padding:0!important}}
+/* ── лист назначений из вкладок препаратов */
+.ords{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ords-h{font-size:13.5px;margin-bottom:6px}
+.ord-i{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff;font-size:13.5px}
+.ord-i.st-info{border-left-color:#9AA8AC;background:#F7F9F9}.ord-i.st-pending,.ord-i.st-weight{border-left-color:#C2410C;background:#FFF7ED}
+.ord-t{min-width:0;flex:1}.ord-v{color:#3B4A4F;margin-top:2px}.ord-s{font-size:12.5px;margin-top:2px;color:var(--pri)}.st-info .ord-s{color:var(--mut)}.st-pending .ord-s,.st-weight .ord-s{color:#9A3412;font-weight:600}
+.ord-n{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:#9A3412}.st-ok .ord-n{color:var(--mut)}.st-ok .ord-n input{border-color:#C9D5D4}.ord-n input{width:64px;padding:5px 8px;border:1px solid #E5B98E;border-radius:8px;font:inherit}
+.ord-x{flex:none;background:#fff;border:1px solid #C9D5D4;color:#3B4A4F;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.ord-x:hover{background:#F1F6F5}
+.ord-c{margin-top:8px;padding:7px 10px;border-radius:8px;font-size:13px;background:#E7F3F2;color:#0B5960;border:1px solid #CBE3E1}.ord-c.st-info,.ord-c.no{background:#F3F5F6;color:#4A5A5F;border-color:#DDE3E6}.ord-c.st-pending,.ord-c.st-weight{background:#FFF7ED;color:#9A3412;border-color:#F3D4B5}
+.sheet .ord-p{font-size:10.5px;line-height:1.25;margin:3px 0 0;color:#000}
+@media(max-width:979px){.ord-i{flex-direction:column}.ord-x{align-self:flex-end;padding:8px 14px}}
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>NeoPN Pro</b><small id="ver"></small></div>
 <nav aria-label="Разделы"><div class="grp">Питание</div><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Расчёт ПП и лист назначений</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Лист мониторинга</button>
@@ -99,6 +109,7 @@ main button:not([class]):hover{background:#CDE5E3}
 <div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><button id="demo" type="button">Пример (выдуманный)</button></div>
 <div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="hint">— программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span> <button id="reset" type="button">Сбросить правки</button>
 <table id="steps" class="stp"></table></div>
+<div id="ords" class="ords" aria-live="polite"></div>
 <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Дополнительно: электролиты в ммоль/кг, СУГ, фосфат, время жиров, инфузии</summary><div class="grid" id="g2" style="margin-top:6px"></div><div class="row"><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="girAccept">Подтверждаю расхождение целевой и фактической СУГ</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label></div>
 
 <div style="margin-top:8px"><b style="font-size:12px">Инфузии с глюкозой и электролитами (необязательно)</b> <span class="hint">— состав заполняйте полностью: если компонента нет, впишите 0 (пустая клетка = состав неизвестен, печать блокируется)</span> <button id="addinf" type="button">+ инфузия</button>
@@ -144,25 +155,41 @@ $('steps').innerHTML='<thead><tr><th>Шаг</th><th>По расчёту</th><th>
  +'<tr><td>2. − Энтерально</td><td class="num" id="s_ent"></td><td></td><td></td></tr>'
  +'<tr><td><b>= В/в всего</b></td><td class="num" id="s_iv"></td><td></td><td></td></tr>'
  +STEPS.map(([id,l],i)=>`<tr id="r_${id}"><td>${i+3}. − ${l}</td><td class="num" id="a_${id}"></td><td><input id="${id}" type="number" step="any" inputmode="decimal"></td><td class="hint" id="u_${id}"></td></tr>`).join('')
- +'<tr><td>9. − Препараты + растворители</td><td></td><td><input id="drugs" type="number" step="any" inputmode="decimal"></td><td></td></tr>'
+ +'<tr><td>9. − Препараты + растворители</td><td class="num" id="a_drugs"></td><td><input id="drugs" type="number" step="any" inputmode="decimal" placeholder="вручную"></td><td class="hint" id="u_drugs"></td></tr>'
  +'<tr class="res"><td><b>= Глюкоза (остаток)</b></td><td class="num" id="s_glu"></td><td colspan="2" class="hint" id="s_glu2"></td></tr></tbody>';
 $('ver').textContent='v'+VERSION+' · правила '+RULES.version+' от '+RULES.checked;
 const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
 // аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
 function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');return e.concat(uiGaErrors($('ga').value,$('gad').value))}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6],ca:v[7],mg:v[8],cl:v[9],osm:v[10]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;return o}
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6],ca:v[7],mg:v[8],cl:v[9],osm:v[10]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;ordLast=ordApply(o,[...ORD.values()],ORD_T);return ordLast.o}
 const HRS=['09:00','12:00','15:00','18:00','21:00','00:00','03:00','06:00'];
 const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
 let last=null;let inoGirCtx=null;
+// Лист назначений (решение врача 11.12.2026): готовые расчёты вкладок препаратов автоматически входят в ввод ПП через orders.js.
+const ORD=new Map(),ORD_T={},ORD_OFF={};let ordLast={o:null,list:[],blockers:[],bolusMl:0};
 // R19: подтверждение расхождения СУГ действует только для тех параметров, при которых поставлено; любое изменение его снимает.
 let accSig=null;const sigOf=o=>JSON.stringify({...o,girAccept:0,name:0,card:0});
+// ── лист назначений: отображение, ручная кратность, «Убрать», сигнал во вкладке
+const ORD_ST_OK='учтено в расчёте ПП';
+function ordVol(x){if(x.kind==='infusion')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → таблица «Инфузии»`;if(x.kind==='cont')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;if(x.state==='ok'&&x.dayMl!==undefined)return `${x.perDoseMl!==undefined&&x.times!==undefined?f(x.perDoseMl,2)+' мл × '+x.times+' = ':''}${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;return x.perDoseMl!==undefined?`по ${f(x.perDoseMl,2)} мл на введение`:''}
+function ordNeedT(x){const r=ORD.get(x.key);return !!r&&r.kind==='bolus'&&r.dayMl===undefined&&r.perDoseMl!==undefined&&(r.route==='iv'||r.route==='lipid')}
+function ordRender(){const L=ordLast.list,box=$('ords');if(!box)return;
+ $('a_drugs').textContent=ordLast.bolusMl>0?f(ordLast.bolusMl,1):'';$('u_drugs').textContent=ordLast.bolusMl>0?'из листа назначений'+($('drugs').value.trim()?' + вручную':''):'';
+ const act=document.activeElement,fk=act&&act.dataset?act.dataset.ordt:undefined;
+ const h='<div class="ords-h"><b>Лист назначений из вкладок препаратов</b> <span class="hint">— готовый расчёт вкладки появляется здесь сам и входит в расчёт ПП</span></div>'+(L.length?L.map(x=>`<div class="ord-i st-${x.state}"><div class="ord-t"><div><b>${esc(x.name)}</b> ${esc(x.dose)} · ${esc(ORD_ROUTE_RU[x.route]||'')}${x.kind==='bolus'&&x.times!==undefined?' · ×'+x.times+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':''):''}${x.note?' · '+esc(x.note):''}</div>${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}<div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>${ordNeedT(x)?`<label class="ord-n">Введений за сутки <input data-ordt="${esc(x.key)}" inputmode="numeric" autocomplete="off" value="${esc(ORD_T[x.key]||'')}"></label>`:''}</div><button type="button" class="ord-x" data-ordx="${esc(x.key)}" aria-label="Убрать ${esc(x.name)} из назначения">Убрать</button></div>`).join(''):'')+(ordLast.bolusMl>0?'<div class="hint" style="margin-top:4px">Болюсы и короткие инфузии из вкладок входят объёмом без состава, поэтому ниже СУГ и электролиты помечены неполными; при периферическом доступе такой объём блокирует печать (правило расчёта ПП).</div>':'')+(L.length?'':'<div class="hint">Пока пусто. Когда на вкладке препарата готов расчёт приготовления (у инотропов — введена скорость), назначение появится здесь и войдёт в расчёт ПП.</div>');
+ if(box.innerHTML!==h){box.innerHTML=h;if(fk){const i=box.querySelector('[data-ordt="'+CSS.escape(fk)+'"]');if(i){i.focus();const v=i.value.length;try{i.setSelectionRange(v,v)}catch(e){}}}}}
+// x — запись orders.js или null (расчёт заблокирован / отменён). Убранное врачом не возвращается, пока расчёт не изменится.
+function ordSet(key,x,quiet){const cur=ORD.get(key);let ch=false;if(!x){if(cur){ORD.delete(key);delete ORD_T[key];ch=true}}else if(ORD_OFF[key]!==x.sig){delete ORD_OFF[key];if(!cur||cur.sig!==x.sig){if(cur)delete ORD_T[key];ORD.set(key,x);ch=true}}if(ch&&!quiet&&typeof render==='function')render();return ch}
+function ordChip(key){const x=ordLast.list.find(y=>y.key===key);if(!x)return `<div class="ord-c no">${ORD_OFF[key]?'Убрано из листа назначений. Измените расчёт, чтобы назначить снова.':'В лист назначений не передано: расчёт не готов или заблокирован.'}</div>`;
+ return `<div class="ord-c st-${x.state}">${x.state==='ok'?'✓ В листе назначений ПП: '+esc(ordVol(x)):x.state==='info'?'В листе назначений: '+esc(x.reason):'В листе назначений, но не учтено: '+esc(x.reason)}</div>`}
+function ordPrefillW(k){const w=$('weight').value.trim();if(!(n(w)>0))return;const sel={abx:'#ab-w',s3:'#s3-f [data-k="w"]',ely:'#ely-f [data-k="w"]',s5:'#s5-f [data-k="w"]'}[k];const el=sel&&document.querySelector(sel);if(el&&el.value.trim()===''){el.value=w;el.dispatchEvent(new Event('input',{bubbles:true}))}}
 function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
- const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
+ ordRender();const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
  steps(o,r);
- let h='';if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
+ let h=ordLast.blockers.map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
  const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx});
  h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg warn">${esc(s)}</div>`).join('')+px.map(x=>`<div class="msg warn" data-pnw="${x.key}"><b>Предупреждение:</b> ${esc(x.text)}</div>`).join('')+r.notes.map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
  if(!r.error)h+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
@@ -174,8 +201,8 @@ function render(){
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
- const okp=printAllowed(r,pc);$('print').disabled=!okp;document.body.classList.toggle('noprint-all',!okp);
- $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
+ const okp=printAllowed(r,pc)&&!ordLast.blockers.length;$('print').disabled=!okp;document.body.classList.toggle('noprint-all',!okp);
+ $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div>${(()=>{const t=ordPrintLine(ordLast.list);return t?`<div class="ord-p">${esc(t)}</div>`:''})()}<div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
  $('sheet').querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
  monRender();fit();
 }
@@ -236,7 +263,8 @@ function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').val
  const r=abxPrep(id,d,{patient:p,scheme:sc,optionIndex:po.value===''?undefined:Number(po.value),infusionMin:abxN($('ab-pm').value),recipe:$('ab-pr')?$('ab-pr').value:undefined,access:$('ab-pa')?$('ab-pa').value||undefined:undefined});let h='';
  if(r.blocked)h+=`<span class="ab-s bad">мл не считаются</span> ${esc(r.blocked)}`;
  else h+=`<div class="ab-o">Взять <b>${abxF(r.volumeMl,3)} мл</b> раствора ${abxF(r.finalConcMgMl,2)} мг/мл (конечный объём ${abxF(r.finalMl,1)} мл); ${r.rateMlH===undefined?'<b>скорость не выдаётся</b> (время инфузии не подтверждено источником)':'скорость <b>'+abxF(r.rateMlH,2)+' мл/ч</b>'}${r.provisional?' · <i>схема предварительная</i>':''}</div>`+(r.reconstitute?`<div class="ab-i">1) восстановление: флакон ${r.reconstitute.vialMg} мг + ${abxF(r.reconstitute.addMl,1)} мл (${esc(r.reconstitute.diluent)}) → ${abxF(r.reconstitute.concMgMl,1)} мг/мл<br>2) разведение: взять ${abxF(r.dilute.drawMl,1)} мл + ${abxF(r.dilute.addMl,1)} мл (${esc(r.dilute.diluent)}) → ${abxF(r.dilute.finalMl,1)} мл, ${abxF(r.dilute.finalConcMgMl,1)} мг/мл</div>`:'')+(r.warnings||[]).map(w=>`<div class="ab-w">${esc(w)}</div>`).join('');
- if((r.reference||[]).length)h+=`<div class="ab-i"><b>Справочно (ANMF, не для расчёта):</b><br>${r.reference.map(esc).join('<br>')}</div>`;e.innerHTML=h}
+ if((r.reference||[]).length)h+=`<div class="ab-i"><b>Справочно (ANMF, не для расчёта):</b><br>${r.reference.map(esc).join('<br>')}</div>`;e.innerHTML=h;
+ if(r.blocked)ordSet('abx:'+id,null);else{const opt=((pl.schemes[sc]||{}).options||[]).find(o=>o.label===r.option);ordSet('abx:'+id,ordAbx({id,name:ABX[id].name,prep:r,opt,doseMg:d,kg:p.kg}))}e.insertAdjacentHTML('beforeend',ordChip('abx:'+id))}
 function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Object.values(ABX).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('ab-i').innerHTML+=INDICATIONS.map(k=>`<option value="${k}">${esc(IND_RU[k])}</option>`).join('')}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
@@ -287,9 +315,10 @@ function s3PrepRun(){const e=$('s3p-out'),id=$('s3-d').value,sc=$('s3p-s').value
  if(!sc){e.innerHTML='<div class="ab-i">Выберите схему источника: объём зависит от выбранной схемы, показания и дозы.</div>';return}
  if(d===undefined){e.innerHTML='<div class="ab-i">Введите дозу в мг (по выбранному варианту схемы).</div>';return}
  const oi=$('s3p-o').value,r=s3Prep(id,d,{patient:s3Read(),scheme:sc,route:$('s3p-r').value,optionIndex:oi===''?undefined:Number(oi),infusionMin:abxN($('s3p-i').value),loadingDoseApproved:$('s3p-la').value==='1'?true:undefined});
- if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
+ if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;ordSet('s3:'+id,null);e.insertAdjacentHTML('beforeend',ordChip('s3:'+id));return}
  let h=`<div class="ab-o">Объём: <b>${s3uRu(r.volumeMl,2)} мл</b>${r.mlPerKg?' ('+s3uRu(r.mlPerKg,2)+' мл/кг)':''}${r.rateMlH!==undefined?'; скорость <b>'+s3uRu(r.rateMlH,1)+' мл/ч</b>':''} · концентрация ${s3uRu(r.stockMgMl,2)} мг/мл${r.provisional?' · <i>схема предварительная</i>':''}</div>`;
- for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h}
+ for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h;
+ {const pt=s3Read(),pl=s3Plan(id,pt),scs=pl.schemes&&pl.schemes[sc],opt=scs&&(scs.options||[]).find(o=>r.option===o.label||String(r.option).startsWith(o.label+' — день'));ordSet('s3:'+id,ordS3({id,name:S3_NAMES[id],prep:r,opt,route:$('s3p-r').value,kg:pt.kg}))}e.insertAdjacentHTML('beforeend',ordChip('s3:'+id))}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#s3-f'))s3Render();else if(t.id&&t.id.slice(0,3)==='s3p')s3PrepRun()});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='s3-d'){s3Fields();s3Render()}else if(t.closest&&t.closest('#s3-f'))s3Render();else if(t.id==='s3p-s'||t.id==='s3p-o'||t.id==='s3p-r')s3Render()});
 
@@ -338,14 +367,15 @@ function elyuPrepRun(){const e=$('elyp-out'),id=$('ely-d').value,sc=$('elyp-s').
  const o={patient:elyuRead(),scheme:sc,optionIndex:oi===''?undefined:Number(oi),infusionMin:n('t'),finalVolumeMl:n('fv'),mmol:n('mmol'),volumeMl:n('vol'),doseMg:n('doseMg'),girMgKgMin:n('gir'),concMgMl:n('conc'),timesPerDay:n('timesPerDay'),access:g('access')||undefined,ecgMonitoring:abxB(g('ecgMonitoring')),diluent:g('diluent')||undefined,prevMmolKg24h:n('prevMmolKg24h'),noCentralAccessException:abxB(g('noCentralAccessException')),doctorConfirmed:abxB(g('doctorConfirmed')),concConfirmed:abxB(g('concConfirmed')),otherGirMgKgMin:n('otherGirMgKgMin'),dailyFluidLimitMl:n('dailyFluidLimitMl'),otherInfusionsMlDay:n('otherInfusionsMlDay')};
  if(n('saltMgMl')!==undefined)o.product={saltMgMl:n('saltMgMl'),form:g('form')||undefined,fromInstruction:abxB(g('ins'))===true};
  const r=elyPrep(id,o);
- if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
+ if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;ordSet('ely:'+id,null);e.insertAdjacentHTML('beforeend',ordChip('ely:'+id));return}
  let h='<div class="ab-o">';
  if(r.stockMl!==undefined)h+=`Доза: <b>${abxF(r.mmol,3)} ммоль ${esc(r.elem)}</b> = ${abxF(r.mEq,3)} мЭкв = ${abxF(r.mgElem,1)} мг элемента = ${abxF(r.mgSalt,1)} мг соли<br>Набрать концентрат <b>${abxF(r.stockMl,3)} мл</b> + разбавитель ${abxF(r.diluentMl,3)} мл до ${abxF(r.finalVolumeMl,2)} мл<br>Конечная концентрация: <b>${abxF(r.finalConcMmolL,1)} ммоль/л</b> (${abxF(r.finalConcSaltMgMl,2)} мг соли/мл)<br>Скорость: <b>${abxF(r.rateMlH,2)} мл/ч</b> (${abxF(r.rateMmolKgH,3)} ммоль/кг/ч) за ${abxF(r.infusionMin,0)} мин`;
  else if(r.mmolNa!==undefined)h+=`Объём <b>${abxF(r.volumeMl,1)} мл</b> (${abxF(r.mlPerKg,1)} мл/кг; ${abxF(r.mmolNa,2)} ммоль Na); ${r.rateMlH===undefined?esc(r.rateNote||'скорость не задана'):'скорость <b>'+abxF(r.rateMlH,1)+' мл/ч</b>'}`;
  else if(r.girMgKgMin!==undefined)h+=`GIR ${abxF(r.girMgKgMin,2)} мг/кг/мин при ${abxF(r.concMgMl,0)} мг/мл → скорость <b>${abxF(r.rateMlH,2)} мл/ч</b>; суммарный GIR ${abxF(r.totalGirMgKgMin,2)}; осмолярность ≈${abxF(r.osmolarityMosmL,0)} мосм/л`;
  else if(r.doseMg!==undefined)h+=`Доза ${abxF(r.doseMg,0)} мг = <b>${abxF(r.volumeMl,2)} мл 10 %</b> (${abxF(r.mlPerKg,2)} мл/кг)`;
  else h+=`Доза ${abxF(r.mmol,3)} ммоль Na = <b>${abxF(r.volumeMl,2)} мл</b> 0,9 %; скорость <b>${abxF(r.rateMlH,2)} мл/ч</b> (суточная инфузия)`;
- h+='</div>';for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h}
+ h+='</div>';for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h;
+ ordSet('ely:'+id,ordEly({id,name:ELY_NAMES[id],prep:r,diluent:g('diluent')||undefined,kg:o.patient.kg}));e.insertAdjacentHTML('beforeend',ordChip('ely:'+id))}
 function elyuPn(){const c=['Na','K','Cl','Ca','Mg'];$('elyn-f').innerHTML=[['w','Масса, г'],['ga','ГВ, нед'],['gd','ГВ, дни'],['pn','Возраст, сут']].map(([k,l])=>`<label>${l}<input data-n="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')+`<label>Фаза<select data-n="phase"><option value="">—</option>${ELYU_PH.map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select></label><label>Группа табл. 6 (Ca, Mg)<select data-n="group"><option value="">—</option>${ELYU_GR.map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select></label>`+c.map(x=>`<label>${x}: в ПП, ммоль/кг/сут<input data-n="${x}p" inputmode="decimal" autocomplete="off"></label><label>${x}: допол., ммоль/кг/сут<input data-n="${x}e" inputmode="decimal" autocomplete="off"></label>`).join('')}
 function elyuPnRun(){const g=k=>{const x=document.querySelector('#elyn-f [data-n="'+k+'"]');return x?x.value:''},w=abxN(g('w'));
  const p={kg:w===undefined?undefined:w/1000,gaW:abxN(g('ga')),gaD:abxN(g('gd')),pnaD:abxN(g('pn')),phase:g('phase')||undefined,group:g('group')||undefined},it={};
@@ -409,7 +439,7 @@ function s5PrepRun(){const e=$('s5p-out'),id=$('s5-d').value,sc=$('s5p-s').value
  if(!sc){e.innerHTML='<div class="ab-i">Выберите схему источника: объём зависит от схемы, показания и дозы.</div>';return}
  if(d===undefined){e.innerHTML='<div class="ab-i">Введите дозу в единицах выбранного варианта схемы (мг, мл, г, ЕД — см. вариант).</div>';return}
  const oi=$('s5p-o').value,x=s5uRd('#s5p-f',(S5UP[id]||[]).concat(S5UP_COMMON),s5pVals),r=s5Prep(id,d,{patient:s5Read(),scheme:sc,optionIndex:oi===''?undefined:Number(oi),...x});
- if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;return}
+ if(r.blocked){e.innerHTML=`<span class="ab-s bad">заблокировано</span> ${esc(r.blocked)}`;ordSet('s5:'+id,null);e.insertAdjacentHTML('beforeend',ordChip('s5:'+id));return}
  let h='<div class="ab-o">';const parts=[];
  if(r.volumeMl!==undefined)parts.push(`объём: <b>${abxF(r.volumeMl,2)} мл</b>${r.mlPerKg?' ('+abxF(r.mlPerKg,2)+' мл/кг)':''}`);
  if(r.capsules!==undefined)parts.push(`капсул: <b>${r.capsules}</b>`);
@@ -420,11 +450,12 @@ function s5PrepRun(){const e=$('s5p-out'),id=$('s5-d').value,sc=$('s5p-s').value
  if(r.dailyMlKg!==undefined)h+=`<div class="ab-i">суточный объём ${abxF(r.dailyMlKg,1)} мл/кг (в пределах подтверждённого бюджета)</div>`;
  if(r.confirmedSource)h+=`<div class="ab-i">подтверждено: ${esc(r.confirmedSource)}</div>`;
  for(const k of ['rateBlocked','dilutionBlocked'])if(r[k])h+=`<div class="ab-w">${esc(r[k])}</div>`;
- for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h}
+ for(const w of r.warnings||[])h+=`<div class="ab-w">${esc(w)}</div>`;e.innerHTML=h;
+ {const pt=s5Read(),pl=s5Plan(id,pt),scs=pl.schemes&&pl.schemes[sc],opts=scs&&scs.options||[],idx=oi===''?(opts.length===1?0:-1):Number(oi);ordSet('s5:'+id,ordS5({id,name:S5_NAMES[id],prep:r,opt:opts[idx],dose:d,kg:pt.kg}))}e.insertAdjacentHTML('beforeend',ordChip('s5:'+id))}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='s5-reset'){s5Fields(true);s5Render()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#s5-f'))s5Render();else if(t.closest('#s5p-f')||t.id==='s5p-d')s5PrepRun()});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='s5-d'){s5Fields(true);s5Render()}else if(t.closest&&t.closest('#s5-f'))s5Render();else if(t.id==='s5p-s'||t.id==='s5p-o')s5Render();else if(t.closest&&t.closest('#s5p-f'))s5PrepRun()});
-function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();s5Render()}if(k==='ely'){elyuInit();elyuRender()}if(k==='abx'){abxInit();abxRender()}if(k==='s3'){s3Init();s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit();navSync(k)}
+function show(k){for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=kk!==k;$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k==='rules'||k==='drugs'||k==='ino'||k==='abx'||k==='s3'||k==='ely'||k==='s5';if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}fit();navSync(k)}
 $('tab-calc').onclick=()=>show('calc');$('tab-mon').onclick=()=>show('mon');$('tab-rules').onclick=()=>show('rules');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
@@ -447,14 +478,16 @@ $('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
 $('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
+$('ords').addEventListener('input',e=>{const k=e.target.dataset?e.target.dataset.ordt:undefined;if(k!==undefined)ORD_T[k]=e.target.value});
+$('ords').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ordx]');if(!b)return;const k=b.dataset.ordx,x=ORD.get(k);if(x)ORD_OFF[k]=x.sig;ORD.delete(k);delete ORD_T[k];if(k.startsWith('ino:')){const i=$('ir-'+k.slice(4));if(i)i.value='';delete ORD_OFF[k];inoRender()}render()});
 // аудит AUD-18/24: «Новый пациент» очищает поля всех разделов; при закрытии вкладки с введёнными данными — предупреждение браузера
 const KEEP_SEL=['ab-d','s3-d','ely-d','s5-d'];
-function hasPatientData(){return [...document.querySelectorAll('main input,main select')].some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.id==='date'||e.id==='dq'||KEEP_SEL.includes(e.id)||e.tagName==='SELECT'?false:String(e.value).trim()!=='')||Object.keys(s3Vals).concat(Object.keys(elyuVals),Object.keys(s5Vals)).some(k=>String((s3Vals[k]??elyuVals[k]??s5Vals[k])||'').trim()!=='')}
+function hasPatientData(){return ORD.size>0||[...document.querySelectorAll('main input,main select')].some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.id==='date'||e.id==='dq'||KEEP_SEL.includes(e.id)||e.tagName==='SELECT'?false:String(e.value).trim()!=='')||Object.keys(s3Vals).concat(Object.keys(elyuVals),Object.keys(s5Vals)).some(k=>String((s3Vals[k]??elyuVals[k]??s5Vals[k])||'').trim()!=='')}
 function newPatient(){if(hasPatientData()&&!confirm('Очистить все поля всех разделов для нового пациента? Введённые данные не сохраняются.'))return;
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();const rows=$('infs').tBodies[0].rows;while(rows.length>1)rows[rows.length-1].remove();
  for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
- accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';
+ ORD.clear();for(const V of [ORD_T,ORD_OFF])for(const k of Object.keys(V))delete V[k];accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';
  if($('s3-d').options.length)s3Fields();if($('ely-d').options.length){elyuFields();if(typeof elyuPn==='function')elyuPn()}if($('s5-d').options.length)s5Fields(true);
  render();const cur=Object.keys(NAV).find(k=>!$(tabs[k][0]).hidden)||'calc';show(cur);window.scrollTo(0,0);
  const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800)}
@@ -528,13 +561,15 @@ function inoInit(){
 function inoChip(c){return `<div class="${c.level==='ok'?'dg-st':c.level==='above-all'?'dg-bad':'dg-agree'}" style="${c.level==='ok'?'margin:4px 0 0':c.level==='below'?'background:#f3f5f7;border-color:#dde3e9;color:#5b6f80;list-style:none;padding:5px 9px':'list-style:none;padding:5px 9px;margin:4px 0 0'}">${c.level==='ok'?'<span class="ok">'+esc(c.msg)+'</span>':esc(c.msg)}</div>`}
 function inoRender(){
   if(!$('ino').children.length)inoInit();
-  const kg=n($('iw').value)/1000;const runs=[];
+  const kg=n($('iw').value)/1000;const runs=[];let och=false;
   for(const x of INO){
     const p=inoPrep(x,kg),r=n($('ir-'+x.id).value),dIn=n($('id-'+x.id).value),act=$('ir-'+x.id).value.trim()!=='';
-    if(p.blocked){if(act)runs.push({item:x,active:true,run:{blocked:p.blocked}});$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
+    if(p.blocked){och=ordSet('ino:'+x.id,null,true)||och;if(act)runs.push({item:x,active:true,run:{blocked:p.blocked}});$('ip-'+x.id).innerHTML=`<b>Расчёта нет:</b> ${esc(p.blocked)}`;$('io-'+x.id).innerHTML='';$('it-'+x.id).innerHTML='';continue}
     const b=inoBackCheck(x,kg);
     $('ip-'+x.id).innerHTML=(p.referenceOnly?`<div class="dg-agree" style="margin:0 0 4px"><b>Справочный расчёт.</b> ${esc(p.referenceNote)}.</div>`:'')+`Набрать <b>${dfmt(p.drugMl)} мл</b> препарата + <b>${esc(x.solvent)} ${dfmt(p.solventMl)} мл</b> = ${p.finalMl} мл.<br>Конечная концентрация: <b>${dfmt(p.concUgMl)} мкг/мл</b> (${dfmt(p.concUgMl/1000)} мг/мл); 1 мл/ч = <b>${dfmt(inoDoseFromRate(x,kg,1))} мкг/кг/мин</b>.<br><span class="dg-tag">Обратная проверка: ${dfmt(b.got)} мкг/кг/мин при расходе 12 мл за 24 ч (ожидается ${dfmt(b.expected)}) — ${b.ok?'сходится':'НЕ СХОДИТСЯ'}</span>`;
     let out='';
+    const strictOk=!Number.isNaN(numStrict($('ir-'+x.id).value))&&!Number.isNaN(numStrict($('iw').value));
+    och=ordSet('ino:'+x.id,r>0&&strictOk?(()=>{const q=inoRun(x,kg,r);return q.blocked?null:ordIno({item:x,run:q,rate:r,kg})})():null,true)||och;
     if(r>0){const q=inoRun(x,kg,r);
       runs.push({item:x,active:true,run:q});
       if(q.blocked)out=`<div class="dg-bad">${esc(q.blocked)}</div>`;
@@ -546,12 +581,14 @@ function inoRender(){
     const cls=l=>l==='ok'?'':l==='above-all'?'bad':l==='below'?'low':'mid';
     $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateForDose(x,kg,v).rateMlH)}</td></tr>`).join('')}</table>`;
   }
-  const tot=inoSummary(runs);{const g=tot.any&&!tot.incomplete&&tot.gir>0&&Math.abs(n($('iw').value)-n($('weight').value))<0.5?tot.gir:null;if(g!==inoGirCtx){inoGirCtx=g;if(typeof render==='function'&&last)render()}}$('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно, в расчёт ПП не передаётся)</h3>`+(tot.incomplete?`<div class="dg-bad" style="margin:0 0 6px"><b>Суммарный объём неполный.</b> Не вошли: ${tot.excluded.map(e=>esc(e.name)+' ('+esc(e.reason)+')').join('; ')}. Не использовать как итог, для остатка жидкости и в расчёте ПП.</div>`:'')+(tot.any&&kg>0&&!weightProblem(kg)?`${tot.referenceOnly?'<p class="dg-hint" style="margin:0 0 6px"><b>Справочный расчёт:</b> концентрации допамина и добутамина взяты из перечня отделения, инструкции производителей не сверены.</p>':''}<p style="margin:0">${tot.incomplete?'<b>Частичная сумма по вошедшим позициям (не итог):</b> ':''}Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
+  // лист назначений: инотропы входят в ПП строками «Инфузии» (их глюкоза уже в СУГ ядра — отдельный справочный учёт inoGirCtx больше не нужен)
+  if(och)render();for(const x of INO)if($('ir-'+x.id).value.trim()!=='')$('io-'+x.id).insertAdjacentHTML('beforeend',ordChip('ino:'+x.id));
+  const tot=inoSummary(runs);$('ino-tot').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Суммарно по введённым скоростям (справочно; в расчёт ПП инотропы входят через лист назначений)</h3>`+(tot.incomplete?`<div class="dg-bad" style="margin:0 0 6px"><b>Суммарный объём неполный.</b> Не вошли: ${tot.excluded.map(e=>esc(e.name)+' ('+esc(e.reason)+')').join('; ')}. Не использовать как итог и для остатка жидкости; заблокированные позиции в лист назначений не переданы.</div>`:'')+(tot.any&&kg>0&&!weightProblem(kg)?`${tot.referenceOnly?'<p class="dg-hint" style="margin:0 0 6px"><b>Справочный расчёт:</b> концентрации допамина и добутамина взяты из перечня отделения, инструкции производителей не сверены.</p>':''}<p style="margin:0">${tot.incomplete?'<b>Частичная сумма по вошедшим позициям (не итог):</b> ':''}Жидкость из лекарственных инфузий: <b>${dfmt(tot.ml)} мл/сут</b> (${dfmt(tot.mlKg)} мл/кг/сут). Na и Cl из NaCl 0,9%: по <b>${dfmt(tot.na)} ммоль/сут</b> (${dfmt(tot.naKg)} ммоль/кг/сут). Глюкоза из 5% растворителя Карденора: <b>${dfmt(tot.glu)} мг/сут</b> (${dfmt(tot.gluKg)} мг/кг/сут), СУГ ${dfmt(tot.gir)} мг/кг/мин.</p><p class="dg-hint" style="margin:6px 0 0">Учёт этого вклада в общей жидкости и СУГ расчёта ПП будет включён после медицинской и фармацевтической валидации.</p>`:'<p class="dg-hint" style="margin:0">Введите скорость хотя бы для одного препарата.</p>');
   $('ino-fnd').innerHTML=`<h3 style="margin:0 0 6px;font-size:14px">Расхождения и вопросы для согласования с врачом (схема не изменена)</h3><ul class="dg-agree" style="margin:0">${inoFindings().map(f=>`<li><b>${f.id}.</b> ${esc(f.text)}</li>`).join('')}</ul>`;
 }
 inoInit();
 $('iw').addEventListener('input',()=>{inoEdited=$('iw').value.trim()!=='';if(!inoEdited)syncInoW();inoSrc();inoRender()});
-$('weight').addEventListener('input',()=>{syncInoW();if(!$('view-ino').hidden)inoRender()});
+$('weight').addEventListener('input',()=>{syncInoW();inoRender()});
 
 // Кормление по часам: нажатие на «Энтерально» открывает сетку кормлений отделения; в каждой ячейке можно писать суммой («10+2,0»); сумма идёт в «Энтерально, мл/сут».
 (function(){

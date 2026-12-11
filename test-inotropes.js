@@ -139,7 +139,7 @@ function run(test, close) {
   });
   test('ино: статус формул — department/pending_validation; клиническая готовность false; вклад в жидкость и СУГ ПП не передаётся', () => {
     for (const x of INO) { assert.equal(x.status, 'department/pending_validation'); assert.deepEqual(x.validation, { medical: null, pharmaceutical: null }); }
-    assert.equal(I.INO_CLINICAL_READY, false); assert.equal(I.INO_FEED_TO_PN, false); assert.equal(I.INO_FINAL_ML, 12);
+    assert.equal(I.INO_CLINICAL_READY, false); assert.equal(I.INO_FEED_TO_PN, true); // решение врача 11.12.2026: только через лист назначений (test-orders.js) assert.equal(I.INO_FINAL_ML, 12);
     for (const f of ['core.js', 'rules.js']) if (fs.existsSync(path.join(__dirname, f))) assert.ok(!/inotrop|inoPrep|inoRun/i.test(read(f)), f + ' не должен знать об инотропах');   // в пакете проверки ядра нет
   });
   test('ино: расхождения для врача — соль и основание, делитель Карденора, режим 0,5 мл/ч, сравнение с ANMF; схема не изменена', () => {

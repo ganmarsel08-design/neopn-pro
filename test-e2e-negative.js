@@ -115,9 +115,9 @@ function run(test, close) {
       }
     }
   });
-  test('ФИНАЛ: данные инотропов не уходят в ПП и «Обход»; неполная сумма не используется для остатка жидкости', () => {
+  test('ФИНАЛ: данные инотропов идут в ПП только через лист назначений (решение врача 11.12.2026), в «Обход» не уходят; неполная сумма не используется для остатка жидкости', () => {
     const fs = require('node:fs'), path = require('node:path');
-    assert.equal(I.INO_FEED_TO_PN, false);
+    assert.equal(I.INO_FEED_TO_PN, true);
     for (const f of ['stage5.js', 'stage3.js', 'electrolytes.js', 'antibiotics.js', 'core.js', 'rules.js']) if (fs.existsSync(path.join(__dirname, f))) assert.ok(!/inoSummary|inoFluidForBalance|inoTotals|inoRun\b/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ' использует данные инотропов');
     const adr = I.INO[0], dopa = I.INO[1];
     const s = I.inoSummary([{ item: adr, active: true, run: I.inoRun(adr, 2, 0.5) }, { item: dopa, active: true, run: I.inoRun(dopa, 2, 0.5) }]);
