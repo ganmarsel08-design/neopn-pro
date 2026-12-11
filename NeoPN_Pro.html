@@ -4078,7 +4078,7 @@ function nazView(){nazInit();const v=nazPtV(),p=nazPatient(v),men=$('nz-men').ch
 // Растворы-носители (11.12.2026): готовый раствор заполняет состав сам (шаблон INF_PRESETS), «другой раствор» — весь состав вручную.
 // Порядок полей не важен: значения читаются по data-f. Состав шаблона предложен разработчиком, сверяется с флаконом отделения.
 const INF_F=['name','rate','hours','glucose','start','na','k','ca','mg','cl','osm'];
-const INF_PRESETS={glu10:{name:'Глюкоза 10%',glucose:10,na:0,k:0,ca:0,mg:0,cl:0,osm:555,confirmed:false},nacl09:{name:'NaCl 0,9%',glucose:0,na:0.154,k:0,ca:0,mg:0,cl:0.154,osm:308,confirmed:false}};
+const INF_PRESETS={glu10:{name:'Глюкоза 10%',glucose:10,na:0,k:0,ca:0,mg:0,cl:0,osm:555,confirmed:true},nacl09:{name:'NaCl 0,9%',glucose:0,na:0.154,k:0,ca:0,mg:0,cl:0.154,osm:308,confirmed:true}};
 const INF_COMP=[['glucose','глюкоза, %',''],['na','Na, ммоль/мл','0'],['k','K, ммоль/мл','0'],['ca','Ca, ммоль/мл','0'],['mg','Mg, ммоль/мл','0'],['cl','Cl, ммоль/мл','—'],['osm','осмолярность, мОсм/л','—']];
 function infCompText(x){const t=[x.glucose>0?'глюкоза '+f(x.glucose,1)+'%':'без глюкозы'];for(const k of ['na','k','ca','mg','cl'])if(x[k]>0)t.push(k[0].toUpperCase()+k.slice(1)+' '+f(x[k],3)+' ммоль/мл');t.push(f(x.osm,0)+' мОсм/л');return t.join(' · ')}
 function infAdd(key,v){const P=key?INF_PRESETS[key]:null,tr=document.createElement('tr'),num='type="number" step="any" inputmode="decimal"',val=k=>esc(v&&v[k]!==undefined?v[k]:'');
