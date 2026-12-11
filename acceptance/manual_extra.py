@@ -1,5 +1,5 @@
 # Независимый ручной пересчёт для автодоз, инфузий, пикового СУГ, периферического доступа и Ca/P. Ядро NeoPN Pro НЕ используется.
-# Автодозы по суткам — схема отделения: Аминовен 1,5 г/кг +0,5/сут до 4; Смофлипид 1,5 г/кг +0,5/сут до 3,5.
+# Автодозы по суткам — схема отделения: Аминовен 1,5 г/кг +0,5/сут до 4; Смофлипид 1,5 г/кг +0,5/сут до 3,5, за вычетом жира молока (D1, решение врача 2026-12-09).
 import json, os
 from manual import MILK
 d=os.path.dirname(os.path.abspath(__file__))
@@ -9,7 +9,7 @@ def calc(c):
     fatKg=c['fat'] if c.get('fat') is not None else min(3.5,1.5+0.5*(c['dol']-1))
     kc,pr,ft,cb=MILK[c['milk']] if c['milk'] else (0,0,0,0); q=ent/100
     aa_g=aaKg*kg-pr*q; skipped=aa_g<0.5*kg; aa_g=0 if skipped else aa_g; aa=aa_g/0.1
-    fat=fatKg*kg/0.2; ca=c['ca']*kg; lytes=c['dol']>=4
+    fat_g=max(0,fatKg*kg-ft*q); fatKg=fat_g/kg; fat=fat_g/0.2; ca=c['ca']*kg; lytes=c['dol']>=4
     na=c['na']*kg/1.711 if lytes else 0; k=c['k']*kg/0.537 if lytes else 0; mg=c['mg']*kg/1.01 if lytes else 0
     inf=c.get('infusions',[]); vol=sum(i['rate']*i['hours'] for i in inf); medG=sum(i['rate']*i['hours']*i['glucose']/100 for i in inf)
     main=iv-vol-fat; rest=main-aa-ca-na-k-mg
