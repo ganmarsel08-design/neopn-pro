@@ -263,10 +263,20 @@ function render(){
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
  const okp=printAllowed(r,pc)&&!ordLast.blockers.length;$('print').disabled=!okp;document.body.classList.toggle('noprint-all',!okp);
- $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div>${(()=>{const t=ordPrintLine(ordLast.list);return t?`<div class="ord-p">${esc(t)}</div>`:''})()}<div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
+ $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
  $('sheet').querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
- monRender();fit();
+ ordFillSheet();monRender();fit();
 }
+// Назначения вкладок — в таблицы бланка: «Парентеральные введения» (строки 19–29) и «Текущие назначения» (31–35), как в Excel отделения.
+// Инотропы и растворы остаются в блоке инфузий ПП. Что не поместилось — строкой под бланком.
+const ORD_SHEET={par:[19,29],cur:[31,35]};
+function gridMap(t){const m={},occ={},L=n=>{let s='';n++;while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
+ [...t.rows].forEach((tr,ri)=>{let c=0;for(const td of tr.cells){while(occ[ri+','+c])c++;for(let i=0;i<td.rowSpan;i++)for(let j=0;j<td.colSpan;j++)occ[(ri+i)+','+(c+j)]=1;m[L(c)+(ri+1)]=td;c+=td.colSpan}});return m}
+function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-over');if(!t||!ov)return;const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
+ for(const [k,want] of [['par',true],['cur',false]]){const [a,b]=ORD_SHEET[k];let r=a;
+  for(const x of rows.filter(y=>y.par===want)){if(r>b){rest.push(x.key);continue}
+   for(const [col,v] of [['A',x.hours],['E',x.route],['I',x.name],['R',x.dose],['V',x.dil]]){const td=g[col+r];if(td){td.textContent=v;td.style.whiteSpace='nowrap';td.style.overflow='visible'}}r++}}
+ const line=rest.length?ordPrintLine(ordLast.list.filter(x=>rest.includes(x.key))).replace(/^Назначено во вкладках препаратов: /,'Не поместилось в таблицу: '):'';ov.textContent=line;ov.hidden=!line}
 function fit(print){document.querySelectorAll('.pz').forEach(z=>{z.style.zoom='';const w=print?1070:Math.max(300,z.parentElement.clientWidth);const t=z.firstElementChild;if(!t||!t.offsetWidth)return;let k=Math.min(1,(w-2)/t.offsetWidth);if(print)k=Math.min(k,(z.closest('#view-mon')?738:692)/t.offsetHeight);z.style.zoom=k})}
 addEventListener('resize',()=>fit());addEventListener('beforeprint',()=>fit(true));addEventListener('afterprint',()=>fit());
 function steps(o,r){const a=calculate(Object.fromEntries(Object.entries(o).filter(([k])=>!STEPS.some(s=>s[0]===k)))),A=a.ml||{},kg=r.kg,S=RULES.sol;
