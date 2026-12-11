@@ -56,21 +56,48 @@ const ordSameName = (a, b) => { const x = ordNorm(a), y = ordNorm(b); return x.l
 function ordMk(x) {
   const o = { key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
     perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note,
-    maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx };
+    maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx, prep: x.prep };
   if (o.kind === 'bolus' && o.dayMl === undefined && o.times !== undefined && ordPos(o.perDoseMl)) o.dayMl = o.perDoseMl * o.times;
   o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.maxTimes, o.partial, o.ctx]);
   return o;
 }
 
+// Разведение для медсестёр (просьба врача 11.12.2026): рецепт целиком из данных вкладки — чем развести, до какой концентрации и сколько ввести.
+// Новых составов здесь нет: текст собирается только из полей приготовления, которые уже посчитала вкладка. Нет данных — undefined, печатается как раньше.
+function ordAbxPrep(p, stockMgMl, recipe) {
+  if (!p || !ordPos(p.volumeMl) || !ordPos(p.finalConcMgMl)) return undefined;
+  const give = 'ввести ' + ordF(p.volumeMl) + ' мл' + (ordPos(p.rateMlH) ? ' за ' + ordF(p.volumeMl / p.rateMlH * 60, 0) + ' мин' : '');
+  const r = p.reconstitute, d = p.dilute;
+  if (r && d && ordPos(r.vialMg) && ordPos(r.addMl) && ordPos(r.concMgMl) && ordPos(d.drawMl) && ordPos(d.addMl))
+    return `флакон ${ordF(r.vialMg)} мг + ${ordF(r.addMl, 1)} мл ${r.diluent} → ${ordF(r.concMgMl, 1)} мг/мл; ${ordF(d.drawMl, 1)} мл + ${ordF(d.addMl, 1)} мл ${d.diluent} → ${ordF(p.finalConcMgMl)} мг/мл; ${give}`;
+  if (recipe && ordPos(stockMgMl) && ordPos(recipe.drawMl) && ordPos(recipe.addMl) && Math.abs(recipe.finalConcMgMl - p.finalConcMgMl) < 1e-9)
+    return `р-р ${ordF(stockMgMl)} мг/мл: ${ordF(recipe.drawMl, 1)} мл + ${ordF(recipe.addMl, 1)} мл ${recipe.diluent} → ${ordF(p.finalConcMgMl)} мг/мл; ${give}`;
+  if (!r && !d && Math.abs(p.finalMl - p.volumeMl) < 1e-9) return `р-р ${ordF(p.finalConcMgMl)} мг/мл; ${give}`;
+  return undefined;
+}
+// «Назначения»: порошок — «флакон + мл → концентрация», готовый раствор — его концентрация; затем сколько набрать.
+function ordNazPrep(x) {
+  const st = x && x.stock;
+  if (!st || !ordPos(st.mgMl) || !x.ml || !ordPos(x.ml[0])) return undefined;
+  const u = x.u === 'ЕД' ? 'ЕД' : 'мг';
+  return (/\+/.test(st.l) ? `флакон ${st.l} → ${ordF(st.mgMl)} ${u}/мл` : st.l) + '; набрать ' + ordF(x.ml[0]) + ' мл';
+}
+// Инотропы: шприц как во вкладке (препарат + растворитель до конечного объёма) и скорость.
+function ordInoPrep(item, prep, rate, dose) {
+  if (!item || !prep || prep.blocked || !ordPos(prep.drugMl) || !(prep.solventMl >= 0) || !ordPos(prep.finalMl) || !ordPos(rate)) return undefined;
+  return `шприц: ${ordF(prep.drugMl)} мл препарата + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
+}
+
 // Антибиотики: в/в (приготовление считается только для в/в). Кратность — из интервала варианта; нагрузочная доза и интервал по ТЛМ — решает врач.
-function ordAbx({ id, name, prep, opt, doseMg, kg, ctx }) {
+function ordAbx({ id, name, prep, opt, doseMg, kg, ctx, stockMgMl, recipe }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
+  const how = ordAbxPrep(prep, stockMgMl, recipe);
   const inRange = opt && opt.doseMg && doseMg >= opt.doseMg.lo - 1e-9 && doseMg <= opt.doseMg.hi + 1e-9;
   const loading = !!(opt && ordPos(opt.loadingMg) && !inRange);
   const times = !opt || loading || opt.intervalNote ? undefined : ordTimes(opt.intervalH);
   let maxTimes = !opt ? undefined : loading ? 1 : ordMaxTimes(opt.intervalH);
   if (opt && ordPos(opt.maxDailyMgKg) && ordPos(kg) && ordPos(doseMg)) { const m = Math.floor(opt.maxDailyMgKg / (doseMg / kg) + 1e-9); maxTimes = maxTimes === undefined ? m : Math.min(maxTimes, m); }
-  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx,
+  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx, prep: how,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
 // «Назначения» (упрощённая вкладка, naznach.js): в/в болюс. Число введений за сутки — по интервалу протокола;
@@ -84,7 +111,7 @@ function ordNaz({ id, name, calc, schema, ctx }) {
   if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
   if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
   return ordMk({ key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
-    perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, note: notes.join('; ') || undefined });
+    perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, prep: ordNazPrep(x), note: notes.join('; ') || undefined });
 }
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
 function ordS3({ id, name, prep, opt, route, kg, ctx }) {
@@ -129,10 +156,10 @@ function ordS5({ id, name, prep, opt, dose, kg, ctx }) {
   return ordMk({ ...base, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
 }
 // Инотропы: непрерывно 24 ч; состав — растворитель, как во вкладке (глюкоза 5 % или NaCl 0,9 %). Вспомогательные вещества ампул не учитываются (как во вкладке).
-function ordIno({ item, run, rate, kg }) {
+function ordIno({ item, run, rate, kg, prep }) {
   if (!ordOk(run) || !ordPos(run.dayMl) || !ordPos(rate)) return null;
   return ordMk({ key: 'ino:' + item.id, module: 'ino', id: item.id, name: item.n, dose: ordF(rate) + ' мл/ч = ' + ordF(run.doseUgKgMin) + ' мкг/кг/мин', route: 'iv', kind: 'infusion', kg,
-    rateMlH: rate, dayMl: run.dayMl,
+    rateMlH: rate, dayMl: run.dayMl, prep: ordInoPrep(item, prep, rate, run.doseUgKgMin),
     inf: { rate, hours: 24, glucose: run.glucoseMg / run.dayMl / 10, na: run.naMmol / run.dayMl, k: 0, ca: 0, mg: 0, cl: run.clMmol / run.dayMl, osm: '' } });
 }
 
@@ -221,8 +248,8 @@ function ordPrintRows(list) {
   return (list || []).filter((x) => (x.state === 'ok' || x.state === 'info') && x.kind !== 'infusion').map((x) => {
     let dose = String(x.dose || ''), hours = '';
     const m = dose.match(/\s+(каждые [\d,]+ ч|2 раза в неделю)$/);
-    if (m) { hours = m[1] === '2 раза в неделю' ? '2 р/нед' : m[1]; dose = dose.slice(0, m.index); } else if (x.kind === 'cont') hours = '24 ч'; else if (x.times !== undefined) hours = '×' + x.times + '/сут';
-    const dil = x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
+    if (m) { hours = m[1] === '2 раза в неделю' ? '2 р/нед' : m[1].replace(/^каждые /, ''); dose = dose.slice(0, m.index); } else if (x.kind === 'cont') hours = '24 ч'; else if (x.times !== undefined) hours = '×' + x.times + '/сут';
+    const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
     return { par: ORD_PAR.includes(x.route), hours, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
 }
@@ -238,4 +265,18 @@ function ordFeedCells(slots, entMl) {
   return c;
 }
 
-if (typeof module !== 'undefined') module.exports = { ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };
+// Разведение инотропа на бланке: строка под его слотом «Инфузии» (II → 34, III → 36) пустая в бланке; туда печатается шприц.
+// Слоты — как в print-fill.js (33, 35, 38); у слота 38 строки ниже нет, там рецепт не печатается.
+const ORD_INF_PREP_ROW = { 0: 34, 1: 36 };
+function ordInfCells(infusions, list) {
+  const c = {};
+  (infusions || []).forEach((r, i) => {
+    const row = ORD_INF_PREP_ROW[i];
+    if (!row || !r) return;
+    const x = (list || []).find((y) => (y.state === 'ok' || y.state === 'info') && y.kind === 'infusion' && y.prep && y.name === r.name);
+    if (x) c['AI' + row] = x.prep;
+  });
+  return Object.keys(c).length ? c : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { ordInfCells, ordAbxPrep, ordNazPrep, ordInoPrep, ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };
