@@ -7,12 +7,16 @@
 // Число введений в сутки берётся из схемы, только если оно однозначно (интервал делит сутки нацело); иначе его вводит врач —
 // до этого объём не учитывается и печать блокируется. Масса во вкладке, не совпадающая с массой ПП, — тоже блок печати.
 // Введение не в/в (внутрь, в/м, интратрахеально, в глаза) показывается в листе и печати, но в объём ПП не входит.
+// Защита (заключение ChatGPT к 5b816ff): запись не учитывается и блокирует печать, если расчёт устарел (данные пациента во вкладке изменились),
+// принадлежит другому пациенту, масса не совпала (у всех путей введения), приготовление заблокировано частично, число введений врача выше предела схемы
+// или суточного максимума, одновременно назначены гентамицин и амикацин, или объём мог быть учтён дважды (ручной ввод, строки «Инфузии», Виталипид, одинаковые названия).
 
 const ORD_W_TOL_G = 0.5;            // г: допуск совпадения массы вкладки и ПП (как при переносе массы во вкладку инотропов)
 const ORD_NACL_MMOL_ML = 0.154;     // NaCl 0,9 % (то же значение, что в модулях инотропов и электролитов)
 const ORD_ROUTE_RU = { iv: 'в/в', lipid: 'в жировую эмульсию', oral: 'внутрь', im: 'в/м', ett: 'интратрахеально', rectal: 'ректально', neb: 'ингаляционно', eye: 'в глаза', unknown: 'путь не указан' };
 const ORD_COUNTED = ['iv', 'lipid'];  // пути, объём которых входит в в/в жидкость ПП
 const ORD_ION_OF = { kcl: 'k', cagl: 'ca', mg: 'mg' };
+const ORD_BLOCK = ['weight', 'patient', 'stale', 'pending', 'partial', 'conflict', 'dup', 'limit'];  // состояния, при которых запись не учтена и печать заблокирована
 
 const ordPos = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;
 const ordF = (x, k = 2) => String(Math.round(x * 10 ** k) / 10 ** k).replace('.', ',');
@@ -35,36 +39,50 @@ function ordRoute(r) {
   return 'unknown';
 }
 const ordOk = (prep) => !!prep && !prep.blocked;
+// Наибольшее число введений в сутки по интервалу схемы: разовая доза (null) и интервал > 24 ч — одно; нет сведений — undefined.
+function ordMaxTimes(h) {
+  if (h === null) return 1;
+  const v = Array.isArray(h) ? (h.length && h.every(ordPos) ? Math.min(...h) : undefined) : h;
+  if (!ordPos(v)) return undefined;
+  return v > 24 ? 1 : Math.max(1, Math.floor(24 / v + 1e-9));
+}
+// Частичная блокировка приготовления: у результата есть заполненные поля rateBlocked / dilutionBlocked и т.п. (объём выдан, а скорость или разведение — нет).
+const ordPartial = (p) => (p && typeof p === 'object' ? Object.keys(p).filter((k) => k !== 'blocked' && /Blocked$/.test(k) && p[k]).map((k) => String(p[k])).join('; ') || undefined : undefined);
+const ordNorm = (s) => String(s ?? '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+const ordSameName = (a, b) => { const x = ordNorm(a), y = ordNorm(b); return x.length >= 4 && y.length >= 4 && (x === y || x.includes(y) || y.includes(x)); };
 
 // Общая запись листа. kind: 'bolus' — объём в «Препараты + растворители»; 'cont' — непрерывно 24 ч без состава (туда же);
 // 'infusion' — строка «Инфузии» с составом (inf).
 function ordMk(x) {
   const o = { key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
-    perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note };
+    perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note,
+    maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx };
   if (o.kind === 'bolus' && o.dayMl === undefined && o.times !== undefined && ordPos(o.perDoseMl)) o.dayMl = o.perDoseMl * o.times;
-  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf]);
+  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.maxTimes, o.partial, o.ctx]);
   return o;
 }
 
 // Антибиотики: в/в (приготовление считается только для в/в). Кратность — из интервала варианта; нагрузочная доза и интервал по ТЛМ — решает врач.
-function ordAbx({ id, name, prep, opt, doseMg, kg }) {
+function ordAbx({ id, name, prep, opt, doseMg, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
   const inRange = opt && opt.doseMg && doseMg >= opt.doseMg.lo - 1e-9 && doseMg <= opt.doseMg.hi + 1e-9;
   const loading = !!(opt && ordPos(opt.loadingMg) && !inRange);
   const times = !opt || loading || opt.intervalNote ? undefined : ordTimes(opt.intervalH);
-  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times,
+  let maxTimes = !opt ? undefined : loading ? 1 : ordMaxTimes(opt.intervalH);
+  if (opt && ordPos(opt.maxDailyMgKg) && ordPos(kg) && ordPos(doseMg)) { const m = Math.floor(opt.maxDailyMgKg / (doseMg / kg) + 1e-9); maxTimes = maxTimes === undefined ? m : Math.min(maxTimes, m); }
+  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
-function ordS3({ id, name, prep, opt, route, kg }) {
+function ordS3({ id, name, prep, opt, route, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
-  const times = opt ? ordTimes(opt.intervalH !== undefined ? opt.intervalH : opt.everyH) : undefined;
-  return ordMk({ key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times });
+  const iv = opt ? (opt.intervalH !== undefined ? opt.intervalH : opt.everyH) : undefined, times = opt ? ordTimes(iv) : undefined;
+  return ordMk({ key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes: opt ? ordMaxTimes(iv) : undefined, partial: ordPartial(prep), ctx });
 }
 // Электролиты и растворы: суточный объём вкладки; непрерывные растворы известного состава — строкой «Инфузии».
-function ordEly({ id, name, prep, diluent, kg }) {
+function ordEly({ id, name, prep, diluent, kg, ctx }) {
   if (!ordOk(prep)) return null;
-  const base = { key: 'ely:' + id, module: 'ely', id, name, route: 'iv', kg };
+  const base = { key: 'ely:' + id, module: 'ely', id, name, route: 'iv', kg, partial: ordPartial(prep), ctx };
   const row = (rate, c) => ({ rate, hours: 24, glucose: 0, na: 0, k: 0, ca: 0, mg: 0, cl: 0, osm: '', ...c });
   if (prep.girMgKgMin !== undefined && ordPos(prep.rateMlH) && ordPos(prep.concMgMl))
     return ordMk({ ...base, dose: 'СУГ ' + ordF(prep.girMgKgMin) + ' мг/кг/мин', kind: 'infusion', rateMlH: prep.rateMlH, dayMl: prep.rateMlH * 24,
@@ -87,14 +105,15 @@ function ordEly({ id, name, prep, diluent, kg }) {
   return ordMk({ ...base, dose, kind: 'bolus', perDoseMl: prep.volumeMl, times: undefined, note: 'болюс: число введений за сутки определяет врач' });
 }
 // Витамины и прочее: путь — из варианта схемы; Виталипид — суточная доза в жировую эмульсию.
-function ordS5({ id, name, prep, opt, dose, kg }) {
+function ordS5({ id, name, prep, opt, dose, kg, ctx }) {
   if (!ordOk(prep)) return null;
-  const unit = opt && opt.unit ? ' ' + opt.unit : '', base = { key: 's5:' + id, module: 's5', id, name, dose: ordF(dose, 3) + unit, kg };
-  if (id === 'vitalip') return ordPos(prep.volumeMl) ? ordMk({ ...base, route: 'lipid', kind: 'bolus', perDoseMl: prep.volumeMl, times: 1, timesFrom: 'суточная доза схемы' }) : null;
+  const unit = opt && opt.unit ? ' ' + opt.unit : '', base = { key: 's5:' + id, module: 's5', id, name, dose: ordF(dose, 3) + unit, kg, partial: ordPartial(prep), ctx };
+  // Виталипид добавляется в липидную эмульсию: его объём не должен быть уже учтён в шаге «Смофлипид» или внесён вручную — врач подтверждает это в листе
+  if (id === 'vitalip') return ordPos(prep.volumeMl) ? ordMk({ ...base, route: 'lipid', kind: 'bolus', perDoseMl: prep.volumeMl, times: 1, maxTimes: 1, timesFrom: 'суточная доза схемы', needsConfirm: true }) : null;
   const route = ordRoute(opt && opt.route);
   if (opt && opt.mode === 'infusion' && ordPos(prep.rateMlH)) return ordMk({ ...base, route, kind: 'cont', rateMlH: prep.rateMlH, dayMl: prep.rateMlH * 24, times: 1, timesFrom: 'непрерывно 24 ч' });
   if (!ordPos(prep.volumeMl)) return ordMk({ ...base, route: route === 'unknown' ? 'oral' : route, kind: 'bolus', perDoseMl: undefined, times: undefined });
-  return ordMk({ ...base, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined });
+  return ordMk({ ...base, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
 }
 // Инотропы: непрерывно 24 ч; состав — растворитель, как во вкладке (глюкоза 5 % или NaCl 0,9 %). Вспомогательные вещества ампул не учитываются (как во вкладке).
 function ordIno({ item, run, rate, kg }) {
@@ -104,34 +123,68 @@ function ordIno({ item, run, rate, kg }) {
     inf: { rate, hours: 24, glucose: run.glucoseMg / run.dayMl / 10, na: run.naMmol / run.dayMl, k: 0, ca: 0, mg: 0, cl: run.clMmol / run.dayMl, osm: '' } });
 }
 
-// Состояние записи относительно текущего ввода ПП: ok — учтено; info — не в/в, не учитывается; weight / pending — не учтено, печать заблокирована.
-function ordEval(x, pnWeightG, docTimes) {
-  const e = { ...x, state: 'ok', reason: '' };
+// Состояние записи относительно текущего ввода ПП: ok — учтено; info — не в/в, не учитывается; остальные (ORD_BLOCK) — не учтено, печать заблокирована.
+// env: { pt — признак текущего пациента, ctx — {модуль: данные пациента во вкладке сейчас}, confirm — подтверждения врача {ключ записи: sig, manual: токен} }.
+function ordEval(x, pnWeightG, docTimes, env = {}) {
+  const e = { ...x, state: 'ok', reason: '' }, bad = (state, reason) => ({ ...e, state, reason }), nowCtx = env.ctx ? env.ctx[x.module] : undefined;
+  if (x.pt !== undefined && env.pt !== undefined && x.pt !== env.pt)
+    return bad('patient', `${x.name}: назначение рассчитано для другого пациента (данные пациента в расчёте ПП изменились) — не учтено; уберите строку и рассчитайте препарат заново.`);
+  if (x.ctx !== undefined && nowCtx !== undefined && x.ctx !== nowCtx)
+    return bad('stale', `${x.name}: данные пациента во вкладке изменились после расчёта, назначение устарело — не учтено; откройте препарат и пересчитайте или уберите строку.`);
+  const kgG = x.kg * 1000;   // масса проверяется у всех путей введения, в том числе не в/в
+  if (!(ordPos(pnWeightG) && ordPos(x.kg) && Math.abs(kgG - pnWeightG) <= ORD_W_TOL_G + 1e-9))
+    return bad('weight', ordPos(pnWeightG) ? `${x.name}: масса во вкладке ${ordF(kgG, 1)} г не совпадает с массой в расчёте ПП ${ordF(pnWeightG, 1)} г — назначение не учтено; исправьте массу во вкладке.` : `${x.name}: в расчёте ПП нет массы — назначение не учтено.`);
+  if (x.partial) return bad('partial', `${x.name}: приготовление заблокировано частично (${x.partial}) — назначение не считается готовым и не учтено; решение за врачом.`);
   if (!ORD_COUNTED.includes(x.route)) {
-    if (x.route === 'unknown') return { ...e, state: 'pending', reason: `${x.name}: путь введения в схеме не указан — объём не учтён; уберите строку и внесите препарат вручную.` };
+    if (x.route === 'unknown') return bad('pending', `${x.name}: путь введения в схеме не указан — объём не учтён; уберите строку и внесите препарат вручную.`);
     return { ...e, state: 'info', reason: `${ORD_ROUTE_RU[x.route]} — в объём ПП не входит` };
   }
-  const kgG = x.kg * 1000;
-  if (!(ordPos(pnWeightG) && ordPos(x.kg) && Math.abs(kgG - pnWeightG) <= ORD_W_TOL_G + 1e-9))
-    return { ...e, state: 'weight', reason: ordPos(pnWeightG) ? `${x.name}: масса во вкладке ${ordF(kgG, 1)} г не совпадает с массой в расчёте ПП ${ordF(pnWeightG, 1)} г — назначение не учтено; исправьте массу во вкладке.` : `${x.name}: в расчёте ПП нет массы — назначение не учтено.` };
-  if ((x.kind === 'bolus') && x.dayMl === undefined) {
+  if (x.needsConfirm && (env.confirm || {})[x.key] !== x.sig)
+    return bad('dup', `${x.name}: подтвердите в листе назначений, что объём не входит в шаг «Смофлипид» и не внесён вручную, — до подтверждения объём не учтён (риск двойного учёта).`);
+  if (x.kind === 'bolus' && x.dayMl === undefined) {
     const d = ordNum(docTimes);
-    if (Number.isInteger(d) && d >= 1 && d <= 24 && ordPos(x.perDoseMl)) return { ...e, times: d, timesFrom: 'врач', dayMl: x.perDoseMl * d };
-    return { ...e, state: 'pending', reason: `${x.name}: не указано число введений за сутки — объём не учтён. Впишите его в листе назначений (вкладка ПП).` };
+    if (Number.isInteger(d) && d >= 1 && d <= 24 && ordPos(x.perDoseMl)) {
+      if (x.maxTimes !== undefined && d > x.maxTimes) return bad('limit', `${x.name}: число введений за сутки ${d} больше допустимого по схеме (${x.maxTimes}) — не учтено; исправьте число введений.`);
+      return { ...e, times: d, timesFrom: 'врач', dayMl: x.perDoseMl * d };
+    }
+    return bad('pending', `${x.name}: не указано число введений за сутки — объём не учтён. Впишите его в листе назначений (вкладка ПП).`);
   }
+  if (x.kind === 'bolus' && x.times !== undefined && x.maxTimes !== undefined && x.times > x.maxTimes)
+    return bad('limit', `${x.name}: ${x.times} введений в сутки превышают суточный максимум схемы (${x.maxTimes}) — не учтено; решение за врачом.`);
   return e;
 }
 
 // Применяет лист к вводу ПП. Ручной ввод врача сохраняется: объём складывается, строки «Инфузии» добавляются в конец.
-function ordApply(o, orders, docTimes = {}) {
-  const pnW = ordNum(o.weight), list = (orders || []).map((x) => ordEval(x, pnW, docTimes[x.key]));
+// Двойной учёт исключается: ручной объём и строки с тем же названием требуют подтверждения врача (env.confirm.manual — токен из результата dup.manual.token).
+function ordApply(o, orders, docTimes = {}, env = {}) {
+  const pnW = ordNum(o.weight), conf = env.confirm || {};
+  let list = (orders || []).map((x) => ordEval(x, pnW, docTimes[x.key], env));
+  const swap = (pred, state, reason) => { list = list.map((x) => (pred(x) ? { ...x, state, reason: typeof reason === 'function' ? reason(x) : reason } : x)); };
+  // гентамицин и амикацин одновременно (АМГ-2): оба не учитываются, пока врач не оставит один
+  if (list.some((x) => x.key === 'abx:genta') && list.some((x) => x.key === 'abx:amik'))
+    swap((x) => x.key === 'abx:genta' || x.key === 'abx:amik', 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
+  // один препарат записан дважды
+  const cnt = {}; for (const x of list) { const k = ordNorm(x.name); if (k) cnt[k] = (cnt[k] || 0) + 1; }
+  swap((x) => x.state === 'ok' && cnt[ordNorm(x.name)] > 1, 'dup', (x) => `${x.name}: этот препарат назначен в листе дважды — двойной учёт; оставьте одну запись.`);
+  // строка «Инфузии» с тем же названием уже введена вручную
+  const manualInf = o.infusions || [], withStart = manualInf.some((r) => r.start !== undefined && r.start !== '');
+  swap((x) => x.state === 'ok' && x.kind === 'infusion' && manualInf.some((r) => ordSameName(r.name, x.name)), 'dup', (x) => `${x.name}: такая же строка уже введена вручную в таблице «Инфузии» — двойной учёт; уберите одну из строк.`);
+  // объём, уже введённый вручную в «Препараты + растворители»
+  const m = ordNum(o.drugs); let dup;
+  if (Number.isFinite(m) && m > 0) {
+    const cs = list.filter((x) => x.state === 'ok' && x.kind !== 'infusion');
+    if (cs.length) {
+      const token = String(o.drugs).trim() + '|' + cs.map((x) => x.key + ':' + x.dayMl).sort().join(',');
+      dup = { manual: { need: conf.manual !== token, token, manualMl: m } };
+      if (dup.manual.need) swap((x) => cs.includes(x) || cs.some((c) => c.key === x.key), 'dup', (x) => `${x.name}: в поле «Препараты + растворители» уже введено вручную ${ordF(m, 1)} мл — подтвердите в листе назначений, что это другие препараты, иначе объём из вкладки не учитывается (риск двойного учёта).`);
+    }
+  }
   const ok = list.filter((x) => x.state === 'ok');
   const bolusMl = ok.filter((x) => x.kind !== 'infusion').reduce((s, x) => s + x.dayMl, 0);
-  const manualInf = o.infusions || [], withStart = manualInf.some((r) => r.start !== undefined && r.start !== '');
   const rows = ok.filter((x) => x.kind === 'infusion').map((x) => ({ name: x.name, ...x.inf, start: withStart ? 0 : undefined }));
   let drugs = o.drugs;
-  if (bolusMl > 0) { const m = ordNum(o.drugs); drugs = m === undefined ? bolusMl : Number.isNaN(m) ? o.drugs : m + bolusMl; }
-  return { o: { ...o, drugs, infusions: manualInf.concat(rows) }, list, bolusMl, blockers: list.filter((x) => x.state === 'weight' || x.state === 'pending').map((x) => x.reason) };
+  if (bolusMl > 0) drugs = m === undefined ? bolusMl : Number.isNaN(m) ? o.drugs : m + bolusMl;
+  return { o: { ...o, drugs, infusions: manualInf.concat(rows) }, list, bolusMl, dup, blockers: [...new Set(list.filter((x) => ORD_BLOCK.includes(x.state)).map((x) => x.reason))] };
 }
 
 // Строка для печатного листа: учтённые и не в/в назначения (неучтённые блокируют печать и в строку не попадают).
@@ -147,4 +200,4 @@ function ordPrintLine(list) {
   return items.length ? 'Назначено во вкладках препаратов: ' + items.join('; ') + '.' : '';
 }
 
-if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_ROUTE_RU, ordNum, ordTimes, ordRoute, ordAbx, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordF };
+if (typeof module !== 'undefined') module.exports = { ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordF };
