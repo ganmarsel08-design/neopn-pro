@@ -110,6 +110,19 @@ function run(test) {
     for (const id of ['drugs', 'abx', 's3', 'ely', 's5']) assert.match(ui, new RegExp(`<button id="tab-${id}" hidden>`));
     assert.match(ui, /nazSync\(\);ordLast=ordApply\(/, 'назначения синхронизируются перед расчётом листа');
   });
+
+  test('дозатор: скорость в бланке округляется до 0,1 мл/ч, жиры не выше предела, строки инфузий как введены', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    const src = ['pumpR', 'pumpF', 'pumpCells'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |//)'))[0]).join('\n');
+    const vm = require('node:vm'), cx = { S: { fat: 0.2 }, RULES: { fatRateMaxGKgH: 0.15 }, SLOTS: [33, 35, 38] };
+    vm.runInNewContext(src + ';this.pumpCells=pumpCells;this.pumpF=pumpF', cx);
+    assert.equal(cx.pumpF(8.76), '8,8'); assert.equal(cx.pumpF(0.64), '0,6'); assert.equal(cx.pumpF(0.04), null); assert.equal(cx.pumpF(12), '12,0');
+    const c = cx.pumpCells({ AZ24: '8,76', AZ37: '0,64', AZ33: '0,37', AZ35: '0,03' }, { rateMain: 8.76, rateFat: 0.64, infusions: [{ rate: 0.37 }, { rate: 0.03 }] }, 1);
+    assert.deepEqual([c.AZ24, c.AZ37, c.AZ33, c.AZ35], ['8,8', '0,6', '0,37', '0,03']);   // строки инфузий — как введены
+    // 0,75 мл/ч жиров при 1 кг: 0,8 × 0,2 = 0,16 г/кг/ч > 0,15 → вниз до 0,7
+    assert.equal(cx.pumpCells({ AZ37: '0,75' }, { rateMain: 0, rateFat: 0.75, infusions: [] }, 1).AZ37, '0,7');
+    assert.match(ui, /pumpCells\(pc\.cells,r,r\.kg\)/);
+  });
 }
 
 if (require.main === module) {

@@ -237,6 +237,13 @@ const ORD=new Map(),ORD_T={},ORD_OFF={},ORD_C={};let ordLast={o:null,list:[],blo
 let accSig=null;const sigOf=o=>JSON.stringify({...o,girAccept:0,name:0,card:0});
 // ── лист назначений: отображение, ручная кратность, «Убрать», сигнал во вкладке
 const ORD_ST_OK='учтено в расчёте ПП';
+// Дозаторы ставятся с шагом 0,1 мл/ч: скорости основного раствора и жиров в бланке округляются до десятых; объёмы и дозы считаются как раньше.
+// Строки «Инфузии» (инотропы, растворы) печатаются как введены: их скорость задаёт врач, вкладка инотропов показывает значение для дозатора.
+function pumpR(v){return Number.isFinite(v)&&v>=0.05?Math.round(v*10)/10:null}
+function pumpF(v){const q=pumpR(v);return q===null?null:q.toFixed(1).replace('.',',')}
+function pumpCells(c,r,kg){const t=pumpF(r.rateMain);if(t!==null&&c.AZ24!==undefined)c.AZ24=t;
+  if(c.AZ37!==undefined&&pumpR(r.rateFat)!==null){let q=pumpR(r.rateFat);if(q*S.fat/kg>RULES.fatRateMaxGKgH+1e-9)q=Math.floor(r.rateFat*10+1e-9)/10;if(q>0)c.AZ37=q.toFixed(1).replace('.',',')}
+  return c}
 function ordVol(x){if(x.kind==='infusion')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → таблица «Инфузии»`;if(x.kind==='cont')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;if(x.state==='ok'&&x.dayMl!==undefined)return `${x.perDoseMl!==undefined&&x.times!==undefined?f(x.perDoseMl,2)+' мл × '+x.times+' = ':''}${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;return x.perDoseMl!==undefined?`по ${f(x.perDoseMl,2)} мл на введение`:''}
 function ordNeedT(x){const r=ORD.get(x.key);return !!r&&r.kind==='bolus'&&r.dayMl===undefined&&r.perDoseMl!==undefined&&(r.route==='iv'||r.route==='lipid')}
 function ordRender(){const L=ordLast.list,box=$('ords');if(!box)return;
@@ -311,7 +318,7 @@ function render(){
  const pmo=!!m.querySelector('.pn-more[open]');m.innerHTML=h;if(pmo){const d=m.querySelector('.pn-more');if(d)d.open=true}
  if(r.error){$('sheet').innerHTML='';monRender();return}
  const pc=printCells(o,r), over=pc.overflow;
- {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}   // кормления по часам — как введены
+ {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}pumpCells(pc.cells,r,r.kg);   // кормления по часам — как введены
  if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
@@ -776,12 +783,13 @@ function inoRender(){
       runs.push({item:x,active:true,run:q});
       if(q.blocked)out=`<div class="dg-bad">${esc(q.blocked)}</div>`;
       else{const c=inoDoseCheck(x,q.doseUgKgMin);
-        out=`<p style="margin:6px 0"><b>${dfmt(r)} мл/ч = ${dfmt(q.doseUgKgMin)} мкг/кг/мин.</b> Шприц хватит на ${dfmt(q.hours)} ч; за сутки ${dfmt(q.dayMl)} мл (${dfmt(q.dayMlKg)} мл/кг)${x.solventKey==='nacl'?`; Na и Cl из NaCl 0,9%: по ${dfmt(q.naMmol)} ммоль (${dfmt(q.naMmolKg)} ммоль/кг)`:`; глюкоза из 5%: ${dfmt(q.glucoseMg)} мг (${dfmt(q.glucoseMgKg)} мг/кг, СУГ ${dfmt(q.girMgKgMin)} мг/кг/мин)`}.</p>${inoChip(c)}`;
+        const pq=pumpR(r),pd=pq!==null&&Math.abs(pq-r)>1e-9?inoDoseFromRate(x,kg,pq):NaN;
+        out=`<p style="margin:6px 0"><b>${dfmt(r)} мл/ч = ${dfmt(q.doseUgKgMin)} мкг/кг/мин.</b>${Number.isFinite(pd)?` Дозатор ставится с шагом 0,1: <b>${pumpF(r)} мл/ч = ${dfmt(pd)} мкг/кг/мин</b>; в лист назначений идёт введённая скорость.`:''} Шприц хватит на ${dfmt(q.hours)} ч; за сутки ${dfmt(q.dayMl)} мл (${dfmt(q.dayMlKg)} мл/кг)${x.solventKey==='nacl'?`; Na и Cl из NaCl 0,9%: по ${dfmt(q.naMmol)} ммоль (${dfmt(q.naMmolKg)} ммоль/кг)`:`; глюкоза из 5%: ${dfmt(q.glucoseMg)} мг (${dfmt(q.glucoseMgKg)} мг/кг, СУГ ${dfmt(q.girMgKgMin)} мг/кг/мин)`}.</p>${inoChip(c)}`;
       }}
-    if(dIn>0){const rr=inoRateForDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=rr.blocked?`<div class="dg-bad">${esc(rr.blocked)}</div>`:`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr.rateMlH)} мл/ч.</b></p>${inoChip(c)}`}
+    if(dIn>0){const rr=inoRateForDose(x,kg,dIn),c=inoDoseCheck(x,dIn);out+=rr.blocked?`<div class="dg-bad">${esc(rr.blocked)}</div>`:(()=>{const pq=pumpR(rr.rateMlH);return pq===null?`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин = ${dfmt(rr.rateMlH)} мл/ч.</b> Меньше 0,1 мл/ч: на дозаторе так не поставить.</p>`:`<p style="margin:6px 0"><b>${dfmt(dIn)} мкг/кг/мин → на дозатор ${pumpF(rr.rateMlH)} мл/ч = ${dfmt(inoDoseFromRate(x,kg,pq))} мкг/кг/мин</b> (точно ${dfmt(rr.rateMlH)} мл/ч).</p>`})()+inoChip(c)}
     $('io-'+x.id).innerHTML=out;
     const cls=l=>l==='ok'?'':l==='above-all'?'bad':l==='below'?'low':'mid';
-    $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>Скорость, мл/ч</th></tr>${x.points.map(v=>`<tr><td class="n">${dfmt(v)}</td><td class="n">${dfmt(inoRateForDose(x,kg,v).rateMlH)}</td></tr>`).join('')}</table>`;
+    $('it-'+x.id).innerHTML=`<table><tr><th>Скорость, мл/ч</th><th>Доза, мкг/кг/мин</th></tr>${INO_RATES.map(v=>{const d=inoDoseFromRate(x,kg,v),c=inoDoseCheck(x,d);return `<tr><td class="n">${dfmt(v)}</td><td class="n ${cls(c.level)}" title="${esc(c.msg)}">${dfmt(d)}${c.level==='ok'?'':' ⚠'}</td></tr>`}).join('')}</table><table><tr><th>Доза, мкг/кг/мин</th><th>На дозатор, мл/ч</th><th>Фактическая доза</th></tr>${x.points.map(v=>{const q=pumpR(inoRateForDose(x,kg,v).rateMlH);return `<tr><td class="n">${dfmt(v)}</td><td class="n">${q===null?'&lt;0,1':pumpF(q)}</td><td class="n">${q===null?'':dfmt(inoDoseFromRate(x,kg,q))}</td></tr>`}).join('')}</table>`;
   }
   // лист назначений: инотропы входят в ПП строками «Инфузии» (их глюкоза уже в СУГ ядра — отдельный справочный учёт inoGirCtx больше не нужен)
   if(och)render();for(const x of INO)if($('ir-'+x.id).value.trim()!=='')$('io-'+x.id).insertAdjacentHTML('beforeend',ordChip('ino:'+x.id));
