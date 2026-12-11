@@ -127,6 +127,27 @@ function run(test) {
     assert.match(ui, /<button id="tab-shift">/); assert.match(ui, /if\(k==='shift'\)shiftRender\(\)/);
   });
 
+  test('график массы и ФПЖ: одна запись в день, новая карта начинает заново, график только с 3 дней', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    const src = ui.match(/const HIST_MIN=[^\n]*\n/)[0] + ['histNext', 'histSvg', 'histHtml'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |\\n|//)'))[0]).join('\n');
+    const vm = require('node:vm'), cx = { n: (v) => Number(String(v).replace(',', '.')) || 0 };
+    vm.runInNewContext(src + ';this.histNext=histNext;this.histHtml=histHtml;this.HIST_MIN=HIST_MIN', cx);
+    assert.equal(cx.HIST_MIN, 3);
+    const rec = (h, day, w, t, card = '77') => cx.histNext(h, { f: { weight: w, total: t, card } }, day);
+    let h = rec(null, '2026-12-10', '1400', '120');
+    h = rec(h, '2026-12-10', '1410', '130');   // тот же день — перезапись
+    assert.equal(JSON.stringify(h.days['2026-12-10']), JSON.stringify({ w: 1410, t: 130 }));
+    h = rec(h, '2026-12-11', '', '');           // пустой ввод — дня нет
+    assert.equal(Object.keys(h.days).length, 1);
+    assert.equal(cx.histHtml(rec(h, '2026-12-11', '1390', '140'), 1500), '');   // 2 дня — квартирант, графика нет
+    h = rec(rec(h, '2026-12-11', '1390', '140'), '2026-12-13', '1420', '150');
+    const g = cx.histHtml(h, 1500);
+    assert.match(g, /Масса, г: сейчас 1420 г/); assert.match(g, /ФПЖ, мл\/кг\/сут: сейчас 150/); assert.match(g, /пунктир: при рождении 1500 г/);
+    assert.equal((g.match(/<polyline/g) || []).length, 2);
+    assert.equal(Object.keys(rec(h, '2026-12-14', '1000', '100', '88').days).length, 1);   // новая карта — история заново
+    assert.match(ui, /localStorage\.removeItem\(histKey\(b\)\)/);
+  });
+
   test('дозатор: скорость в бланке округляется до 0,1 мл/ч, жиры не выше предела, строки инфузий как введены', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const src = ['pumpR', 'pumpF', 'pumpCells'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |//)'))[0]).join('\n');
