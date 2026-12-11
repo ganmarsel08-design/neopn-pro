@@ -95,7 +95,7 @@ const S5_FIELDS = {
 };
 const S5_BOOLS = ['prophylaxisGiven', 'cannotUseImOral', 'doctorPresent', 'lipidEmulsionPrescribed', 'multipleTransfusions', 'transfusionLast7d', 'firstDose', 'severeHypoK', 'severeHypoNa',
   'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity', 'consentObtained', 'formLipidComplex', 'symptomatic', 'ophthalmologistOrder', 'cldConfirmed',
-  'ivigIndicationConfirmed', 'repeatNeeded', 'ampIndicationConfirmed', 'renalFunctionChecked', 'monitoringPlanned', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcCurrentConfirmed', 'previousDosesChecked', 'dietIronKnown', 'hypervitaminosis', 'priorAnaphylaxis'];
+  'ivigIndicationConfirmed', 'repeatNeeded', 'ampIndicationConfirmed', 'renalFunctionChecked', 'monitoringPlanned', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcCurrentConfirmed', 'previousDosesChecked', 'dietIronKnown', 'hypervitaminosis', 'priorAnaphylaxis', 'eggSoyPeanutAllergy', 'severeLipidDisorder', 'shock', 'igaDeficiencyAntibodies'];
 const S5_ENUM = { vitk: { indication: ['prophylaxis', 'vkdb', 'hdn', 'rds'], route: ['im', 'iv'] }, vite: { route: ['oral', 'parenteral'] }, iron: { indication: ['prophylaxis', 'anemia'] },
   furo: { indication: ['oliguria', 'chd', 'other'], route: ['iv', 'oral'], mode: ['bolus', 'infusion'] },
   amphol: { candidiasisSite: ['systemic', 'urinary', 'other'] }, ganc: { cmvForm: ['congenital', 'severePostnatal'] } };
@@ -103,11 +103,11 @@ function s5Required(id, p) {
   const r = ['kg', 'gaW', 'gaD', 'pnaD'];
   const more = {
     vitk: () => { r.push('birthKg', 'indication', 'route', 'givenMg24h'); if (p.indication === 'prophylaxis') r.push('prophylaxisGiven'); if (p.route === 'iv') r.push('cannotUseImOral', 'doctorPresent'); if (p.indication === 'vkdb') { r.push('doseNumber'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev'); } },
-    vitalip: () => r.push('lipidEmulsionPrescribed', 'hypervitaminosis', 'hypersensitivity'),
+    vitalip: () => r.push('lipidEmulsionPrescribed', 'hypervitaminosis', 'hypersensitivity', 'eggSoyPeanutAllergy', 'severeLipidDisorder', 'shock'),
     vite: () => r.push('route'),
     iron: () => { r.push('indication', 'ferritin', 'multipleTransfusions', 'transfusionLast7d', 'dietIronKnown'); if (p.indication === 'prophylaxis') r.push('birthKg'); if (p.dietIronKnown === true) r.push('dietIronMgKgDay'); },
     furo: () => { r.push('indication', 'route', 'mode', 'firstDose', 'severeHypoK', 'severeHypoNa', 'hypovolaemia', 'hypotension', 'severeJaundice', 'hypersensitivity'); if (p.indication === 'oliguria') r.push('urineMlKgH'); if (p.firstDose === false) r.push('hoursSincePrev'); },
-    ivig: () => { r.push('consentObtained', 'ivigIndicationConfirmed', 'doseNumber', 'givenGKg24h', 'priorAnaphylaxis'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev', 'repeatNeeded'); },
+    ivig: () => { r.push('consentObtained', 'ivigIndicationConfirmed', 'doseNumber', 'givenGKg24h', 'priorAnaphylaxis', 'igaDeficiencyAntibodies'); if (s5Int(p.doseNumber) && p.doseNumber > 1) r.push('hoursSincePrev', 'repeatNeeded'); },
     amphol: () => r.push('formLipidComplex', 'ampIndicationConfirmed', 'candidiasisSite', 'renalFunctionChecked', 'monitoringPlanned'),
     ganc: () => r.push('birthKg', 'cmvForm', 'anc', 'platelets', 'hbGL', 'hypersensitivity', 'symptomatic', 'cmvIndicationConfirmed', 'cmvSeverityConfirmed', 'renalFunctionNormal', 'liverChecked', 'cbcHoursAgo', 'cbcCurrentConfirmed', 'previousDosesChecked', 'courseDays'),
     mydr: () => r.push('ophthalmologistOrder'), rani: () => r.push('ophthalmologistOrder'), bud: () => r.push('cldConfirmed', 'courseDay', 'hypersensitivity'),
@@ -197,6 +197,8 @@ function evalVitalip(key, p) {
   const d = S5.vitalip, meta = d[key], w = [], ref = [];
   w.push('Вводится только добавлением в липидную эмульсию (не в водный раствор), защищать от света; в расчёт ПП ядра не передаётся.');
   w.push('Уже содержит токоферол (0,64 мг dl-α-токоферола в 1 мл по ANMF Vitamin E): отдельный витамин Е не добавлять без решения врача (S55).');
+  // G23 (аудит AUD-09): аллергия на белок яиц, сои или арахиса, тяжёлое нарушение обмена липидов, шок — противопоказание; ответ обязателен, значение по умолчанию не подставляется
+  if (p.eggSoyPeanutAllergy || p.severeLipidDisorder || p.shock) return s5Scheme(meta, 'contraindicated', { reason: 'Противопоказание к Виталипиду: ' + [p.eggSoyPeanutAllergy ? 'аллергия на белок яиц, сои или арахиса' : null, p.severeLipidDisorder ? 'тяжёлое нарушение обмена липидов' : null, p.shock ? 'шок' : null].filter(Boolean).join('; ') + '. Перечень — по независимому аудиту (инструкция Vitalipid N Infant, раздел 4.3; текст в этой сессии не перепроверен). Решение врача, расчёт не выдаётся; действует независимо от выбора РК или ANMF (G23).', warnings: w, reference: ref });
   if (p.hypervitaminosis || p.hypersensitivity) return s5Scheme(meta, 'contraindicated', { reason: 'Противопоказание к Виталипиду (инструкция Vitalipid N Infant): ' + [p.hypervitaminosis ? 'гипервитаминоз A, D, E или K' : null, p.hypersensitivity ? 'гиперчувствительность к компонентам' : null].filter(Boolean).join('; ') + '. Решение врача, расчёт не выдаётся; действует независимо от выбора РК или ANMF (G15).', warnings: w, reference: ref });
   if (!p.lipidEmulsionPrescribed) return s5Scheme(meta, 'blocked', { reason: 'Виталипид добавляют только в липидную эмульсию; назначение липидной эмульсии не подтверждено.', warnings: w, reference: ref });
   const per = 4 * p.kg;
@@ -299,6 +301,8 @@ function evalFuro(key, p) {
 function evalIvig(key, p) {
   const d = S5.ivig, meta = d[key], w = [], ref = [];
   w.push('Скорость инфузии Privigen (0,5/1/2/4 мл/кг/ч, не более 25 мл/ч) к Иммунорелу НЕ переносится: скорость блокируется до инструкции производителя Иммунорела (S66). Учесть объём в суточном балансе жидкости.');
+  // G24 (аудит AUD-16): селективный дефицит IgA с антителами к IgA — противопоказание; ответ обязателен
+  if (p.igaDeficiencyAntibodies) return s5Scheme(meta, 'contraindicated', { reason: 'Селективный дефицит IgA с антителами к IgA — противопоказание к иммуноглобулину в/в (риск анафилаксии); по независимому аудиту, инструкция Иммунорела в этой сессии не перепроверена. Решение врача, расчёт не выдаётся (G24).' });
   if (p.priorAnaphylaxis) return s5Scheme(meta, 'contraindicated', { reason: 'Анафилаксия или тяжёлая реакция на иммуноглобулин или препараты крови в анамнезе — противопоказание; решение врача, расчёт не выдаётся; действует независимо от выбора РК или ANMF и до проверки согласия (G17).', warnings: w, reference: ref });
   if (!p.consentObtained) return s5Scheme(meta, 'blocked', { reason: 'Информированное согласие не подтверждено (требуется по РК).', warnings: w, reference: ref });
   if (!p.ivigIndicationConfirmed) return s5Scheme(meta, 'blocked', { reason: 'Показание к IVIG при ГБН врачом не подтверждено (S83).', requiresDoctorDecision: true, warnings: w, reference: ref });
@@ -456,6 +460,17 @@ const s5Confirm = (o, key, used, id) => {
   if (v !== used) return `подтверждённая по инструкции концентрация ${s5Ru(v, 4)} ${u} не совпадает с используемой в расчёте ${s5Ru(used, 4)} ${u}: допуска нет, значение автоматически не меняется (S93)`;
   return null;
 };
+// G22: подтверждение продукта и формы без числа концентрации (доза задана в мл готового препарата)
+const s5ConfirmProduct = (o, id) => {
+  if (o.stockConfirmed !== true) return 'продукт и форма не подтверждены по инструкции конкретного препарата: нужен stockConfirmed:true и структурные сведения (stockProduct, stockFormCode, stockManufacturer, stockSourceType, stockSource); детская и взрослая формы различаются — объём не выдаётся (S85, S93, G22)';
+  const pr = S5_PRODUCTS[id];
+  if (o.stockProduct !== pr.code) return `продукт не подтверждён: stockProduct должен быть «${pr.code}» (${pr.name}) (S93, G22)`;
+  if (o.stockFormCode !== pr.form) return `форма не подтверждена: stockFormCode должен быть «${pr.form}» (S93, G22)`;
+  if (!(typeof o.stockManufacturer === 'string' && o.stockManufacturer.trim().length >= 2)) return 'не указан производитель конкретного препарата отделения (stockManufacturer) (S93, G22)';
+  if (!S5_SOURCE_TYPES.includes(o.stockSourceType)) return 'не указан тип источника подтверждения (stockSourceType: instruction | pharmacy-label | manufacturer-spec) (S93, G22)';
+  if (!(typeof o.stockSource === 'string' && o.stockSource.trim().length >= 3)) return 'не указан источник подтверждения (stockSource: документ, серия/дата, кто подтвердил) (S93, G22)';
+  return null;
+};
 const S5_FLUID_DRUGS = ['ganc', 'iron', 'ivig', 'amphol'];
 // ── приготовление и объём: доза dose — в единице выбранного варианта схемы (мг, мл, г, ЕД, мг Fe); один путь расчёта
 function s5Prep(id, dose, o) {
@@ -516,6 +531,7 @@ function s5Prep(id, dose, o) {
     }
     return fin({ volumeMl: dose / stock.mgMl, stockMgMl: stock.mgMl, warnings: ['Только в/м.'] });
   }
+  if (id === 'vitalip') { const m = s5ConfirmProduct(o, id); if (m) return B(m); } // G22 (аудит AUD-08): доза в мл, концентрация не нужна, но продукт и форму подтверждают структурно (S85/S93)
   if (id === 'vitalip') return fin({ volumeMl: dose, tocopherolMg: dose * 0.64, warnings: ['Добавить в липидную эмульсию; в расчёт ПП ядра не передаётся.'] });
   if (id === 'vite') {
     const ci = o.capsuleIU, conf = o.capsuleConfirmed === true;
@@ -632,6 +648,9 @@ const S5_ISSUES = [
   { id: 'G15', drug: 'vitalip', kind: 'исправлено в v1.3', text: 'Виталипид: обязательные hypervitaminosis и hypersensitivity; «да» — противопоказание в обеих схемах до проверки липидной эмульсии.' },
   { id: 'G16', drug: 'bud', kind: 'исправлено в v1.3', text: 'Будесонид: обязательный hypersensitivity; «да» — противопоказание для обеих схем, в том числе там, где схемы РК нет.' },
   { id: 'G17', drug: 'ivig', kind: 'исправлено в v1.3', text: 'Иммунорел: обязательный priorAnaphylaxis (анафилаксия на иммуноглобулин или препараты крови); «да» — противопоказание до проверки согласия и схемы; скорость остаётся заблокированной.' },
+  { id: 'G22', drug: 'vitalip', kind: 'исправлено в v1.3.2', text: 'Виталипид: объём (доза в мл) выдаётся только после структурного подтверждения продукта и формы (stockConfirmed, stockProduct = vitalipid-n-infant, stockFormCode, производитель, тип и источник подтверждения); число концентрации не нужно. Аудит AUD-08: раньше прямой вызов s5Prep выдавал объём без подтверждения.' },
+  { id: 'G23', drug: 'vitalip', kind: 'исправлено в v1.3.2', text: 'Виталипид: обязательные eggSoyPeanutAllergy (аллергия на белок яиц, сои или арахиса), severeLipidDisorder (тяжёлое нарушение обмена липидов), shock (шок); «да» — противопоказание в обеих схемах. Перечень взят из независимого аудита (AUD-09, инструкция Vitalipid N Infant §4.3); текст инструкции в этой сессии не перепроверен — сверить с инструкцией отделения.' },
+  { id: 'G24', drug: 'ivig', kind: 'исправлено в v1.3.2', text: 'Иммунорел: обязательный igaDeficiencyAntibodies (селективный дефицит IgA с антителами к IgA); «да» — противопоказание. По аудиту AUD-16; инструкция Иммунорела в этой сессии не перепроверена — сверить.' },
 ];
 
 if (typeof module !== 'undefined') module.exports = { S5_PRODUCTS, S5_CARD, S5, S5_IDS, S5_NAMES, S5_ISSUES, S5_CLINICAL_READY, S5_STATUS, S5_CHECKED_ON, s5Plan, s5Prep, s5Check, s5Keys };

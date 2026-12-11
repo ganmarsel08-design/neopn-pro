@@ -11,11 +11,11 @@ const B5 = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, ...o });
 const safe = { severeHypoK: false, severeHypoNa: false, hypovolaemia: false, hypotension: false, severeJaundice: false, hypersensitivity: false };
 const mk5 = {
   vitk: (o) => B5({ birthKg: 2, indication: 'prophylaxis', route: 'im', givenMg24h: 0, prophylaxisGiven: false, ...o }),
-  vitalip: (o) => B5({ lipidEmulsionPrescribed: true, hypervitaminosis: false, hypersensitivity: false, ...o }),
+  vitalip: (o) => B5({ lipidEmulsionPrescribed: true, hypervitaminosis: false, hypersensitivity: false, eggSoyPeanutAllergy: false, severeLipidDisorder: false, shock: false, ...o }),
   vite: (o) => B5({ route: 'oral', ...o }),
   iron: (o) => B5({ indication: 'prophylaxis', ferritin: 100, multipleTransfusions: false, transfusionLast7d: false, birthKg: 1.2, dietIronKnown: true, dietIronMgKgDay: 0, ...o }),
   furo: (o) => B5({ indication: 'other', route: 'iv', mode: 'bolus', firstDose: true, ...safe, ...o }),
-  ivig: (o) => B5({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, priorAnaphylaxis: false, ...o }),
+  ivig: (o) => B5({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, priorAnaphylaxis: false, igaDeficiencyAntibodies: false, ...o }),
   amphol: (o) => B5({ formLipidComplex: true, ampIndicationConfirmed: true, candidiasisSite: 'systemic', renalFunctionChecked: true, monitoringPlanned: true, ...o }),
   ganc: (o) => B5({ kg: 2.5, birthKg: 2.4, cmvForm: 'congenital', gaW: 36, anc: 2, platelets: 150, hbGL: 150, hypersensitivity: false, symptomatic: true, cmvIndicationConfirmed: true, cmvSeverityConfirmed: true, renalFunctionNormal: true, liverChecked: true, cbcCurrentConfirmed: true, previousDosesChecked: true, courseDays: 0, cbcHoursAgo: 12, ...o }),
   bud: (o) => B5({ cldConfirmed: true, courseDay: 3, hypersensitivity: false, ...o }),
@@ -203,7 +203,7 @@ function run(test, close) {
     const r = abxTdm('genta', TD('genta', 'level22', 1.2, { patient: P({ hypothermia: true }) })); assert.equal(r.status, 'blocked'); assert.equal(r.action, undefined); assert.match(r.note, /гипотерм/);
     assert.equal(abxTdm('genta', TD('genta', 'level22', 1.2, { patient: P({ renal: 'impaired' }) })).status, 'blocked');
     assert.equal(abxTdm('genta', TD('genta', 'level22', 1.2)).status, 'ok'); assert.match(abxTdm('genta', TD('genta', 'level22', 1.2)).action, /24/);
-    assert.notEqual(abxTdm('genta', TD('genta', 'trough', 1, { patient: P({ hypothermia: true }) })).status, 'blocked'); // trough при гипотермии определяется в таблице отдельно
+    assert.notEqual(abxTdm('genta', TD('genta', 'trough', 1, { patient: P({ hypothermia: true, gaW: 39, kg: 3.4 }) })).status, 'blocked'); // trough при гипотермии определяется в таблице отдельно (v1.3.2: доношенный — при ПМВ <30 гипотермия блокирует режим, G18)
   });
   test('v1.3 G10: ТЛМ — номер дозы с явным смыслом (предстоящая/введённая); неизвестная хронология не даёт рекомендации', () => {
     for (const [id, type, v] of [['genta', 'level22', 1.2], ['genta', 'trough', 1], ['amik', 'peak', 25], ['vanco', 'trough', 12]]) {

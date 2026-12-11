@@ -21,11 +21,11 @@ const B = (o = {}) => ({ kg: 1.2, gaW: 28, gaD: 0, pnaD: 20, ...o });
 const safe = { severeHypoK: false, severeHypoNa: false, hypovolaemia: false, hypotension: false, severeJaundice: false, hypersensitivity: false };
 const mk = {
   vitk: (o) => B({ birthKg: 2, indication: 'prophylaxis', route: 'im', givenMg24h: 0, prophylaxisGiven: false, ...o }),
-  vitalip: (o) => B({ lipidEmulsionPrescribed: true, hypervitaminosis: false, hypersensitivity: false, ...o }),
+  vitalip: (o) => B({ lipidEmulsionPrescribed: true, hypervitaminosis: false, hypersensitivity: false, eggSoyPeanutAllergy: false, severeLipidDisorder: false, shock: false, ...o }),
   vite: (o) => B({ route: 'oral', ...o }),
   iron: (o) => B({ indication: 'prophylaxis', ferritin: 100, multipleTransfusions: false, transfusionLast7d: false, birthKg: 1.2, dietIronKnown: true, dietIronMgKgDay: 0, ...o }),
   furo: (o) => B({ indication: 'other', route: 'iv', mode: 'bolus', firstDose: true, ...safe, ...o }),
-  ivig: (o) => B({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, priorAnaphylaxis: false, ...o }),
+  ivig: (o) => B({ pnaD: 1, consentObtained: true, ivigIndicationConfirmed: true, doseNumber: 1, givenGKg24h: 0, priorAnaphylaxis: false, igaDeficiencyAntibodies: false, ...o }),
   amphol: (o) => B({ formLipidComplex: true, ampIndicationConfirmed: true, candidiasisSite: 'systemic', renalFunctionChecked: true, monitoringPlanned: true, ...o }),
   ganc: (o) => B({ kg: 2.5, birthKg: 2.4, cmvForm: 'congenital', gaW: 36, anc: 2, platelets: 150, hbGL: 150, hypersensitivity: false, symptomatic: true, cmvIndicationConfirmed: true, cmvSeverityConfirmed: true, renalFunctionNormal: true, liverChecked: true, cbcCurrentConfirmed: true, previousDosesChecked: true, courseDays: 0, cbcHoursAgo: 12, ...o }),
   mydr: (o) => B({ ophthalmologistOrder: true, ...o }), rani: (o) => B({ ophthalmologistOrder: true, ...o }),
@@ -105,7 +105,9 @@ function run(test, close) {
     assert.equal(sc('vitalip', big, 'kz').status, 'conflict'); assert.equal(sc('vitalip', big, 'kz').options.length, 0);
     const a = sc('vitalip', big, 'anmf'); assert.equal(a.options[0].lo, 10);
     const sm = mk.vitalip({ kg: 2 }); close(sc('vitalip', sm, 'anmf').options[0].lo, 8, 1e-9); close(sc('vitalip', sm, 'kz').options[0].lo, 8, 1e-9);
-    const r = s5Prep('vitalip', 8, { patient: sm, scheme: 'anmf' }); close(r.volumeMl, 8, 1e-9); close(r.tocopherolMg, 5.12, 1e-9);
+    const VC = { stockConfirmed: true, stockSource: 'инструкция, серия 1', stockProduct: 'vitalipid-n-infant', stockFormCode: 'emulsion-ampoule', stockManufacturer: 'производитель', stockSourceType: 'instruction' }; // v1.3.2 G22
+    assert.ok(s5Prep('vitalip', 8, { patient: sm, scheme: 'anmf' }).blocked);
+    const r = s5Prep('vitalip', 8, { patient: sm, scheme: 'anmf', ...VC }); close(r.volumeMl, 8, 1e-9); close(r.tocopherolMg, 5.12, 1e-9);
     assert.match(s5Prep('vitalip', 11, { patient: big, scheme: 'anmf' }).blocked, /превышает максимум/);
     assert.ok(sc('vitalip', sm, 'anmf').warnings.some((x) => /токоферол/.test(x)));
   });
@@ -243,7 +245,7 @@ function run(test, close) {
   });
 
   test('реестр этапа 5: номера S50–S95 уникальны; все препараты и ключевые решения отражены; источники — у каждого препарата', () => {
-    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.ok(ids.includes('S95')); assert.deepEqual(ids.slice(-4), ['G8', 'G15', 'G16', 'G17']); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
+    const ids = S5_ISSUES.map((i) => i.id); assert.equal(new Set(ids).size, ids.length); assert.equal(ids[0], 'S50'); assert.ok(ids.includes('S95')); assert.deepEqual(ids.slice(-7), ['G8', 'G15', 'G16', 'G17', 'G22', 'G23', 'G24']); for (let n = 77; n <= 87; n++) assert.ok(ids.includes('S' + n), 'S' + n);
     for (const id of S5_IDS) assert.ok(S5[id] && S5[id].name, id);
     for (const re of [/Конвентиональн|конвенциональн/, /Privigen/, /1500 г|1,5 кг/, /Амри-К/, /капсул/, /Ферровит/, /тромбоцит/i, /Мидримакс/, /метоклопрамид/i, /ЕД/]) assert.ok(S5_ISSUES.some((i) => re.test(i.text)), String(re));
     const texts = S5_ISSUES.map((i) => i.text).join(' '); assert.match(texts, /прошёл/);

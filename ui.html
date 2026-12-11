@@ -67,6 +67,12 @@ main button:not([class]):hover{background:#CDE5E3}
 }
 .dg-res{background:#F4F7F6;border:1px solid var(--line);color:#4A5A5F;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;margin-bottom:12px}
 #print[hidden]{display:none}
+.tb-act{display:flex;gap:8px;flex:none;align-items:center}
+#newpt{background:#fff;color:var(--pri);border:1px solid #B8CFCC;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+#newpt:hover{background:#E4EFED}
+#newpt .ns{display:none}
+@media (max-width:979px){#newpt .nl{display:none}#newpt .ns{display:inline}#newpt,#print{padding:8px 11px}.tb-act{gap:6px}}
+.pt-flash{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:#0E6B73;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 @media(max-width:979px){
  #topbar{position:static;padding-bottom:6px}#topbar h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sec-sub{display:none}#topbar .tt{min-width:0}
  #drugstrip{top:0;padding-top:calc(8px + env(safe-area-inset-top))}
@@ -84,7 +90,7 @@ main button:not([class]):hover{background:#CDE5E3}
 <div class="grp">Лекарства</div><button id="tab-drugs">Справочник препаратов</button><button id="tab-ino">Инотропная поддержка</button><button id="tab-abx">Антибиотики</button><button id="tab-s3">Лёгкие, ОАП, флуконазол</button><button id="tab-ely">Электролиты и растворы</button><button id="tab-s5">Витамины, фуросемид и прочее</button>
 <div class="grp">Справка</div><button id="tab-rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Правила и источники</button></nav>
 <p class="side-note">Исследовательская версия. Каждое назначение проверяет и подтверждает врач.</p></aside>
-<div id="topbar" class="noprint"><div class="tt"><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><button id="print" type="button">Печать</button></div>
+<div id="topbar" class="noprint"><div class="tt"><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button></div></div>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="drugs">Справочник</button><button data-k="ino">Инотропы</button><button data-k="abx">Антибиотики</button><button data-k="s3">Лёгкие, ОАП</button><button data-k="ely">Электролиты</button><button data-k="s5">Витамины и прочее</button></nav>
 <nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg><span>Лист</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Правила</span></button></nav>
 <main>
@@ -142,7 +148,9 @@ $('steps').innerHTML='<thead><tr><th>Шаг</th><th>По расчёту</th><th>
  +'<tr class="res"><td><b>= Глюкоза (остаток)</b></td><td class="num" id="s_glu"></td><td colspan="2" class="hint" id="s_glu2"></td></tr></tbody>';
 $('ver').textContent='v'+VERSION+' · правила '+RULES.version+' от '+RULES.checked;
 const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
-function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;if(x>=1)$('dol').value=x}}
+function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
+// аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
+function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');const gd=String($('gad').value).trim();if(gd!==''&&!(/^\d$/.test(gd)&&Number(gd)<=6))e.push('Гестация «+ дней»: целое число 0–6.');return e}
 function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);return {name:v[0],rate:v[1],hours:v[2],glucose:v[3],start:v[4]===''?undefined:v[4],na:v[5],k:v[6],ca:v[7],mg:v[8],cl:v[9],osm:v[10]}}).filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;return o}
 const HRS=['09:00','12:00','15:00','18:00','21:00','00:00','03:00','06:00'];
 const statTxt=(h,l,u)=>h?`<div class="hint ${h.status}">${l}: ${f(h.value,2)} ${u} — норма ${h.range[0]}–${h.range[1]}: ${h.status==='ok'?'в норме':h.status==='low'?'ниже нормы':'выше нормы'}</div>`:'';
@@ -151,7 +159,7 @@ let last=null;
 let accSig=null;const sigOf=o=>JSON.stringify({...o,girAccept:0,name:0,card:0});
 function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
- const r=calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
+ const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; $('print').disabled=true;document.body.classList.add('noprint-all'); const m=$('msgs');
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';monRender();return}
  steps(o,r);
  let h='';if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
@@ -180,7 +188,7 @@ function steps(o,r){const a=calculate(Object.fromEntries(Object.entries(o).filte
 function monRender(){const o=last?last.o:read();$('monsheet').innerHTML=`<div class="mh">${esc(o.name)} · № ${esc(o.card)} · ${esc(o.date)} · сутки ${esc(o.dol)}</div><div class="pw"><div class="pz">${MON_GRID_HTML}</div></div>`;fit()}
 function rulesRender(){const s=RULES.scheme;$('rulesbox').innerHTML=`<h3>Правила расчёта ${esc(RULES.version)} (сверено ${esc(RULES.checked)})</h3><ul>
 <li>Аминовен 10%: ${s.start.aa} г/кг в 1-е сутки, +${s.step.aa} г/кг в сутки, потолок ${s.ceil.aa} г/кг; белок молока вычитается; остаток &lt; ${s.minAaParenteral} г/кг не назначается. <i>Источник: схема ОРИТН.</i></li>
-<li>Смофлипид 20%: мл = масса × г/кг × 100 / 20; ${s.start.fat} г/кг в 1-е сутки, +${s.step.fat}, потолок ${s.ceil.fat}; жир молока не вычитается. <i>Схема ОРИТН.</i></li>
+<li>Смофлипид 20%: мл = масса × г/кг × 100 / 20; ${s.start.fat} г/кг в 1-е сутки, +${s.step.fat}, потолок ${s.ceil.fat}; жир молока вычитается из дозы (решение врача D1 от 2026-12-09), ручная доза в мл не уменьшается. <i>Схема ОРИТН.</i></li>
 <li>Ca глюконат 10% — ${s.caMlKg} мл/кг всегда; Na/K/Mg — с ${s.lytesFromDay}-х суток. <i>Схема ОРИТН.</i></li>
 <li>Основа — глюкоза 10%, добирает остаток объёма; 40% только по разрешению врача (гипогликемия).</li>
 <li>Кормление: каждые ${s.feedEveryH} ч, ${s.feedsPerDay} раз, с ${s.feedStart}.</li>
@@ -243,9 +251,9 @@ const S3UI={
  fluc:[['indication','Показание','sel',[['treatment','лечение'],['prophylaxis','профилактика']]],['doseNumber','Номер дозы (лечение)','int'],['creatinine','Креатинин, мкмоль/л','num'],['arrhythmia','Нарушения ритма','bool'],['qtDrugs','Препараты, удлиняющие QT','bool'],['birthKg','Масса при рождении, г (профилактика РК)','g'],['highFungalRateUnit','Отделение с высокой частотой инвазивных грибковых инфекций','bool'],['postCandidaSepsisTreated','Профилактика после курса лечения кандидозного сепсиса (ANMF)','bool'],['hypersensitivity','Гиперчувствительность к азолам','bool']]};
 S3UI.surv=S3UI.curo;
 const S3_ROUTES={curo:[['ett','интратрахеально']],surv:[['ett','интратрахеально']],dexa:[['iv','в/в'],['oral','внутрь']],ibu:[['oral','внутрь'],['iv','в/в']],para:[['oral','внутрь'],['iv','в/в'],['rectal','ректально']],fluc:[['iv','в/в'],['oral','внутрь']]};
-const s3Vals={};
+const s3Vals={};let s3Last=null;const PT_KEYS=['w','ga','gd','pn'];const keepPt=(V)=>{for(const k of Object.keys(V))if(!PT_KEYS.includes(k))delete V[k]};
 function s3Init(){const d=$('s3-d');if(d.options.length)return;d.innerHTML=S3_IDS.map(k=>`<option value="${k}">${esc(S3_NAMES[k])}</option>`).join('');s3Fields()}
-function s3Fields(){const id=$('s3-d').value;const c=[['w','Масса, г','int'],['ga','ГВ, нед','int'],['gd','ГВ, дни','int'],['pn','Возраст, завершённые сут','int']].concat(S3UI[id]||[]);
+function s3Fields(){const id=$('s3-d').value;if(s3Last!==null&&s3Last!==id)keepPt(s3Vals);s3Last=id;const c=[['w','Масса, г','int'],['ga','ГВ, нед','int'],['gd','ГВ, дни','int'],['pn','Возраст, завершённые сут','int']].concat(S3UI[id]||[]);
  $('s3-f').innerHTML=c.map(([k,l,t,o])=>{const v=s3Vals[k];const sel=t==='bool'?`<select data-k="${k}"><option value="">—</option>${S3_YN.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">— выберите —</option>${o.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(v||'')}">`;return `<label>${esc(l)}${sel}</label>`}).join('');
  $('s3p-r').innerHTML=(S3_ROUTES[id]||[]).map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('');$('s3p-il').hidden=id!=='fluc'}
 function s3Read(){const id=$('s3-d').value,g=k=>{const e=document.querySelector('#s3-f [data-k="'+k+'"]');return e?e.value:''};const w=abxN(g('w'));
@@ -291,9 +299,9 @@ const ELYU_UI={
  mg:[['scenario','Режим','sel',ELYU_SC],['indication','Показание','sel',[['hypomagnesaemia','гипомагниемия']]],['group','Группа табл. 6 (поддерживающее)','sel',ELYU_GR],['heartBlock','Блокада сердца','bool'],['myocardialDamage','Повреждение миокарда','bool'],['renalImpairment','Почечная недостаточность','bool']],
  nacl:[['scenario','Режим','sel',ELYU_SC],['phase','Фаза (для поддерживающего)','sel',ELYU_PH],['renalOliguria','Почечная недостаточность с олигурией','bool'],['cardiacFailureOrOedema','Сердечная недостаточность или отёки','bool'],['hypovolaemiaConfirmed','Гиповолемия подтверждена врачом','bool'],['prevBolusMlKg','Предыдущие болюсы за сутки, мл/кг','num']],
  glu10:[['scenario','Режим','sel',ELYU_SC],['symptomatic','Симптомная гипогликемия','bool'],['glucoseMmol','Глюкоза крови, ммоль/л','num']]};
-const elyuVals={};
+const elyuVals={};let elyuLast=null;
 function elyuInit(){const d=$('ely-d');if(d.options.length)return;d.innerHTML=ELY_IDS.map(k=>`<option value="${k}">${esc(ELY_NAMES[k])}</option>`).join('');elyuFields();elyuPn()}
-function elyuFields(){const id=$('ely-d').value;const c=[['w','Масса, г','num'],['ga','ГВ, нед','num'],['gd','ГВ, дни','num'],['pn','Возраст, завершённые сут','num']].concat(ELYU_UI[id]||[]);
+function elyuFields(){const id=$('ely-d').value;if(elyuLast!==null&&elyuLast!==id)keepPt(elyuVals);elyuLast=id;const c=[['w','Масса, г','num'],['ga','ГВ, нед','num'],['gd','ГВ, дни','num'],['pn','Возраст, завершённые сут','num']].concat(ELYU_UI[id]||[]);
  $('ely-f').innerHTML=c.map(([k,l,t,o])=>{const v=elyuVals[k];const f=t==='bool'?`<select data-k="${k}"><option value="">—</option>${ELYU_YN.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`:t==='sel'?`<select data-k="${k}"><option value="">— выберите —</option>${o.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(v||'')}">`;return `<label>${esc(l)}${f}</label>`}).join('');elyuPrepFields()}
 function elyuRead(){const id=$('ely-d').value,g=k=>{const e=document.querySelector('#ely-f [data-k="'+k+'"]');return e?e.value:''};const w=abxN(g('w'));
  const p={kg:w===undefined?undefined:w/1000,gaW:abxN(g('ga')),gaD:abxN(g('gd')),pnaD:abxN(g('pn'))};
@@ -352,11 +360,11 @@ const S5U_YN=[['1','да'],['0','нет']];
 const S5U_FSAFE=[['severeHypoK','Тяжёлая гипокалиемия','bool'],['severeHypoNa','Тяжёлая гипонатриемия','bool'],['hypovolaemia','Гиповолемия / дегидратация','bool'],['hypotension','Артериальная гипотензия','bool'],['severeJaundice','Тяжёлая желтуха (риск энцефалопатии)','bool'],['hypersensitivity','Гиперчувствительность (в том числе к сульфаниламидам)','bool']];
 const S5UI={
  vitk:[['birthKg','Масса при рождении, г','g'],['indication','Показание','sel',[['prophylaxis','профилактика (ANMF)'],['vkdb','лечение VKDB (ANMF)'],['hdn','ГБН (РК)'],['rds','РДС (РК)']]],['route','Путь','sel',[['im','в/м'],['iv','в/в']]],['givenMg24h','Введено витамина K за 24 ч, мг','num'],['prophylaxisGiven','Профилактическая доза уже введена (при профилактике)','bool'],['cannotUseImOral','В/м и внутрь невозможны (в/в)','bool'],['doctorPresent','Врач присутствует при в/в введении','bool'],['doseNumber','Номер дозы (лечение VKDB)','int'],['hoursSincePrev','Часов с предыдущей дозы','num']],
- vitalip:[['lipidEmulsionPrescribed','Липидная эмульсия назначена (Виталипид — только в неё)','bool'],['hypervitaminosis','Гипервитаминоз','bool'],['hypersensitivity','Гиперчувствительность к компонентам','bool']],
+ vitalip:[['lipidEmulsionPrescribed','Липидная эмульсия назначена (Виталипид — только в неё)','bool'],['hypervitaminosis','Гипервитаминоз','bool'],['hypersensitivity','Гиперчувствительность к компонентам','bool'],['eggSoyPeanutAllergy','Аллергия на белок яиц, сои или арахиса','bool'],['severeLipidDisorder','Тяжёлое нарушение обмена липидов','bool'],['shock','Шок','bool']],
  vite:[['route','Путь','sel',[['oral','внутрь'],['parenteral','парентерально']]]],
  iron:[['indication','Показание','sel',[['prophylaxis','профилактика (недоношенные)'],['anemia','лечение анемии / эритропоэтин']]],['ferritin','Ферритин, мкг/л','num'],['birthKg','Масса при рождении, г (критерий профилактики)','g'],['multipleTransfusions','Многократные трансфузии','bool'],['transfusionLast7d','Трансфузия за последние 7 суток','bool'],['dietIronKnown','Поступление железа из питания, обогатителей и ПП известно (если не известно — расчёта нет, ноль не подставляется)','bool'],['dietIronMgKgDay','Железо из питания и обогатителей, мг/кг/сут (0 — только если подтверждено)','num']],
  furo:[['indication','Показание','sel',[['oliguria','диурез <1 мл/кг/ч (РК)'],['chd','ВПС (РК)'],['other','другое (только ANMF)']]],['urineMlKgH','Диурез, мл/кг/ч (при олигурии)','num'],['route','Путь','sel',[['iv','в/в'],['oral','внутрь']]],['mode','Режим','sel',[['bolus','болюс'],['infusion','инфузия']]],['firstDose','Первая доза','bool'],['hoursSincePrev','Часов с предыдущей дозы','num']].concat(S5U_FSAFE),
- ivig:[['consentObtained','Информированное согласие получено','bool'],['ivigIndicationConfirmed','Показание к IVIG при ГБН подтверждено врачом','bool'],['doseNumber','Номер дозы','int'],['hoursSincePrev','Часов с предыдущей дозы (при повторе)','num'],['repeatNeeded','Клиническая необходимость повтора подтверждена (при повторе)','bool'],['givenGKg24h','Введено за 24 ч, г/кг','num'],['priorAnaphylaxis','Анафилаксия на иммуноглобулин в анамнезе','bool']],
+ ivig:[['consentObtained','Информированное согласие получено','bool'],['ivigIndicationConfirmed','Показание к IVIG при ГБН подтверждено врачом','bool'],['doseNumber','Номер дозы','int'],['hoursSincePrev','Часов с предыдущей дозы (при повторе)','num'],['repeatNeeded','Клиническая необходимость повтора подтверждена (при повторе)','bool'],['givenGKg24h','Введено за 24 ч, г/кг','num'],['priorAnaphylaxis','Анафилаксия на иммуноглобулин в анамнезе','bool'],['igaDeficiencyAntibodies','Селективный дефицит IgA с антителами к IgA','bool']],
  amphol:[['formLipidComplex','Препарат — именно липидный комплекс (Амфолип)','bool'],['ampIndicationConfirmed','Показание подтверждено врачом','bool'],['candidiasisSite','Локализация кандидоза','sel',[['systemic','системный / инвазивный'],['urinary','мочевыводящие пути'],['other','другая']]],['renalFunctionChecked','Функция почек оценена','bool'],['monitoringPlanned','План мониторинга подтверждён','bool']],
  ganc:[['birthKg','Масса при рождении, г (критерий РК >1800 г)','g'],['cmvForm','Форма ЦМВ-инфекции','sel',[['congenital','врождённая ЦМВ-инфекция'],['severePostnatal','тяжёлая постнатальная у глубоко недоношенных (консилиум, расчёта нет)']]],['anc','Нейтрофилы (ANC), ×10⁹/л','num'],['platelets','Тромбоциты, ×10⁹/л','num'],['hbGL','Гемоглобин, г/л','num'],['hypersensitivity','Гиперчувствительность к ганцикловиру / ацикловиру','bool'],['symptomatic','Симптомная врождённая ЦМВ-инфекция','bool'],['cmvIndicationConfirmed','Показание к терапии подтверждено врачом','bool'],['cmvSeverityConfirmed','Тяжесть ЦМВ-заболевания подтверждена','bool'],['renalFunctionNormal','Функция почек нормальная (подтверждено)','bool'],['liverChecked','Печёночный статус оценён','bool'],['cbcHoursAgo','Давность ОАК, ч','num'],['cbcCurrentConfirmed','Актуальность ОАК подтверждена врачом','bool'],['previousDosesChecked','Предыдущие дозы ганцикловира сверены','bool'],['courseDays','Дней курса уже проведено','int']],
  mydr:[['ophthalmologistOrder','Назначение офтальмолога есть','bool']],rani:[['ophthalmologistOrder','Назначение офтальмолога есть','bool']],
@@ -438,6 +446,19 @@ $('addinf').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML='<td
 $('print').onclick=()=>{$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
 $('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
 $('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
+// аудит AUD-18/24: «Новый пациент» очищает поля всех разделов; при закрытии вкладки с введёнными данными — предупреждение браузера
+const KEEP_SEL=['ab-d','s3-d','ely-d','s5-d'];
+function hasPatientData(){return [...document.querySelectorAll('main input,main select')].some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.id==='date'||e.id==='dq'||KEEP_SEL.includes(e.id)||e.tagName==='SELECT'?false:String(e.value).trim()!=='')||Object.keys(s3Vals).concat(Object.keys(elyuVals),Object.keys(s5Vals)).some(k=>String((s3Vals[k]??elyuVals[k]??s5Vals[k])||'').trim()!=='')}
+function newPatient(){if(hasPatientData()&&!confirm('Очистить все поля всех разделов для нового пациента? Введённые данные не сохраняются.'))return;
+ document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
+ $('date').value=today();const rows=$('infs').tBodies[0].rows;while(rows.length>1)rows[rows.length-1].remove();
+ for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
+ accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';
+ if($('s3-d').options.length)s3Fields();if($('ely-d').options.length){elyuFields();if(typeof elyuPn==='function')elyuPn()}if($('s5-d').options.length)s5Fields(true);
+ render();const cur=Object.keys(NAV).find(k=>!$(tabs[k][0]).hidden)||'calc';show(cur);window.scrollTo(0,0);
+ const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800)}
+$('newpt').onclick=newPatient;
+window.addEventListener('beforeunload',e=>{if(hasPatientData()){e.preventDefault();e.returnValue=''}});
 $('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
 render();
 

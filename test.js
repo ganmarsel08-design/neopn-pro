@@ -573,5 +573,6 @@ require('./test-electrolytes').run(test, close);
 require('./test-stage5').run(test, close);
 require('./test-e2e-negative').run(test, close);
 require('./test-v13').run(test, close);
+require('./test-v132').run(test, close);
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

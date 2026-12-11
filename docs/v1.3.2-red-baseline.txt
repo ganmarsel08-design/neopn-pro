@@ -1,0 +1,18 @@
+FAIL v1.3.2 G18 (AUD-01): гипотермия не укорачивает интервал гентамицина при ПМВ <30+0 — блок 
+    Expected values to be strictly equal:
+FAIL v1.3.2 G19 (AUD-06): остаточная концентрация «перед 1-й дозой» — неверный ввод 
+    genta
+FAIL v1.3.2 G20 (AUD-03): магний — суточная сумма и число введений проверяются 
+    The "string" argument must be of type string. Received type undefined (undefined)
+FAIL v1.3.2 G21 (AUD-07): повторный курс ибупрофена невозможно рано — блок 
+    Expected values to be strictly equal:
+FAIL v1.3.2 G22 (AUD-08): Виталипид — объём только после подтверждения продукта и формы 
+    The expression evaluated to a falsy value:
+FAIL v1.3.2 G23 (AUD-09): Виталипид — аллергия на белок яиц/сои/арахиса, тяжёлое нарушение обмена липидов, шок 
+    eggSoyPeanutAllergy
+FAIL v1.3.2 G24 (AUD-16): Иммунорел — селективный дефицит IgA с антителами 
+    The expression evaluated to a falsy value:
+FAIL v1.3.2: записи реестра G18–G25 есть, clinicalReady:false 
+    G18
+
+0 passed, 8 failed

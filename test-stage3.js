@@ -109,8 +109,9 @@ function run(test, close) {
     const hi = (o) => sc('ibu', IB({ ageHoursAtStart: 100, pnaD: 5, hoursSinceCourseStart: 24, courseDay: 2, prevDosesMgKg: [20], hoursSincePrev: 24, ...o }), 'anmf');
     assert.equal(hi().options.length, 1); assert.equal(hi().options[0].mgPerKg, 10); assert.equal(hi({ prevDosesMgKg: [15] }).status, 'blocked');
     assert.equal(sc('ibu', IB({ courseNumber: 2 }), 'anmf').status, 'none'); assert.equal(s3Plan('ibu', IB({ courseNumber: 2 })).inputStatus, 'incomplete');
-    assert.equal(sc('ibu', IB({ courseNumber: 2, pdaReassessed: false }), 'anmf').status, 'blocked'); assert.equal(sc('ibu', IB({ courseNumber: 2, pdaReassessed: true }), 'anmf').status, 'provisional');
-    assert.ok(sc('ibu', IB({ courseNumber: 3, pdaReassessed: true }), 'anmf').warnings.some((w) => /Третий курс/.test(w)));
+    const C2 = { courseNumber: 2, pnaD: 2, ageHoursAtStart: 65 }, C3 = { courseNumber: 3, pnaD: 6, ageHoursAtStart: 150 }; // v1.3.2 G21: хронология повторного курса возможна
+    assert.equal(sc('ibu', IB({ ...C2, pdaReassessed: false }), 'anmf').status, 'blocked'); assert.match(sc('ibu', IB({ ...C2, pdaReassessed: false }), 'anmf').reason, /S34/); assert.equal(sc('ibu', IB({ ...C2, pdaReassessed: true }), 'anmf').status, 'provisional');
+    assert.ok(sc('ibu', IB({ ...C3, pdaReassessed: true }), 'anmf').warnings.some((w) => /Третий курс/.test(w)));
     for (const bad of [{ courseNumber: 4 }, { courseDay: 0 }, { ageHoursAtStart: -1 }, { courseDay: 2, prevDosesMgKg: [0], hoursSincePrev: 24 }, { courseDay: 2, prevDosesMgKg: [21], hoursSincePrev: 24 }]) assert.equal(s3Plan('ibu', IB(bad)).inputStatus, 'invalid', JSON.stringify(bad));
   });
   test('ибупрофен: каждое противопоказание ANMF блокирует, границы диуреза, креатинина и мочевины буквальны', () => {
