@@ -577,5 +577,6 @@ require('./test-naznach').run(test, close);
 require('./test-v132').run(test, close);
 require('./test-v133').run(test, close);
 require('./test-orders').run(test, close);
+require('./test-enteral75').run(test, close);
 console.log(`${count} tests passed` + (failed ? `, ${failed} FAILED` : ''));
 if (failed) process.exit(1);

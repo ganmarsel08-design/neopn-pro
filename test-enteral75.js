@@ -1,0 +1,71 @@
+'use strict';
+// Правило отделения «энтерально от 75% потребности — инфузия не нужна» (решение врача 11.12.2026).
+// Масса при рождении от 1000 г: растворы ПП не рассчитываются. Меньше 1000 г (экстремалы): расчёт прежний. Запуск отдельно: node test-enteral75.js
+const assert = require('node:assert/strict');
+const { calculate } = require('./core');
+const { printCells, printAllowed } = require('./print-fill');
+
+const finiteDeep = (x) => (typeof x === 'number' ? Number.isFinite(x) : x && typeof x === 'object' ? Object.values(x).every(finiteDeep) : true);
+// Случай со скриншотов врача: 1392 г, ГВ 32+2, 4-е сутки, ФПЖ 110 → 153,1 мл, энтерально 180 мл.
+const ex = (x = {}) => Object.assign({ date: '2026-12-11', name: 'Тестовая', card: 'Э-75', bd: '2026-12-08', ga: 32 + 2 / 7, weightG: 1392, birthWeightG: 1392, dol: 4, total: 110, enteralMl: 180, milk: 'Гр.молоко', feedStart: 9, access: 'peripheral' }, x);
+const PN = ['g10', 'g40', 'w', 'aa', 'ca', 'na', 'k', 'mg', 'fat'];
+
+function run(test) {
+  test('75%: 1392 г, энтерально 180 из 153,1 мл — инфузия не нужна, без красной ошибки', () => {
+    const r = calculate(ex());
+    assert.equal(r.errors, undefined); assert.equal(r.error, undefined);
+    assert.ok(r.noIv && r.noIv.share > 1, JSON.stringify(r.noIv));
+    for (const k of PN) assert.equal(r.ml[k], 0, k);
+    assert.equal(r.mainMl, 0); assert.equal(r.rateMain, 0); assert.equal(r.rateFat, 0);
+    assert.match(r.notes[0], /^Инфузия не нужна: энтерально 118% потребности/);
+    assert.ok(!r.blocks.some((s) => /Кальций/.test(s)), 'блок «Кальций не назначен» при ненужной инфузии');
+    assert.ok(r.ready && r.researchPrintReady);
+    assert.ok(finiteDeep(r));
+    const pc = printCells(ex(), r);
+    assert.deepEqual(pc.problems, []); assert.deepEqual(pc.lost, []); assert.ok(printAllowed(r, pc));
+  });
+
+  test('75%: масса при рождении < 1000 г (экстремалы) — расчёт прежний', () => {
+    const r = calculate(ex({ birthWeightG: 950 }));
+    assert.equal(r.noIv, undefined);
+    assert.match(r.error, /Компоненты не помещаются/);
+    assert.ok(r.ml.aa > 0 && r.ml.ca > 0);
+  });
+
+  test('75%: граница — ровно 75% правило применяется, ниже 75% расчёт не зависит от правила', () => {
+    const perDay = 110 * 1.392;
+    const at = calculate(ex({ enteralMl: 0.75 * perDay }));
+    assert.ok(at.noIv); for (const k of PN) assert.equal(at.ml[k], 0, k);
+    const below = calculate(ex({ enteralMl: 0.74 * perDay })), extreme = calculate(ex({ enteralMl: 0.74 * perDay, birthWeightG: 950 }));
+    assert.equal(below.noIv, null); assert.ok(below.ml.aa > 0 && below.ml.ca > 0 && below.mainMl > 0);
+    assert.deepEqual(below.ml, extreme.ml); assert.equal(below.mainMl, extreme.mainMl);
+  });
+
+  test('75%: масса при рождении не указана — расчёт прежний и подсказка указать её', () => {
+    const r = calculate(ex({ birthWeightG: undefined }));
+    assert.equal(r.noIv, undefined);
+    assert.ok(r.notes.some((s) => /укажите массу при рождении/.test(s)), JSON.stringify(r.notes));
+  });
+
+  test('75%: объёмы растворов заданы врачом вручную — правило не применяется, об этом сказано', () => {
+    const r = calculate(ex({ enteralMl: 0.8 * 110 * 1.392, mlCa: 2 }));
+    assert.equal(r.noIv, null); assert.equal(r.ml.ca, 2);
+    assert.ok(r.notes.some((s) => /не применено/.test(s)), JSON.stringify(r.notes));
+  });
+
+  test('75%: препараты в/в остаются, без доступа блок; целевая СУГ не блокирует', () => {
+    const inf = [{ name: 'Ампициллин', rate: 1, hours: 2, glucose: 0, na: 0, k: 0, ca: 0, mg: 0, cl: 0, osm: 300 }];
+    const r = calculate(ex({ access: 'unknown', infusions: inf, gir: 6 }));
+    assert.ok(r.noIv); assert.equal(r.drugs, 2); assert.equal(r.infusions.length, 1);
+    assert.ok(r.blocks.includes('Тип венозного доступа не указан.'));
+    assert.ok(!r.blocks.some((s) => /СУГ/.test(s))); assert.equal(r.girTarget, null);
+    const r2 = calculate(ex({ access: 'unknown' }));
+    assert.ok(r2.noIv && !r2.blocks.length, JSON.stringify(r2.blocks));
+  });
+}
+
+module.exports = { run };
+if (require.main === module) {
+  let pass = 0, fail = 0; const test = (name, fn) => { try { fn(); pass++; console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); } };
+  run(test); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+}
