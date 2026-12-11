@@ -111,6 +111,22 @@ function run(test) {
     assert.match(ui, /nazSync\(\);ordLast=ordApply\(/, 'назначения синхронизируются перед расчётом листа');
   });
 
+  test('сводка смены: строка койки из сохранённого ввода, день жизни по дате рождения, старые данные помечены', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    const src = ui.match(/const SHIFT_ACC=[^\n]*\n/)[0] + ui.match(/function shiftRow\([^]*?\n(?=function )/)[0] + ui.match(/const bedDays=[^\n]*\n/)[0];
+    const vm = require('node:vm'), cx = { NAZ: N.NAZ, n: (v) => Number(String(v).replace(',', '.')) || 0, esc: (t) => String(t).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';') };
+    vm.runInNewContext(src + ';this.shiftRow=shiftRow', cx);
+    const x = { day: '2026-12-11', access: 'central', f: { name: 'Тестова', card: '12', bd: '2026-12-01', ga: '30', gad: '2', bw: '1400', weight: '1350', total: '140', enteral: '24', milk: 'Гр.молоко' },
+      naz: { ampi: { on: true }, genta: { on: false } }, inf: [{ name: 'Глюкоза 10%', rate: '1.5' }] };
+    let r = cx.shiftRow('5', x, '2026-12-11');
+    assert.equal(r.old, false);
+    for (const t of ['Тестова', '№ 12', '30+2 нед', '1400 г', '>11<', '1350', 'центр.', 'Ампициллин', 'Глюкоза 10% 1,5 мл/ч', 'Гр.молоко']) assert.ok(r.html.includes(t), t);
+    assert.ok(!r.html.includes('Гентамицин'));
+    r = cx.shiftRow('5', x, '2026-12-12'); assert.equal(r.old, true); assert.ok(r.html.includes('>12<') && r.html.includes('не сегодня'));
+    r = cx.shiftRow('6', { day: '2026-12-10', f: { dol: '3' }, naz: {}, inf: [] }, '2026-12-12'); assert.ok(r.html.includes('>5<'));
+    assert.match(ui, /<button id="tab-shift">/); assert.match(ui, /if\(k==='shift'\)shiftRender\(\)/);
+  });
+
   test('дозатор: скорость в бланке округляется до 0,1 мл/ч, жиры не выше предела, строки инфузий как введены', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const src = ['pumpR', 'pumpF', 'pumpCells'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |//)'))[0]).join('\n');
