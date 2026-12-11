@@ -18,7 +18,8 @@
   "peakUpper": 3.8541666666666674,
   "peakActual": 3.8541666666666674,
   "osm": 627.1494252873564,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "A02": {
   "kg": 1.2,
@@ -39,7 +40,8 @@
   "peakUpper": 5.0,
   "peakActual": 5.0,
   "osm": 628.0554156171286,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "A03": {
   "kg": 1.5,
@@ -60,7 +62,8 @@
   "peakUpper": 4.499436220140097,
   "peakActual": 4.499436220140097,
   "osm": 724.598553556219,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "A04": {
   "kg": 1.8,
@@ -81,9 +84,32 @@
   "peakUpper": 3.0,
   "peakActual": 3.0,
   "osm": 648.7908602124484,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "A05": {
+  "kg": 2.5,
+  "aaKg": 0,
+  "fatKg": 0,
+  "aa": 0,
+  "fat": 0,
+  "ca": 0,
+  "na": 0,
+  "k": 0,
+  "mg": 0,
+  "main": 0,
+  "g10": 0,
+  "g40": 0,
+  "water": 0,
+  "conc": 0,
+  "girMean": 0.0,
+  "peakUpper": 0.0,
+  "peakActual": null,
+  "osm": 0,
+  "aaSkipped": true,
+  "noIv": true
+ },
+ "A07": {
   "kg": 2.5,
   "aaKg": 4,
   "fatKg": 0.0,
@@ -93,16 +119,17 @@
   "na": 2.922267679719462,
   "k": 9.310986964618248,
   "mg": 0.49504950495049505,
-  "main": 65.0,
-  "g10": 47.2716958507118,
+  "main": 113.0,
+  "g10": 95.27169585071178,
   "g40": 0,
   "water": 0.0,
-  "conc": 7.2725685924172,
-  "girMean": 1.3131026625197724,
-  "peakUpper": 1.3131026625197724,
-  "peakActual": 1.3131026625197724,
-  "osm": 779.3125334573242,
-  "aaSkipped": true
+  "conc": 8.43112352661166,
+  "girMean": 2.646435995853105,
+  "peakUpper": 2.646435995853105,
+  "peakActual": 2.646435995853105,
+  "osm": 684.2653216052454,
+  "aaSkipped": true,
+  "noIv": false
  },
  "A06": {
   "kg": 0.7,
@@ -123,7 +150,8 @@
   "peakUpper": 4.722222222222223,
   "peakActual": 4.722222222222223,
   "osm": 631.5308641975308,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X01": {
   "kg": 1.5,
@@ -144,7 +172,8 @@
   "peakUpper": 6.055555555555555,
   "peakActual": 6.055555555555555,
   "osm": 450.9452160493827,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X02": {
   "kg": 1.5,
@@ -165,7 +194,8 @@
   "peakUpper": 6.666666666666667,
   "peakActual": 5.555555555555555,
   "osm": 447.6684881602914,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X03": {
   "kg": 1.5,
@@ -186,7 +216,8 @@
   "peakUpper": 4.999999999999999,
   "peakActual": 4.999999999999999,
   "osm": 429.45355191256823,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X04": {
   "kg": 1.5,
@@ -207,7 +238,8 @@
   "peakUpper": 4.999999999999999,
   "peakActual": 4.999999999999999,
   "osm": 429.45355191256823,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X05": {
   "kg": 1.5,
@@ -228,7 +260,8 @@
   "peakUpper": 5.0,
   "peakActual": 5.0,
   "osm": 465.88342440801455,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X06": {
   "kg": 1.5,
@@ -249,7 +282,8 @@
   "peakUpper": 5.0,
   "peakActual": 5.0,
   "osm": 447.6684881602914,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X07": {
   "kg": 1.0,
@@ -270,7 +304,8 @@
   "peakUpper": 10.0,
   "peakActual": 10.0,
   "osm": 1100.6666666666667,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X08": {
   "kg": 1.0,
@@ -291,7 +326,8 @@
   "peakUpper": 10.0,
   "peakActual": 10.0,
   "osm": 1100.6666666666667,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X09": {
   "kg": 1.5,
@@ -312,7 +348,8 @@
   "peakUpper": 4.999999999999999,
   "peakActual": 4.999999999999999,
   "osm": 454.30769230769226,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X10": {
   "kg": 1.5,
@@ -333,7 +370,8 @@
   "peakUpper": 4.999999999999999,
   "peakActual": 4.999999999999999,
   "osm": 443.8461538461538,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  },
  "X11": {
   "kg": 1.5,
@@ -354,6 +392,7 @@
   "peakUpper": 4.999999999999999,
   "peakActual": 4.999999999999999,
   "osm": 454.30769230769226,
-  "aaSkipped": false
+  "aaSkipped": false,
+  "noIv": false
  }
 }
