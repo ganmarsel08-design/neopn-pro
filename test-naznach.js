@@ -51,7 +51,43 @@ function run(test) {
 
   test('назначения: мл по разведению; у каждого препарата подписан источник', () => {
     const x = base('ampi', pt(1250, 29, 3, 5)); assert.equal(x.mg[0], 62.5); assert.equal(x.ml[0], 0.63); assert.equal(x.mlDay[0], 1.3);
-    for (const d of N.NAZ) { const r = N.nazCalc(d.id, pt(1500, 30, 0, 5)); assert.ok(r.src, d.id + ': нет источника'); assert.ok(N.nazStock(d), d.id + ': нет концентрации'); }
+    for (const d of N.NAZ) { const r = N.nazCalc(d.id, pt(1500, 30, 0, 5)); assert.ok(r.src, d.id + ': нет источника'); if (!['phenob', 'sild', 'hydro', 'fent', 'morph', 'midaz'].includes(d.id)) assert.ok(N.nazStock(d), d.id + ': нет концентрации'); }
+  });
+
+  test('назначения: Neofax только для сравнения — значок у 6 препаратов и только при расхождении с КП РК', () => {
+    const c = (id, v) => N.nazCalc(id, v);
+    assert.deepEqual(N.NAZ.filter((d) => d.cmp).map((d) => d.id).sort(), ['amik', 'benz', 'cefep', 'fluc', 'genta', 'metro']);
+    let r = c('amik', pt(1000, 28, 0, 10)); assert.equal(r.cmpSame, false); assert.deepEqual([r.base.perKg[0], r.cmp.perKg[0], r.cmp.h], [12, 16, 42], 'КП РК остаётся основной');
+    r = c('amik', pt(3400, 39, 0, 20)); assert.deepEqual([r.cmp.perKg[0], r.cmp.h], [18, 20]);
+    r = c('genta', pt(1000, 28, 0, 10)); assert.equal(r.cmpSame, true, 'ПКВ 29 и ГВ 28 дают одну строку — значка нет');
+    r = c('genta', pt(1200, 28, 0, 20)); assert.deepEqual([r.base.h, r.cmp.h, r.cmpSame], [36, 24, false], 'ПКВ 30 нед: по Neofax 24 ч');
+    r = c('benz', pt(3000, 39, 0, 3)); assert.deepEqual([r.cmp.h, r.cmpSame], [12, false]);
+    assert.equal(c('benz', pt(3000, 39, 0, 10)).cmpSame, true);
+    r = c('fluc', pt(1000, 28, 0, 5)); assert.deepEqual([r.cmp.h, r.cmpSame], [48, false]);
+    assert.equal(c('fluc', pt(1000, 28, 0, 20)).cmpSame, true, 'интервал 24 ч совпадает; нагрузочная у Neofax диапазоном — не повод для значка');
+    r = c('metro', pt(1500, 30, 0, 5)); assert.deepEqual([r.cmp.loadPerKg, r.cmp.h, r.cmpSame], [15, 12, false]);
+    assert.match(N.nazCmpLine(c('amik', pt(1000, 28, 0, 10)).cmp), /16 мг\/кг = 16 мг каждые 42 ч \(801–1200 г, <14 сут\)/);
+    for (const id of ['ampi', 'vanco', 'mero', 'cefaz']) assert.equal(c(id, pt(1500, 30, 0, 5)).cmp, null, id + ': совпадает с Neofax, сравнения нет');
+  });
+
+  test('назначения: 10 новых препаратов по Neofax подписаны источником, инфузии в лист не передаются', () => {
+    const ids = ['colist', 'linez', 'caf', 'phenob', 'levet', 'hydro', 'sild', 'fent', 'morph', 'midaz'];
+    for (const id of ids) { const r = N.nazCalc(id, pt(1500, 30, 0, 5)); assert.equal(r.neofax, true, id); assert.match(r.src, /Neofax/); }
+    assert.deepEqual(N.NAZ_NO_SOURCE, []);
+    let x = base('linez', pt(1500, 30, 0, 5)); assert.deepEqual([x.perKg[0], x.h, x.mg[0], x.ml[0]], [10, 12, 15, 7.5]);
+    assert.equal(base('linez', pt(1500, 30, 0, 8)).h, 8, 'с 7 сут каждые 8 ч');
+    assert.equal(base('linez', pt(3000, 34, 0, 2)).h, 8, 'ГВ ≥34 нед каждые 8 ч');
+    x = base('caf', pt(1200, 29, 0, 2)); assert.deepEqual([x.loadMg, x.loadMl, x.mg[0], x.h], [24, 1.2, 6, 24]);
+    x = base('colist', pt(2000, 33, 0, 10), { perKg: 2.5 }); assert.deepEqual([x.mg[0], x.ml[0], x.h], [5, 0.07, 12]);
+    x = base('levet', pt(3000, 39, 0, 2), { perKg: 20 }); assert.deepEqual([x.loadMg, x.mg[0], x.h], [120, 60, 8]);
+    x = base('midaz', pt(850, 26, 0, 3)); assert.equal(x.textOnly, true); assert.match(N.nazLine(x), /ГВ <32 нед: инфузия 0,02–0,03 мг\/кг\/ч \(0,017–0,026 мг\/ч\)/);
+    assert.match(N.nazLine(base('midaz', pt(3000, 39, 0, 3))), /ГВ ≥32 нед: инфузия 0,06 мг\/кг\/ч \(0,18 мг\/ч\)/);
+    assert.match(N.nazLine(base('fent', pt(2000, 33, 0, 3))), /инфузия 0,5–3 мкг\/кг\/ч \(1–6 мкг\/ч\)/);
+    assert.match(N.nazLine(base('hydro', pt(2000, 33, 0, 3))), /каждые 8–12 ч/); assert.match(N.nazLine(base('hydro', pt(3000, 36, 0, 3))), /каждые 6–8 ч/);
+    for (const id of ['fent', 'morph', 'midaz', 'hydro', 'phenob', 'sild']) {
+      const r = N.nazCalc(id, pt(2000, 33, 0, 3), { perKg: id === 'phenob' ? 3 : id === 'sild' ? 0.5 : undefined });
+      assert.equal(O.ordNaz({ id, name: r.n, calc: r, schema: 'base', ctx: '' }), null, id + ': в лист не передаётся');
+    }
   });
 
   test('назначения → лист назначений: объём болюса входит в «Препараты + растворители», гента + амика — конфликт', () => {

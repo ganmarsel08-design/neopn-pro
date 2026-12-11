@@ -98,6 +98,7 @@ main button:not([class]):hover{background:#CDE5E3}
 .naz-g{font-weight:600;margin:14px 0 6px;color:#4A5A5F}.naz-row{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px}
 .naz-row.on{border-color:var(--pri)}.naz-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.naz-h label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px}
 .naz-h input[type=checkbox]{width:20px;height:20px}.naz-h select{font:inherit;font-size:14px;padding:4px 6px}.naz-v{font-size:14.5px;margin-top:4px}.naz-s{font-size:12.5px;color:#5f6f74;margin-top:2px}.naz-w{font-size:13px;color:#8a5a00;margin-top:2px}
+.naz-tag{font-size:11.5px;color:#5f6f74;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.naz-nf{margin-top:4px;font-size:13px;color:#4A5A5F}.naz-nf summary{display:inline-block;cursor:pointer;list-style:none;font-size:11.5px;border:1px solid #c9d3d6;border-radius:999px;padding:1px 9px;color:#4A5A5F}.naz-nf summary::-webkit-details-marker{display:none}.naz-nf[open] summary{background:#eef3f4}.naz-nf div{margin-top:4px;padding-left:2px}
 @media(max-width:979px){.ord-i{flex-direction:column}.ord-x{align-self:flex-end;padding:8px 14px}}
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>NeoPN Pro</b><small id="ver"></small></div>
@@ -199,15 +200,16 @@ function ordChip(key){const x=ordLast.list.find(y=>y.key===key);if(!x)return `<d
  return `<div class="ord-c st-${x.state}">${x.state==='ok'?'✓ В листе назначений ПП: '+esc(ordVol(x)):x.state==='info'?'В листе назначений: '+esc(x.reason):'В листе назначений, но не учтено: '+esc(x.reason)}</div>`}
 function ordPrefillW(k){const w=$('weight').value.trim();if(!(n(w)>0))return;const sel={abx:'#ab-w',s3:'#s3-f [data-k="w"]',ely:'#ely-f [data-k="w"]',s5:'#s5-f [data-k="w"]'}[k];const el=sel&&document.querySelector(sel);if(el&&el.value.trim()===''){el.value=w;el.dispatchEvent(new Event('input',{bubbles:true}))}}
 // ── «Назначения» (11.12.2026): доза по массе, гестации и дню жизни из полей расчёта ПП (naznach.js); отмеченный препарат → лист назначений.
-const NAZ_STEPS={vanco:[10,12.5,15],clinda:[5,6,7.5],amphol:[3,4,5]};
+const NAZ_STEPS={vanco:[10,12.5,15],clinda:[5,6,7.5],amphol:[3,4,5],colist:[1.25,2.5],phenob:[3,4,5],levet:[40/3,50/3,20],sild:[0.5,0.75,1]};
 const nazPtV=()=>({weight:$('weight').value,ga:$('ga').value,gad:$('gad').value,dol:$('dol').value});
 function nazCtx(){const v=nazPtV(),m=$('nz-men');return JSON.stringify([v.weight,v.ga,v.gad,v.dol,!!(m&&m.checked)])}
 function nazInit(){const L=$('nz-list');if(!L||L.dataset.ok)return;L.dataset.ok=1;let g='',h='';
  for(const d of NAZ){if(d.g!==g){g=d.g;h+=`<div class="naz-g">${esc(g)}</div>`}
-  const st=NAZ_STEPS[d.id];h+=`<div class="naz-row" id="nz-r-${d.id}"><div class="naz-h"><label><input type="checkbox" data-naz="${d.id}"> <b>${esc(d.n)}</b></label>${st?`<select data-nazk="${d.id}" aria-label="Разовая доза ${esc(d.n)}, мг/кг"><option value="">доза, мг/кг…</option>${st.map(x=>`<option value="${x}">${f(x,2)} мг/кг</option>`).join('')}</select>`:''}</div><div class="naz-v" id="nz-v-${d.id}"></div><div class="naz-s" id="nz-s-${d.id}"></div><div class="naz-w" id="nz-w-${d.id}"></div><div id="nz-c-${d.id}"></div></div>`}
+  const st=NAZ_STEPS[d.id];h+=`<div class="naz-row" id="nz-r-${d.id}"><div class="naz-h"><label><input type="checkbox" data-naz="${d.id}"> <b>${esc(d.n)}</b></label>${d.src==='neofax'?'<span class="naz-tag" title="В КП РК дозы нет, доза по Neofax 2026">Neofax</span>':''}${st?`<select data-nazk="${d.id}" aria-label="Разовая доза ${esc(d.n)}, мг/кг"><option value="">доза, мг/кг…</option>${st.map(x=>`<option value="${x}">${f(x,2)} мг/кг</option>`).join('')}</select>`:''}</div><div class="naz-v" id="nz-v-${d.id}"></div><div class="naz-s" id="nz-s-${d.id}"></div><div class="naz-w" id="nz-w-${d.id}"></div><div id="nz-n-${d.id}"></div><div id="nz-c-${d.id}"></div></div>`}
  L.innerHTML=h;
  const dil=Object.entries(NAZ_DIL).filter(([,x])=>!x.confirmed).map(([id,x])=>{const d=NAZ.find(y=>y.dil===id);return `${esc(d?d.n:id)}: ${esc(x.vial)} + ${x.ml} мл`});
- $('nz-foot').innerHTML=`<b>Разведение порошков</b> (мл в расчёте зависят от него; предложено, отделение ещё не подтвердило): ${dil.join('; ')}. Клиндамицин: раствор 150 мг/мл.<br><b>Нет источника дозы:</b> ${NAZ_NO_SOURCE.map(esc).join(', ')} — не считаются, пока отделение не даст протокол.`;
+ const sol=NAZ.filter(d=>d.stock&&d.stockConfirmed===false).map(d=>`${esc(d.n)}: ${esc(d.stock.l)}`);
+ $('nz-foot').innerHTML=`<b>Разведение и растворы</b> (мл в расчёте зависят от них; предложено, отделение ещё не подтвердило): ${dil.concat(sol).join('; ')}.`+(NAZ_NO_SOURCE.length?`<br><b>Нет источника дозы:</b> ${NAZ_NO_SOURCE.map(esc).join(', ')}.`:'')+`<br>Основа — КП РК. Значок «Neofax» у дозы раскрывает сравнение с Neofax 2026; он есть только там, где Neofax расходится с протоколом. Препараты с меткой «Neofax» в КП РК не описаны.`;
  L.addEventListener('change',()=>render());$('nz-men').addEventListener('change',()=>render())}
 function nazState(d){const c=document.querySelector(`[data-naz="${d.id}"]`),k=document.querySelector(`[data-nazk="${d.id}"]`);return {on:!!(c&&c.checked),perKg:k&&k.value!==''?Number(k.value):undefined}}
 function nazSync(){nazInit();const v=nazPtV(),men=$('nz-men').checked,ctx=nazCtx();
@@ -219,7 +221,8 @@ function nazView(){nazInit();const v=nazPtV(),p=nazPatient(v),men=$('nz-men').ch
   $('nz-r-'+d.id).classList.toggle('on',s.on);
   $('nz-v-'+d.id).textContent=x?nazLine(x)+(d.doseOf?' ('+d.doseOf+')':''):'';
   $('nz-s-'+d.id).textContent=r?(x.textOnly?'':x.row+(x.stock?' · '+x.stock.l+(x.stock.confirmed?'':' (разведение не подтверждено)'):'')+' · ')+r.src:'';
-  const w=[];if(d.note)w.push(d.note);if(s.on&&x&&x.range)w.push('Выберите разовую дозу в мг/кг — без неё в лист назначений не передаётся.');if(s.on&&x&&x.textOnly)w.push('В протоколе нет разовой дозы — в лист назначений не передаётся; назначьте вручную.');
+  const w=[];if(d.note)w.push(d.note);if(s.on&&x&&x.range&&x.stock)w.push('Выберите разовую дозу в мг/кг — без неё в лист назначений не передаётся.');if(s.on&&x&&x.textOnly)w.push(x.warn||'В протоколе нет разовой дозы — в лист назначений не передаётся; назначьте вручную.');if(s.on&&x&&!x.textOnly&&!x.stock)w.push('Нет концентрации раствора: мл не считаются, в лист назначений не передаётся.');
+  const nf=r&&r.cmp&&!r.cmpSame&&!(men&&r.men)?nazCmpLine(r.cmp):'',nb=$('nz-n-'+d.id);if(nb.dataset.t!==nf){nb.dataset.t=nf;nb.innerHTML=nf?`<details class="naz-nf"><summary>Neofax</summary><div>${esc(nf)}</div></details>`:''}
   $('nz-w-'+d.id).textContent=w.join(' ');$('nz-c-'+d.id).innerHTML=s.on?ordChip('naz:'+d.id):''}}
 function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
