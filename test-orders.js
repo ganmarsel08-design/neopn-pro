@@ -177,7 +177,7 @@ function run(test) {
     assert.doesNotMatch(ui, /\$\('print'\)\.disabled/, 'кнопка «Печать» снова блокируется намертво');
     assert.match(ui, /\$\('print'\)\.onclick=\(\)=>\{prnEnd\(\);if\(!printOk\)\{show\('prn'\);return\}/);
     assert.match(ui, /prn:\['view-prn','tab-prn'\]/); assert.match(ui, /<button data-g="prn">/); assert.match(ui, /body\.prn-mode main>\*:not\(#view-prn\)\{display:none!important\}/);
-    const code = ui.slice(ui.indexOf("const PRINT_T_BLK="), ui.indexOf('function fit(print){'));
+    const code = ui.slice(ui.indexOf("const PRINT_T_BLK="), ui.indexOf('// Печать на весь А4'));
     const E = {}, mk = (id) => E[id] || (E[id] = { id, value: '', checked: false, hidden: false, disabled: false, textContent: '', _h: '', cells: [], msgs: [], on: {},
       get innerHTML() { return this._h; }, set innerHTML(v) { this._h = v; this.cells = v ? [{ contentEditable: '', removeAttribute() {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, closest() { return this; } }] : []; },
       querySelectorAll(q) { return q.includes('.msg') ? this.msgs : q.includes('[hidden]') ? [] : this.cells; }, addEventListener(t, f) { this.on[t] = f; } });
@@ -311,6 +311,47 @@ function run(test) {
     const stale = /ничего не передаётся|в расчёт ПП ядра не передаётся|в расчёт ПП не передаётся|в автоматический расчёт ПП не передаются|Вклад в расчёт ПП не передаётся/;
     for (const f of ['ui.html', 'stage3.js', 'stage5.js', 'electrolytes.js', 'antibiotics.js', 'inotropes.js']) assert.ok(!stale.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ': устаревшая надпись о том, что в расчёт ПП ничего не передаётся');
     assert.match(ui, /id="view-abx"[^\n]*лист назначений/i); assert.match(ui, /id="view-ino"[^\n]*лист назначений/i);
+  });
+
+  test('разведение для медсестёр: рецепт из данных вкладки, «Часы» без слова «каждые», шприц инотропа под его строкой инфузий', () => {
+    const N = require('./naznach'), v = { weight: 1932, ga: 30, gad: 3, dol: 2 };
+    const nz = (id) => O.ordPrintRows([{ ...O.ordNaz({ id, name: id, calc: N.nazCalc(id, v), schema: 'base', ctx: '' }), state: 'ok' }])[0];
+    const am = nz('ampi'); assert.equal(am.hours, '12 ч'); assert.equal(am.dil, 'флакон 1 г + 10 мл → 100 мг/мл; набрать 0,97 мл');
+    const ge = nz('genta'); assert.equal(ge.hours, '36 ч'); assert.equal(ge.dil, 'р-р 40 мг/мл; набрать 0,22 мл');
+    assert.doesNotMatch(JSON.stringify([am, ge]), /каждые/);
+    // антибиотики: готовый раствор с разведением — из рецепта вкладки; без данных — как раньше
+    const g = genta();
+    const a1 = O.ordAbx({ id: 'genta', name: 'Гентамицин', prep: g.prep, opt: g.opt, doseMg: g.dose, kg: 1.2, stockMgMl: A.ABX.genta.stock.mgMl, recipe: A.ABX.genta.prep.recipe });
+    assert.match(a1.prep, /^р-р 40 мг\/мл: 1 мл \+ 19 мл NaCl 0,9 % → 2 мг\/мл; ввести [\d,]+ мл/);
+    assert.equal(O.ordAbxPrep({ volumeMl: 0.97, finalConcMgMl: 5, finalMl: 20, rateMlH: 1.94, reconstitute: { vialMg: 1000, addMl: 20, diluent: 'вода для инъекций', concMgMl: 50 }, dilute: { drawMl: 2, addMl: 18, diluent: 'NaCl 0,9 %' } }),
+      'флакон 1000 мг + 20 мл вода для инъекций → 50 мг/мл; 2 мл + 18 мл NaCl 0,9 % → 5 мг/мл; ввести 0,97 мл за 30 мин');
+    assert.equal(O.ordAbxPrep({ volumeMl: 2, finalConcMgMl: 5, finalMl: 20 }), undefined, 'рецепт придуман без данных вкладки');
+    // инотроп: шприц как во вкладке; печатается в пустой строке под слотом инфузии
+    const it = item('dobu'), kg = 1.2, run = I.inoRun(it, kg, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg, prep: I.inoPrep(it, kg) });
+    const p = I.inoPrep(it, kg);
+    assert.equal(io.prep, `шприц: ${O.ordF(p.drugMl)} мл препарата + NaCl 0,9% ${O.ordF(p.solventMl)} мл = 12 мл; 0,5 мл/ч = ${O.ordF(run.doseUgKgMin)} мкг/кг/мин`);
+    const ap = O.ordApply(PN, [io]), r = calculate(ap.o);
+    assert.deepEqual(O.ordInfCells(r.infusions, ap.list), { AI34: io.prep });
+    assert.equal(O.ordInfCells([{ name: 'Глюкоза 10%' }], ap.list), null);
+    const { printCells } = require('./print-fill'); assert.equal(printCells(ap.o, r).cells.AI33, 'Добутамин 1,25%'); assert.equal(printCells(ap.o, r).cells.AI34, undefined, 'строка под слотом в бланке занята');
+    // разметка: «Путь/Время» уже, «Разведение» шире; ячейки назначений в новых столбцах
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.match(ui, /const ORD_COL=\{hours:'A',route:'E',name:'H',dose:'P',dil:'T'\}/); assert.match(ui, /ordLayout\(t\);const g=gridMap\(t\)/);
+    assert.match(ui, /ordInfCells\(r\.infusions,ordLast&&ordLast\.list\)/); assert.match(ui, /ordIno\(\{item:x,run:q,rate:r,kg,prep:inoPrep\(x,kg\)\}\)/);
+    assert.match(ui, /recipe:ABX\[id\]\.prep&&ABX\[id\]\.prep\.recipe/);
+  });
+
+  test('печать на весь А4: масштаб листа задан в стилях печати, а не считается скриптом в момент печати', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.match(ui, /@page\{size:A4 landscape;margin:6mm\}/);
+    assert.match(ui, /\.pz\{zoom:\.8!important\}#view-mon \.pz,#prn-monsheet \.pz\{zoom:\.925!important\}/);
+    assert.doesNotMatch(ui, /addEventListener\('beforeprint'/, 'масштаб снова пересчитывается при печати');
+    const { PRINT_GRID_HTML } = { PRINT_GRID_HTML: fs.readFileSync(path.join(__dirname, 'print-grid.js'), 'utf8') };
+    const MON = fs.readFileSync(path.join(__dirname, 'monitor-grid.js'), 'utf8');
+    const w = (t) => Number(t.match(/<table class=\\"x[pm]\\" style=\\"width:(\d+)px/)[1]);
+    const page = 297 - 12, px = page / 25.4 * 96; // ширина листа без полей, px
+    assert.ok(w(PRINT_GRID_HTML) * 0.8 <= px && w(PRINT_GRID_HTML) * 0.8 > px - 20, 'лист назначений не по ширине А4');
+    assert.ok(w(MON) * 0.925 <= px && w(MON) * 0.925 > px - 20, 'лист мониторинга не по ширине А4');
   });
 
   test('кормление по часам: в бланк печатаются введённые объёмы, а не сумма поровну', () => {
