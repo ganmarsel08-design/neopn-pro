@@ -106,7 +106,7 @@ function run(test) {
 
   test('назначения: вкладка подключена в интерфейсе и сборке, старые вкладки препаратов скрыты, инотропы на месте', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
-    assert.match(b, /'naznach\.js'/); assert.match(ui, /id="view-naz"/); assert.match(ui, /<button id="tab-naz">Назначения<\/button><button id="tab-ino">/);
+    assert.match(b, /'naznach\.js'/); assert.match(ui, /id="view-naz"/); assert.match(ui, /<button id="tab-naz" hidden>Назначения<\/button><button id="tab-ino" hidden>/); assert.match(ui, /const ONE_PAGE=\['naz','ino'\]/);
     for (const id of ['drugs', 'abx', 's3', 'ely', 's5']) assert.match(ui, new RegExp(`<button id="tab-${id}" hidden>`));
     assert.match(ui, /nazSync\(\);ordLast=ordApply\(/, 'назначения синхронизируются перед расчётом листа');
   });
