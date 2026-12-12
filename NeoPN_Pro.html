@@ -5,6 +5,7 @@ h1{margin:0;font-size:20px}h1 small{font-size:11px;font-weight:400;opacity:.75;m
 nav button{background:#1d4d6e;color:#fff;border:0;padding:8px 14px;border-radius:6px;margin-left:6px;cursor:pointer}nav button.on{background:#fff;color:#12334a}
 main{max-width:1180px;margin:14px auto;padding:0 12px}.card{background:#fff;border:1px solid #cfd9e3;border-radius:8px;padding:12px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}label{font-size:12px;color:#456}label input,label select{display:block;width:100%;margin-top:2px;padding:6px;border:1px solid #b8c6d3;border-radius:5px;font:inherit;color:#14283a}
+.lab-o div{font-size:13px;margin-top:6px;padding:4px 8px;border-radius:4px;background:#fff4e5}.lab-o div.bad{background:#fde8e8;font-weight:600}.lab-o div.ok{background:#eef6ee}
 .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px}.chk{display:flex;gap:5px;align-items:center;font-size:13px;color:#14283a}.chk input{width:auto;margin:0}
 .msg{padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}.warn{background:#fff3d8;border:1px solid #e7c87c;color:#6a4508}.note{background:#e8f1fa;border:1px solid #b9d3ea}.err{background:#fde8e8;border:1px solid #e3a3a3;color:#7a1f1f}
 .fh{grid-column:1/-1;justify-self:start;display:none;margin-top:4px;padding:6px 10px;border:1px solid #cfd9e2;border-radius:6px;background:#f7fafc;width:max-content;max-width:100%}.fh.on{display:block}.fh .g{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}.fh label{font-size:11px;color:#567;display:block}.fh input{width:58px;padding:3px 4px;border:1px solid #b8c6d3;border-radius:4px;font:inherit;font-size:13px}.fh .t{margin-top:3px;font-size:12px}.hint{font-size:12px;margin-top:4px}.ok{color:#17703a}.low,.high{color:#a0430b;font-weight:600}
@@ -174,6 +175,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span></span> <button id="reset" type="button">Сбросить правки</button>
 <table id="steps" class="stp"></table></div>
 <div id="ords" class="ords" aria-live="polite"></div>
+<div class="labs" id="labs"><b style="font-size:13px">Анализы: подсказки без доз</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Только сигнал врачу: в расчёт ПП не входит и в койке не сохраняется. Для кальция и высокого калия порогов отделения нет, их программа не оценивает.</span></span><div class="row"><label class="chk">Глюкоза, ммоль/л <input id="lab-glu" inputmode="decimal" autocomplete="off" style="width:80px"></label><label class="chk">Калий, ммоль/л <input id="lab-k" inputmode="decimal" autocomplete="off" style="width:80px"></label><label class="chk">Натрий, ммоль/л <input id="lab-na" inputmode="decimal" autocomplete="off" style="width:80px"></label></div><div class="lab-o" id="lab-out" aria-live="polite"></div></div>
 <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Дополнительно: электролиты в ммоль/кг, СУГ, фосфат, время жиров, инфузии</summary><div class="grid" id="g2" style="margin-top:6px"></div><div class="row"><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="girAccept">Подтверждаю расхождение целевой и фактической СУГ</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label></div>
 
 <div style="margin-top:8px"><b style="font-size:12px">Растворы-носители (необязательно)</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Готовый раствор заполняет состав сам, вы вводите мл/ч; у другого раствора впишите весь состав (компонента нет — 0, пустая клетка блокирует печать)</span></span>
@@ -4589,7 +4591,7 @@ function clearAll(){
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();$('infs').tBodies[0].innerHTML='';
  for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
- ORD.clear();for(const V of [ORD_T,ORD_OFF,ORD_C])for(const k of Object.keys(V))delete V[k];accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';
+ ORD.clear();for(const V of [ORD_T,ORD_OFF,ORD_C])for(const k of Object.keys(V))delete V[k];accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';if(typeof labRender==='function')labRender();
  if($('s3-d').options.length)s3Fields();if($('ely-d').options.length){elyuFields();if(typeof elyuPn==='function')elyuPn()}if($('s5-d').options.length)s5Fields(true);
  render();const cur=Object.keys(NAV).find(k=>!$(tabs[k][0]).hidden)||'calc';show(cur);window.scrollTo(0,0)}
 $('newpt').onclick=newPatient;
@@ -4643,6 +4645,25 @@ function histHtml(h,bw){if(!h||!h.days)return '';const ks=Object.keys(h.days).so
  const w=mk('w'),t=mk('t'),last=a=>a.length?a[a.length-1]:null,fig=(cap,a,ref,unit,dec)=>a.length>=2?`<figure><figcaption>${cap}${last(a)?`: сейчас ${String(last(a).v).replace('.',',')} ${unit}`:''}${ref>0?` · пунктир: при рождении ${String(ref).replace('.',',')} ${unit}`:''}</figcaption>${histSvg(a,ref,unit,dec)}</figure>`:'';
  return fig('Масса, г',w,bw>0?bw:0,'г',0)+fig('ФПЖ, мл/кг/сут',t,0,'мл/кг/сут',0)}
 function histRender(){const el=$('hist');if(!el)return;const htm=bedCur?histHtml(histGet(bedCur),n($('bw').value)):'';el.innerHTML=htm;el.hidden=!htm}
+
+// ── Анализы: только сигналы врачу, без доз. Пороги: гипогликемия — GLU_HYPO_MMOL (допущение разработчика, electrolytes.js); глюкоза >8 «избегать», >10 повторно — решение врача о снижении СУГ (КП РК ПП 2023);
+// калий <3,5 и <1,5 (ANMF); натрий 135–145 — порог отделения (врач, 12.12.2026). Кальций и высокий калий: порогов нет, не оцениваются. Подтверждено врачом 12.12.2026.
+const LAB_GLU_HI=8,LAB_GLU_HI2=10,LAB_K_LOW=3.5,LAB_K_CRIT=1.5,LAB_NA_LO=135,LAB_NA_HI=145,LAB_LIM={glu:[0.1,50,'Глюкоза'],k:[0.5,15,'Калий'],na:[80,200,'Натрий']};
+function labNum(v){const s=String(v==null?'':v).trim().replace(',','.');if(s==='')return null;const x=Number(s);return Number.isFinite(x)?x:NaN}
+function labHints(v){const out=[],ru=x=>String(x).replace('.',','),val={};
+ for(const k of ['glu','k','na']){const x=labNum(v[k]);if(x===null)continue;const L=LAB_LIM[k];if(!(x>=L[0]&&x<=L[1])){out.push({lvl:'bad',text:L[2]+': «'+String(v[k]).trim()+'» вне возможного, проверьте ввод.'});continue}val[k]=x}
+ const g=val.glu,k=val.k,na=val.na;
+ if(g!==undefined){if(g<GLU_HYPO_MMOL)out.push({lvl:'bad',text:'Глюкоза '+ru(g)+' ниже '+ru(GLU_HYPO_MMOL)+' ммоль/л: гипогликемия, проверьте СУГ и энтеральное.'});
+  else if(g>LAB_GLU_HI2)out.push({lvl:'bad',text:'Глюкоза '+ru(g)+' выше 10 ммоль/л: если повторно, решение врача о снижении СУГ (КП РК ПП 2023).'});
+  else if(g>LAB_GLU_HI)out.push({lvl:'amb',text:'Глюкоза '+ru(g)+' выше 8 ммоль/л: гипергликемии избегать (КП РК ПП 2023).'})}
+ if(k!==undefined){if(k<LAB_K_CRIT)out.push({lvl:'bad',text:'Калий '+ru(k)+' ниже 1,5 ммоль/л: критическая гипокалиемия, нужен ЭКГ (ANMF).'});
+  else if(k<LAB_K_LOW)out.push({lvl:'amb',text:'Калий '+ru(k)+' ниже 3,5 ммоль/л: гипокалиемия (ANMF).'})}
+ if(na!==undefined){if(na<LAB_NA_LO)out.push({lvl:'amb',text:'Натрий '+ru(na)+' ниже 135 ммоль/л: гипонатриемия (порог отделения).'});
+  else if(na>LAB_NA_HI)out.push({lvl:'amb',text:'Натрий '+ru(na)+' выше 145 ммоль/л: гипернатриемия (порог отделения).'})}
+ if(!out.length&&Object.keys(val).length)out.push({lvl:'ok',text:'По введённым значениям сигналов нет.'+(k!==undefined?' Высокий калий программа не оценивает.':'')});
+ return out}
+function labRender(){const e=$('lab-out');if(!e)return;e.innerHTML=labHints({glu:$('lab-glu').value,k:$('lab-k').value,na:$('lab-na').value}).map(x=>`<div class="${x.lvl}">${esc(x.text)}</div>`).join('')}
+['lab-glu','lab-k','lab-na'].forEach(id=>$(id).addEventListener('input',labRender));
 
 // ── Сводка смены (12.12.2026): все койки из этого браузера на одном листе для передачи смены. Только чтение сохранённого ввода, без расчёта.
 const SHIFT_ACC={central:'центр.',peripheral:'периф.'};

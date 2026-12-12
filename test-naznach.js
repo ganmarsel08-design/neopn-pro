@@ -148,6 +148,27 @@ function run(test) {
     assert.match(ui, /localStorage\.removeItem\(histKey\(b\)\)/);
   });
 
+  test('анализы: сигналы по глюкозе, калию и натрию без доз, пороги подтверждены врачом', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), ely = fs.readFileSync(path.join(__dirname, 'electrolytes.js'), 'utf8');
+    const src = ely.match(/const GLU_HYPO_MMOL[^;]*;/)[0] + '\n' + ui.match(/const LAB_GLU_HI=[^\n]*\n/)[0] + ['labNum', 'labHints'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |\\n|//)'))[0]).join('\n');
+    const vm = require('node:vm'), cx = {};
+    vm.runInNewContext(src + ';this.labHints=labHints', cx);
+    const H = (v) => cx.labHints(v).map((x) => x.lvl + ':' + x.text).join(' | ');
+    assert.equal(H({}), '');
+    assert.match(H({ glu: '2,5' }), /^bad:Глюкоза 2,5 ниже 2,6 ммоль\/л: гипогликемия/);
+    assert.match(H({ glu: '2,6' }), /^ok:/);                       // граница — не гипогликемия, как в electrolytes.js
+    assert.match(H({ glu: '8' }), /^ok:/); assert.match(H({ glu: '8,1' }), /^amb:Глюкоза 8,1 выше 8/);
+    assert.match(H({ glu: '10,5' }), /^bad:Глюкоза 10,5 выше 10 ммоль\/л: если повторно, решение врача о снижении СУГ/);
+    assert.match(H({ k: '1,4' }), /^bad:.*критическая гипокалиемия, нужен ЭКГ/); assert.match(H({ k: '3,4' }), /^amb:Калий 3,4 ниже 3,5/);
+    assert.match(H({ k: '7' }), /^ok:.*Высокий калий программа не оценивает/);
+    assert.match(H({ na: '134' }), /гипонатриемия/); assert.match(H({ na: '146' }), /гипернатриемия/);
+    assert.match(H({ na: '135' }), /^ok:/); assert.match(H({ na: '145' }), /^ok:/);
+    assert.match(H({ na: 'абв' }), /^bad:Натрий: «абв» вне возможного/); assert.match(H({ glu: '60' }), /проверьте ввод/);
+    assert.equal(cx.labHints({ glu: '2', k: '3', na: '150' }).length, 3);
+    assert.ok(!/ммоль\/кг|мл\/кг|мг\/кг/.test(H({ glu: '1', k: '1', na: '120' })));   // никаких доз
+    assert.match(ui, /id="lab-glu"/); assert.match(ui, /labRender\(\);/);
+  });
+
   test('дозатор: скорость в бланке округляется до 0,1 мл/ч, жиры не выше предела, строки инфузий как введены', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const src = ['pumpR', 'pumpF', 'pumpCells'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |//)'))[0]).join('\n');
