@@ -46,9 +46,9 @@ function run(test, close) {
     const closed = drugDose(x, [{ l: '10 мг/мл', mg: 10 }], 1); assert.equal(closed.ml[0], null); assert.ok(closed.block[0]);
     const open = drugDose(x, [{ l: '10 мг/мл', mg: 10, ok: true }], 1); close(open.ml[0][0], 0.1, 1e-9); assert.equal(open.block[0], null);
   });
-  test('блок: набор неподтверждённых концентраций зафиксирован — адреналин, норадреналин, KCl, Ca, Mg', () => {
+  test('блок: набор неподтверждённых концентраций зафиксирован — адреналин, KCl, Ca, Mg (Карденор подтверждён инструкцией 12.12.2026)', () => {
     const blocked = DRUGS.filter((d) => (d.conc || []).some((c) => c.ok !== true)).map((d) => d.id).sort();
-    assert.deepEqual(blocked, ['adr', 'cagl', 'kcl', 'mg', 'nor']);
+    assert.deepEqual(blocked, ['adr', 'cagl', 'kcl', 'mg']);
     for (const d of DRUGS) for (const c of d.conc || []) { assert.equal(typeof c.ok, 'boolean', d.id + ': ok задан явно'); if (!c.ok) assert.ok(c.why && c.why.length > 10, d.id + ': нужна причина'); }
   });
 
@@ -59,8 +59,9 @@ function run(test, close) {
     close(drugInfusion(D('dobu'), 1).stockMl, 2.4); close(drugInfusion(D('mil'), 1).stockMl, 1, 1e-9); close(drugInfusion(D('pge'), 2).stockMl, 3, 1e-9);
     assert.equal(drugInfusion(D('dopa'), 0), null);
   });
-  test('блок: разведение адреналина и норадреналина не считается, пока концентрация ампулы не подтверждена', () => {
-    for (const id of ['adr', 'nor']) {
+  test('блок: разведение адреналина не считается, пока концентрация ампулы не подтверждена; Карденор 1 мг/мл основания считается', () => {
+    const n = drugInfusion(D('nor'), 1); assert.ok(n && !n.blocked); assert.ok(n.stockMl > 0);
+    for (const id of ['adr']) {
       const r = drugInfusion(D(id), 1); assert.ok(r && typeof r.blocked === 'string' && r.blocked.length > 10, id);
       assert.equal(r.stockMl, undefined); assert.equal(r.mg, undefined); assert.equal(r.rates, undefined);
     }
