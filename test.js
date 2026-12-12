@@ -514,9 +514,10 @@ test('R22: препараты без состава (drugs) при перифе�
   assert.ok(p.blocks.some((s) => /Препарат/.test(s) && /осмолярност/i.test(s))); assert.equal(p.researchPrintReady, false); assert.equal(p.mathReady, true);
   assert.ok(!calculate({ ...base, access: 'central', drugs: 10 }).blocks.some((s) => /осмолярност/i.test(s)));
 });
-test('R23: вкладка «Правила» говорит «≥» для осмолярности, как алгоритм', () => {
+test('R23: вкладки «Правила» нет (решение врача 12.12.2026), устаревшей записи «осмолярность >» тоже', () => {
   const ui = require('node:fs').readFileSync(__dirname + '/ui.html', 'utf8');
-  assert.doesNotMatch(ui, /осмолярность &gt; \$\{RULES\.peripheral\.osmMax\}/); assert.match(ui, /осмолярность ≥ \$\{RULES\.peripheral\.osmMax\}/);
+  assert.doesNotMatch(ui, /осмолярность &gt; \$\{RULES\.peripheral\.osmMax\}/);
+  assert.doesNotMatch(ui, /tab-rules|view-rules|rulesRender|rulesbox|data-g="rules"/);
 });
 // ---- Рецензия ChatGPT по SHA 0b30018: R24 ----
 test('R24: каждое напечатанное кормление сравнивается с расчётным (контрпример 0,0314 мл), сумма точна', () => {

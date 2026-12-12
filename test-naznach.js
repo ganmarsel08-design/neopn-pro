@@ -181,6 +181,30 @@ function run(test) {
     assert.equal(cx.pumpCells({ AZ37: '0,75' }, { rateMain: 0, rateFat: 0.75, infusions: [] }, 1).AZ37, '0,7');
     assert.match(ui, /pumpCells\(pc\.cells,r,r\.kg\)/);
   });
+
+  test('телефон: вкладки ПП, Лекарства и Сводка смены; бланков и печати нет; итог расчёта сверху берёт скорости из ячеек бланка', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    const tb = ui.match(/<nav id="tabbar"[^]*?<\/nav>/)[0];
+    assert.deepEqual([...tb.matchAll(/data-g="(\w+)"/g)].map((m) => m[1]), ['calc', 'drugs', 'shift']);
+    assert.match(ui, /#tabbar\{[^}]*grid-template-columns:repeat\(3,1fr\)/);
+    // только для экрана: печать с компьютера (ширина листа A4 при печати тоже меньше 980 px) не задета
+    const ph = ui.match(/@media screen and \(max-width:979px\)\{\n #print,#sheet,#shift-go\{display:none!important\}[^]*?\n\}/);
+    assert.ok(ph, 'правила телефона только для экрана');
+    assert.match(ph[0], /#prnpc\{display:block/); assert.match(ph[0], /#phsum:not\(\[hidden\]\)\{display:block;position:sticky;top:0/);
+    assert.match(ui, /<span id="prnpc">Печать с компьютера<\/span>/);
+    assert.match(ui, /function show\(k\)\{let jump='';if\(isPhone\(\)&&PHONE_OFF\.includes\(k\)\)k='calc';/);
+    assert.match(ui, /PHONE_OFF=\['mon','prn'\]/); assert.match(ui, /\$\('phsum'\)\.hidden=k!=='calc';/);
+    assert.match(ui, /pumpCells\(pc\.cells,r,r\.kg\);phSum\(r,pc\.cells\);/);
+    const src = ui.match(/function phSum\([^]*?\n(?=function )/)[0], vm = require('node:vm');
+    const el = { innerHTML: '' }, cx = { $: () => el, esc: (x) => String(x), f: (x, k = 1) => (Math.round(x * 10 ** k) / 10 ** k).toString().replace('.', ',') };
+    vm.runInNewContext(src + ';this.phSum=phSum', cx);
+    cx.phSum({ ivMl: 210.46, entMl: 40, gir: 5.23 }, { AZ24: '8,8', AZ37: '0,6' });
+    assert.match(el.innerHTML, /Основной раствор <b>8,8 мл\/ч<\/b> · Жиры <b>0,6 мл\/ч<\/b>/); assert.match(el.innerHTML, /В\/в 210,5 мл\/сут · энтерально 40 мл\/сут · СУГ 5,2/);
+    cx.phSum({ ivMl: 100, entMl: 0, gir: 4 }, { AZ24: '4,2' }); assert.match(el.innerHTML, /Жиры <b>нет<\/b>/);
+    cx.phSum({ errors: ['x'], missing: true }); assert.match(el.innerHTML, /Введите массу сегодня, день жизни и ФПЖ/);
+    cx.phSum({ error: 'x' }); assert.match(el.innerHTML, /Расчёта нет/);
+    cx.phSum({ noIv: {}, entMl: 120 }, {}); assert.match(el.innerHTML, /Инфузия ПП не нужна/);
+  });
 }
 
 if (require.main === module) {
