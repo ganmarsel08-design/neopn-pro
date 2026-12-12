@@ -176,7 +176,7 @@ function run(test) {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), vm = require('node:vm');
     assert.doesNotMatch(ui, /\$\('print'\)\.disabled/, 'кнопка «Печать» снова блокируется намертво');
     assert.match(ui, /\$\('print'\)\.onclick=\(\)=>\{prnEnd\(\);if\(!printOk\)\{show\('prn'\);return\}/);
-    assert.match(ui, /prn:\['view-prn','tab-prn'\]/); assert.match(ui, /<button data-g="prn">/); assert.match(ui, /body\.prn-mode main>\*:not\(#view-prn\)\{display:none!important\}/);
+    assert.match(ui, /prn:\['view-prn','tab-prn'\]/); assert.match(ui, /<button id="tab-prn">/); assert.match(ui, /body\.prn-mode main>\*:not\(#view-prn\)\{display:none!important\}/);
     const code = ui.slice(ui.indexOf("const PRINT_T_BLK="), ui.indexOf('// Печать на весь А4'));
     const E = {}, mk = (id) => E[id] || (E[id] = { id, value: '', checked: false, hidden: false, disabled: false, textContent: '', _h: '', cells: [], msgs: [], on: {},
       get innerHTML() { return this._h; }, set innerHTML(v) { this._h = v; this.cells = v ? [{ contentEditable: '', removeAttribute() {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, closest() { return this; } }] : []; },
