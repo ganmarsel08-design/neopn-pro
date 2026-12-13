@@ -248,6 +248,20 @@ function run(test) {
     const pr = [...html.matchAll(/@media print\{([^@]*?)\}\s*\}/g)].map((m) => m[1]).join(' ');
     assert.match(pr, /\.rp\{display:none!important|,\.rp\{display:none!important|\.rp[,{][^}]*display:none!important/);
   });
+
+  test('печать: лист назначений растянут по высоте А4 (как Excel), на одну страницу помещается', () => {
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), cx = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'print-grid.js'), 'utf8').replace('const PRINT_GRID_HTML', 'this.G'), cx);
+    const map = {};
+    for (const m of html.matchAll(/@media print\{([^@]*?)\}\s*\}/g)) for (const q of m[1].matchAll(/\.sheet \.xp tr\[style\*="height:(\d+)px"\]\{height:([\d.]+)px!important/g)) map[q[1]] = Number(q[2]);
+    const hs = [...cx.G.matchAll(/<tr style="height:(\d+)px">/g)].map((m) => m[1]);
+    assert.ok(hs.length > 30 && hs.every((h) => map[h] > Number(h)), 'каждая высота строки бланка увеличена в печати: ' + JSON.stringify(map));
+    const zoom = Number((html.match(/\.pz\{zoom:([\d.]+)!important\}/) || [])[1]);
+    const paper = hs.reduce((s, h) => s + map[h], 0) * zoom, page = 748;   // А4 альбомный, поля 6 мм
+    assert.ok(paper >= 690 && paper + 40 <= page, `высота листа на бумаге ${paper} px из ${page}`);
+    assert.ok(Number((cx.G.match(/class="xp" style="width:(\d+)px/) || [])[1]) * zoom <= 1077, 'ширина помещается');
+  });
 }
 
 if (require.main === module) {

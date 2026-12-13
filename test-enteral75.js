@@ -25,6 +25,18 @@ function run(test) {
     assert.deepEqual(pc.problems, []); assert.deepEqual(pc.lost, []); assert.ok(printAllowed(r, pc));
   });
 
+  test('печать без кормления: часы кормлений 9:00…6:00 с «мл» остаются, объёмов нет', () => {
+    const o = ex({ enteralMl: 0, milk: '' }), r = calculate(o), c = printCells(o, r).cells;
+    const L = ['9:00', '12:00', '15:00', '18:00'], R = ['21:00', '0:00', '3:00', '6:00'];
+    for (let i = 0; i < 4; i++) {
+      assert.equal(c['AG' + (18 + i)], L[i]); assert.equal(c['AK' + (18 + i)], 'мл'); assert.equal(c['AI' + (18 + i)], undefined);
+      assert.equal(c['AM' + (18 + i)], R[i]); assert.equal(c['AQ' + (18 + i)], 'мл'); assert.equal(c['AO' + (18 + i)], undefined);
+    }
+    for (const k of ['AL17', 'BD17', 'BD20', 'BH20', 'BD21']) assert.equal(c[k], undefined, k);
+    const f = printCells(ex(), calculate(ex())).cells;   // с кормлением как было
+    assert.equal(f.AG18, '9:00'); assert.equal(f.AK18, 'мл'); assert.ok(Number(f.AI18.replace(',', '.')) > 0);
+  });
+
   test('75%: масса при рождении < 1000 г (экстремалы), энтерально 80% — расчёт прежний', () => {
     const r = calculate(ex({ birthWeightG: 950, enteralMl: 0.8 * 110 * 1.392 }));
     assert.equal(r.noIv, null); assert.equal(r.error, undefined);

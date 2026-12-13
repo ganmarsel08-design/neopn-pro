@@ -97,6 +97,9 @@ main button:not([class]):hover{background:#CDE5E3}
 }
 @media(prefers-reduced-motion:no-preference){#side nav button,#tabbar button,#drugstrip button{transition:background-color .15s,color .15s}}
 @media print{#side,#topbar,#tabbar,#drugstrip,.rp{display:none!important}body{padding:0!important}}
+/* Печать листа назначений на весь А4 (замечание врача 13.12.2026: «много свободного места, нужно как в Excel»): строки бланка на бумаге выше примерно на 13%,
+   ширина та же (1334 px × 0,8). Высота листа 871,5 px × 0,8 = 697 px из 748 px, остальное на строку подписи и отметку о ручной правке. Экран не меняется. */
+@media print{.sheet .xp tr[style*="height:20px"]{height:22.5px!important}.sheet .xp tr[style*="height:21px"]{height:23.5px!important}.sheet .xp tr[style*="height:22px"]{height:24.5px!important}.sheet .xp tr[style*="height:26px"]{height:29px!important}}
 /* ── лист назначений из вкладок препаратов */
 .ords{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ords-h{font-size:13.5px;margin-bottom:6px}
 .ord-i{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff;font-size:13.5px}
