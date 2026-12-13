@@ -263,6 +263,14 @@ function run(test) {
     assert.ok(Number((cx.G.match(/class="xp" style="width:(\d+)px/) || [])[1]) * zoom <= 1077, 'ширина помещается');
   });
 
+  test('печать: строки под листом (подпись врача, отметка о ручной правке) на бумагу не идут, на экране есть', () => {
+    const fs = require('node:fs'), path = require('node:path');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.ok(/class="ps">[^<]*Назначение подтверждает врач/.test(html) && /class="rv-note" id="prn-note"/.test(html), 'на экране строки есть');
+    const pr = [...html.matchAll(/@media print\{([^@]*?)\}\s*\}/g)].map((m) => m[1]).join(' ');
+    assert.match(pr, /\.sheet \.ps,\.rv-note\{display:none!important/);
+  });
+
   test('печать: шрифт листа назначений крупнее в 1,25 раза для всех размеров бланка', () => {
     const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
     const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), cx = {};
