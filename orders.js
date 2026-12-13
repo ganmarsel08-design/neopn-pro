@@ -85,7 +85,7 @@ function ordNazPrep(x) {
 // Инотропы: шприц как во вкладке (препарат + растворитель до конечного объёма) и скорость.
 function ordInoPrep(item, prep, rate, dose) {
   if (!item || !prep || prep.blocked || !ordPos(prep.drugMl) || !(prep.solventMl >= 0) || !ordPos(prep.finalMl) || !ordPos(rate)) return undefined;
-  return `шприц: ${ordF(prep.drugMl)} мл препарата + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
+  return `${ordF(prep.drugMl)} мл + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
 }
 
 // Антибиотики: в/в (приготовление считается только для в/в). Кратность — из интервала варианта; нагрузочная доза и интервал по ТЛМ — решает врач.
@@ -243,14 +243,36 @@ function ordPrintLine(list) {
 
 // Строки таблиц печатного листа (решение врача 11.12.2026): все назначения вкладок, кроме непрерывных инфузий (инотропы, растворы — они в блоке инфузий ПП).
 // par — парентеральный путь (таблица «Парентеральные введения»), иначе «Текущие назначения». Интервал из текста дозы переносится в «Часы».
-const ORD_PAR = ['iv', 'lipid', 'im'];
+// Решение врача 13.12.2026: в «Часы» печатается конкретное время, как в бланке Excel. Первое назначение каждой таблицы в 12:00,
+// следующее на час позже (13:00, 14:00 …). t1 идёт в первую клетку «Часов», t2 во вторую: при введении раз в 12 ч время второго
+// введения (12:00 | 0:00); раз в сутки только t1; чаще двух раз в сутки и реже раза в сутки t2 = «ч/з N ч», чтобы интервал не терялся.
+const ORD_PAR = ['iv', 'lipid', 'im'], ORD_T0 = 12;
+function ordClock(h) { return (((h % 24) + 24) % 24) + ':00'; }
+function ordTimesCells(every, x, start) {
+  const t1 = ordClock(start);
+  if (every === '2 раза в неделю') return [t1, '2 р/нед'];
+  let h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : undefined;
+  if (h === undefined) {
+    if (x.kind === 'cont') return [t1, '24 ч'];
+    if (x.times === undefined || !(x.times >= 1)) return ['', ''];
+    if (x.times === 1) return [t1, ''];
+    if (24 % x.times !== 0) return [t1, x.times + ' р/сут'];
+    h = 24 / x.times;
+  }
+  if (!(h > 0)) return ['', ''];
+  if (h === 24) return [t1, ''];
+  if (h === 12) return [t1, ordClock(start + 12)];
+  return [t1, 'ч/з ' + ordF(h, 1) + ' ч'];
+}
 function ordPrintRows(list) {
+  const n = { par: 0, cur: 0 };
   return (list || []).filter((x) => (x.state === 'ok' || x.state === 'info') && x.kind !== 'infusion').map((x) => {
-    let dose = String(x.dose || ''), hours = '';
+    let dose = String(x.dose || ''), every;
     const m = dose.match(/\s+(каждые [\d,]+ ч|2 раза в неделю)$/);
-    if (m) { hours = m[1] === '2 раза в неделю' ? '2 р/нед' : m[1].replace(/^каждые /, ''); dose = dose.slice(0, m.index); } else if (x.kind === 'cont') hours = '24 ч'; else if (x.times !== undefined) hours = '×' + x.times + '/сут';
+    if (m) { every = m[1]; dose = dose.slice(0, m.index); }
+    const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x, ORD_T0 + n[par ? 'par' : 'cur']++);
     const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
-    return { par: ORD_PAR.includes(x.route), hours, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
+    return { par, t1, t2, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
 }
 

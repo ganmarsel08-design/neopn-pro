@@ -105,6 +105,8 @@ main button:not([class]):hover{background:#CDE5E3}
 @media print{.sheet .xp [style*="font-size:13.2px"]{font-size:16.5px!important}.sheet .xp [style*="font-size:12.0px"]{font-size:15px!important}.sheet .xp [style*="font-size:10.8px"]{font-size:13.5px!important}.sheet .xp [style*="font-size:9.6px"]{font-size:12px!important}.sheet .xp [style*="font-size:9.0px"]{font-size:11.25px!important}.sheet .xp [style*="font-size:7.2px"]{font-size:9px!important}}
 /* Строки под листом («Версия расчёта…, Назначение подтверждает врач», «Лист проверен и исправлен врачом вручную») на экране остаются, на бумагу не идут (решение врача 13.12.2026: «Убрать»). */
 @media print{.sheet .ps,.rv-note{display:none!important}}
+/* разведение инотропа под слотом инфузии (AI34, AI36): шрифт чуть меньше остального, чтобы строка уложилась до столбца скорости */
+@media print{.sheet .xp [data-c="AI34"],.sheet .xp [data-c="AI36"]{font-size:12.5px!important}}
 /* ── лист назначений из вкладок препаратов */
 .ords{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ords-h{font-size:13.5px;margin-bottom:6px}
 .ord-i{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff;font-size:13.5px}
@@ -878,7 +880,7 @@ function ordNazPrep(x) {
 // Инотропы: шприц как во вкладке (препарат + растворитель до конечного объёма) и скорость.
 function ordInoPrep(item, prep, rate, dose) {
   if (!item || !prep || prep.blocked || !ordPos(prep.drugMl) || !(prep.solventMl >= 0) || !ordPos(prep.finalMl) || !ordPos(rate)) return undefined;
-  return `шприц: ${ordF(prep.drugMl)} мл препарата + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
+  return `${ordF(prep.drugMl)} мл + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
 }
 
 // Антибиотики: в/в (приготовление считается только для в/в). Кратность — из интервала варианта; нагрузочная доза и интервал по ТЛМ — решает врач.
@@ -1036,14 +1038,36 @@ function ordPrintLine(list) {
 
 // Строки таблиц печатного листа (решение врача 11.12.2026): все назначения вкладок, кроме непрерывных инфузий (инотропы, растворы — они в блоке инфузий ПП).
 // par — парентеральный путь (таблица «Парентеральные введения»), иначе «Текущие назначения». Интервал из текста дозы переносится в «Часы».
-const ORD_PAR = ['iv', 'lipid', 'im'];
+// Решение врача 13.12.2026: в «Часы» печатается конкретное время, как в бланке Excel. Первое назначение каждой таблицы в 12:00,
+// следующее на час позже (13:00, 14:00 …). t1 идёт в первую клетку «Часов», t2 во вторую: при введении раз в 12 ч время второго
+// введения (12:00 | 0:00); раз в сутки только t1; чаще двух раз в сутки и реже раза в сутки t2 = «ч/з N ч», чтобы интервал не терялся.
+const ORD_PAR = ['iv', 'lipid', 'im'], ORD_T0 = 12;
+function ordClock(h) { return (((h % 24) + 24) % 24) + ':00'; }
+function ordTimesCells(every, x, start) {
+  const t1 = ordClock(start);
+  if (every === '2 раза в неделю') return [t1, '2 р/нед'];
+  let h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : undefined;
+  if (h === undefined) {
+    if (x.kind === 'cont') return [t1, '24 ч'];
+    if (x.times === undefined || !(x.times >= 1)) return ['', ''];
+    if (x.times === 1) return [t1, ''];
+    if (24 % x.times !== 0) return [t1, x.times + ' р/сут'];
+    h = 24 / x.times;
+  }
+  if (!(h > 0)) return ['', ''];
+  if (h === 24) return [t1, ''];
+  if (h === 12) return [t1, ordClock(start + 12)];
+  return [t1, 'ч/з ' + ordF(h, 1) + ' ч'];
+}
 function ordPrintRows(list) {
+  const n = { par: 0, cur: 0 };
   return (list || []).filter((x) => (x.state === 'ok' || x.state === 'info') && x.kind !== 'infusion').map((x) => {
-    let dose = String(x.dose || ''), hours = '';
+    let dose = String(x.dose || ''), every;
     const m = dose.match(/\s+(каждые [\d,]+ ч|2 раза в неделю)$/);
-    if (m) { hours = m[1] === '2 раза в неделю' ? '2 р/нед' : m[1].replace(/^каждые /, ''); dose = dose.slice(0, m.index); } else if (x.kind === 'cont') hours = '24 ч'; else if (x.times !== undefined) hours = '×' + x.times + '/сут';
+    if (m) { every = m[1]; dose = dose.slice(0, m.index); }
+    const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x, ORD_T0 + n[par ? 'par' : 'cur']++);
     const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
-    return { par: ORD_PAR.includes(x.route), hours, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
+    return { par, t1, t2, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
 }
 
@@ -4305,18 +4329,20 @@ function gridMap(t){const m={},occ={},L=n=>{let s='';n++;while(n){const r=(n-1)%
  [...t.rows].forEach((tr,ri)=>{let c=0;for(const td of tr.cells){while(occ[ri+','+c])c++;for(let i=0;i<td.rowSpan;i++)for(let j=0;j<td.colSpan;j++)occ[(ri+i)+','+(c+j)]=1;m[L(c)+(ri+1)]=td;c+=td.colSpan}});return m}
 // Колонки таблиц назначений (просьба врача 11.12.2026): «Путь/Время» уже, «Разведение» шире, чтобы рецепт для медсестёр помещался.
 // Меняется только разметка левой части бланка (строки 18–35, столбцы E–AE): было E–H | I–Q | R–U | V–AE, стало E–G | H–O | P–S | T–AE.
-const ORD_COL={hours:'A',route:'E',name:'H',dose:'P',dil:'T'};
+const ORD_COL={t1:'A',t2:'C',route:'E',name:'H',dose:'P',dil:'T'};
 function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
  let g=gridMap(t);const e18=g.E18;if(e18&&e18.colSpan===4){e18.colSpan=3;for(let i=0;i<1;i++){const td=document.createElement('td');td.style.cssText=e18.style.cssText;td.style.borderLeft='';td.style.borderRight='';e18.after(td)}g=gridMap(t)}
  for(const [a,b] of [[18,29],[31,35]])for(let r=a;r<=b;r++)for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c<4||c>30)continue;
   if(c!==4)td.style.borderLeft='';td.style.borderRight='';if(c===7||c===15||c===19)td.style.borderLeft='1px solid #000'}
  const mv=(from,to)=>{if(g[from]&&g[to]){g[to].textContent=g[from].textContent;g[from].textContent=''}};mv('L18','K18');mv('S18','Q18');
+ // «Часы» текущих назначений — две клетки по две колонки, как у парентеральных: время 12:00 не вылезает за край листа
+ for(let r=31;r<=35;r++)for(const [a,b] of [['A','B'],['C','D']]){const A=g[a+r],B=g[b+r];if(A&&B&&A.colSpan===1&&B.colSpan===1){A.colSpan=2;A.style.borderRight=B.style.borderRight;B.remove()}}
  // ячейка «Разведение» в строках назначений — одна на T–AE, чтобы длинный рецепт переносился на вторую строку внутри неё
  for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){const T=g['T'+r];if(!T)continue;let add=0;for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c>19&&c<=30){add+=td.colSpan;td.remove()}}T.colSpan+=add}}
 function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-over');if(!t||!ov)return;ordLayout(t);const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
  for(const [k,want] of [['par',true],['cur',false]]){const [a,b]=ORD_SHEET[k];let r=a;
   for(const x of rows.filter(y=>y.par===want)){if(r>b){rest.push(x.key);continue}
-   for(const [col,v] of [[ORD_COL.hours,x.hours],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td){td.textContent=v;td.style.whiteSpace='nowrap';td.style.overflow='visible';if(col===ORD_COL.dil&&v.length>40){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
+   for(const [col,v] of [[ORD_COL.t1,x.t1],[ORD_COL.t2,x.t2],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td){td.textContent=v;td.style.whiteSpace='nowrap';td.style.overflow='visible';if(col===ORD_COL.dil&&v.length>40){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
  const line=rest.length?ordPrintLine(ordLast.list.filter(x=>rest.includes(x.key))).replace(/^Назначено во вкладках препаратов: /,'Не поместилось в таблицу: '):'';ov.textContent=line;ov.hidden=!line}
 // Вкладка «Проверка и печать» (просьба врача 11.12.2026): готовый лист копируется сюда, врач правит любую клетку вручную и печатает.
 // Правки живут только в этой копии: расчёт программы, дозы и правила не меняются. При блокировках печать — только после отметки врача.
