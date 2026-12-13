@@ -1,0 +1,45 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeoPN · Сеть ОРИТН</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f7;color:#183748;font:15px/1.45 "Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}body{height:100dvh;display:flex;flex-direction:column}
+#login{margin:auto;width:min(400px,94%);padding:32px;border-top:5px solid #12968a;border-radius:14px;background:white;box-shadow:0 12px 36px #11384816}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:27px}small{display:block;color:#486677}
+form{display:grid;gap:12px}button,select,input{font:inherit;padding:9px 12px;border:1px solid #c7d7df;border-radius:7px;max-width:100%;min-width:0}
+label input{display:block;width:100%}button{background:#076e88;color:white;font-weight:600;cursor:pointer;border:none}
+button:hover{background:#13526a}button:disabled{opacity:.6}#bar{background:#103444;color:#fff;padding:6px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+#bar button{padding:5px 9px;background:#225063}#bar button:hover{background:#136c7e}#state{flex:auto;color:#85e6d9}#state.alert{color:#ffce9e}
+iframe{border:0;width:100%;flex:1}#panel,#nurse{margin:18px auto;width:min(900px,95%);overflow:auto}
+section,article,details{padding:16px;background:white;border-radius:10px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600}section div,article div{border-top:1px solid #e1e8ea;padding:9px 0;overflow-wrap:anywhere}
+#panel button,#nurse button{margin:4px;font-size:14px}output{color:#90381a;font-size:14px}
+#block{position:fixed;inset:0;z-index:5;background:#0d283ac7;display:grid;place-items:center}
+#block section{max-width:470px;padding:26px}#block button{margin:4px}
+@media print{body>*{display:none!important}body:before{content:'Печатайте через кнопку в актуальной карте.'}}
+</style>
+<form id="login">
+<div><h1>NeoPN · Сеть ОРИТН</h1><small>Жамбылский областной перинатальный центр</small></div>
+<label>Логин<input id="user" autocomplete="username" required></label>
+<label id="passLabel"><span>Пароль</span><input id="pw" type="password" autocomplete="current-password" required></label>
+<button id="enter">Войти</button><output id="err"></output>
+<small>Пилотная версия · только тестовые данные до приёмки центром</small></form>
+<div id="bar" hidden><b id="who"></b><span id="state"></span>
+<button id="publish">Передать медсестре</button><button id="withdraw">Отозвать</button>
+<button id="list">Исполнение</button><button id="admin">Управление</button>
+<button id="change">Пароль</button><button id="exit">Выйти</button></div>
+<div id="panel" hidden>
+<section><h2>Доступ сотрудников</h2><div id="users"></div>
+<form id="add"><input id="newId" placeholder="Логин латиницей" required pattern="[a-z0-9._\-]{3,32}">
+<select id="role"><option value="doctor">Врач</option><option value="nurse">Медсестра</option><option value="admin">Администратор</option></select>
+<input id="temporary" type="password" autocomplete="new-password" required minlength="12" placeholder="Временный пароль от 12 символов">
+<button id="addBtn">Добавить</button></form></section>
+<section><h3>Данные отделения</h3>
+<button id="backup">Резервная копия сервера</button>
+<p>Для переноса откройте свою зашифрованную копию .neopn со старого компьютера. Занятые койки будут пропущены. Проверьте перенесённые назначения до подтверждения врачом.</p>
+<form id="import"><input type="file" id="file" accept=".neopn" required><input id="secret" type="password" autocomplete="off" placeholder="Пароль файла" required><button>Перенести на свободные койки</button></form></section>
+<section><h3>Последние действия</h3><div id="log"></div></section></div>
+<div id="nurse" hidden><h2>Назначения врача на сегодня</h2>
+<p>Только переданные строки препаратов. Полный лист, ПП и изменения на печатной копии сюда не входят. Отметка доступна при заданном времени. Перед отметкой сверьте пациента, назначение и время с врачом.</p><details id="past" hidden><summary>История выполнений · последние 100</summary><div id="history"></div></details><div id="published"></div></div>
+<iframe id="app" title="Карта ребёнка" hidden></iframe>
+<div id="block" hidden><section><h2 id="title"></h2><p id="issue"></p><button id="retry">Повторить</button><button id="review">Сверить</button><button id="reload">Войти заново</button></section></div>
+<script src="/shell.js"></script></html>

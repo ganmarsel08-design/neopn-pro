@@ -1,0 +1,11 @@
+ward.js
+ward.html
+node.exe
+*.key
+*.crt
+*.db*
+*.npdb*
+*.neopn
+lan.json
+backups/
+data/
