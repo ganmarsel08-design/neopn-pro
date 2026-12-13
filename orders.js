@@ -54,11 +54,11 @@ const ordSameName = (a, b) => { const x = ordNorm(a), y = ordNorm(b); return x.l
 // Общая запись листа. kind: 'bolus' — объём в «Препараты + растворители»; 'cont' — непрерывно 24 ч без состава (туда же);
 // 'infusion' — строка «Инфузии» с составом (inf).
 function ordMk(x) {
-  const o = { key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
+  const o = { intervalH: ordFixedHours(x.intervalH), key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
     perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note,
     maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx, prep: x.prep };
   if (o.kind === 'bolus' && o.dayMl === undefined && o.times !== undefined && ordPos(o.perDoseMl)) o.dayMl = o.perDoseMl * o.times;
-  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.maxTimes, o.partial, o.ctx]);
+  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.intervalH, o.maxTimes, o.partial, o.ctx]);
   return o;
 }
 
@@ -97,7 +97,7 @@ function ordAbx({ id, name, prep, opt, doseMg, kg, ctx, stockMgMl, recipe }) {
   const times = !opt || loading || opt.intervalNote ? undefined : ordTimes(opt.intervalH);
   let maxTimes = !opt ? undefined : loading ? 1 : ordMaxTimes(opt.intervalH);
   if (opt && ordPos(opt.maxDailyMgKg) && ordPos(kg) && ordPos(doseMg)) { const m = Math.floor(opt.maxDailyMgKg / (doseMg / kg) + 1e-9); maxTimes = maxTimes === undefined ? m : Math.min(maxTimes, m); }
-  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx, prep: how,
+  return ordMk({ intervalH: opt && !loading && !opt.intervalNote ? opt.intervalH : undefined, key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx, prep: how,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
 // «Назначения» (упрощённая вкладка, naznach.js): в/в болюс. Число введений за сутки — по интервалу протокола;
@@ -110,14 +110,14 @@ function ordNaz({ id, name, calc, schema, ctx }) {
   const notes = [];
   if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
   if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
-  return ordMk({ key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
+  return ordMk({ intervalH: x.h === 84 ? undefined : x.h, key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
     perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, prep: ordNazPrep(x), note: notes.join('; ') || undefined });
 }
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
 function ordS3({ id, name, prep, opt, route, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
   const iv = opt ? (opt.intervalH !== undefined ? opt.intervalH : opt.everyH) : undefined, times = opt ? ordTimes(iv) : undefined;
-  return ordMk({ key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes: opt ? ordMaxTimes(iv) : undefined, partial: ordPartial(prep), ctx });
+  return ordMk({ intervalH: iv, key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes: opt ? ordMaxTimes(iv) : undefined, partial: ordPartial(prep), ctx });
 }
 // Электролиты и растворы: суточный объём вкладки; непрерывные растворы известного состава — строкой «Инфузии».
 function ordEly({ id, name, prep, diluent, kg, ctx }) {
@@ -153,7 +153,7 @@ function ordS5({ id, name, prep, opt, dose, kg, ctx }) {
   const route = ordRoute(opt && opt.route);
   if (opt && opt.mode === 'infusion' && ordPos(prep.rateMlH)) return ordMk({ ...base, route, kind: 'cont', rateMlH: prep.rateMlH, dayMl: prep.rateMlH * 24, times: 1, timesFrom: 'непрерывно 24 ч' });
   if (!ordPos(prep.volumeMl)) return ordMk({ ...base, route: route === 'unknown' ? 'oral' : route, kind: 'bolus', perDoseMl: undefined, times: undefined });
-  return ordMk({ ...base, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
+  return ordMk({ ...base, intervalH: opt?.intervalH, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
 }
 // Инотропы: непрерывно 24 ч; состав — растворитель, как во вкладке (глюкоза 5 % или NaCl 0,9 %). Вспомогательные вещества ампул не учитываются (как во вкладке).
 function ordIno({ item, run, rate, kg, prep }) {
@@ -233,10 +233,11 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
 // Строка для печатного листа: учтённые и не в/в назначения (неучтённые блокируют печать и в строку не попадают).
 function ordPrintLine(list) {
   const items = (list || []).filter((x) => x.state === 'ok' || x.state === 'info').map((x) => {
-    let t = (ordClock(x.clock) ? x.clock + ' ' : '') + `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
+    let t = (ordClock(x.clock) ? ordSchedule(x).join(', ') + ' ' : '') + `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
     if (x.kind === 'infusion') t += `, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.kind === 'cont') t += ` ${ordF(x.rateMlH)} мл/ч, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.times !== undefined) t += ` ×${x.times}/сут` + (x.state === 'ok' ? ` — ${ordF(x.dayMl, 1)} мл/сут` : '');
+    if (x.intervalH && !/каждые/.test(x.dose)) t += ' · каждые ' + ordF(x.intervalH,2) + ' ч';
     if (x.prep) t += ' · ' + x.prep;
     if (x.state === 'info') t += ' — в объём ПП не входит';
     return t;
@@ -251,10 +252,28 @@ const ORD_PAR = ['iv', 'lipid', 'im'];
 function ordClock(value) {
   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '';
 }
+// Только фиксированный интервал. Число введений само по себе не задаёт равные промежутки.
+function ordFixedHours(v) {
+  const h = Array.isArray(v) ? (v.every(n => n === v[0]) ? v[0] : undefined) : v;
+  return ordPos(h) ? h : undefined;
+}
+function ordSchedule(x) {
+  const start = ordClock(x.clock);
+  if (!start) return [];
+  const h = ordFixedHours(x.intervalH);
+  const times = ordTimes(h);
+  if (x.kind !== 'bolus' || !(times > 1 && times <= 24) || times !== x.times || !Number.isInteger(h*60)) return [start];
+  const [hour,minute] = start.split(':').map(Number);
+  const pad = v => String(v).padStart(2,'0');
+  return Array.from({length:times}, (_,i) => {
+    const m = hour*60 + minute + i*h*60;
+    return pad(Math.floor(m/60)%24) + ':' + pad(m%60) + (m>=1440 ? '+1' : '');
+  });
+}
 function ordTimesCells(every, x) {
   const start = ordClock(x.clock);
   if (every === '2 раза в неделю') return [start, '2 р/нед'];
-  const h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : null;
+  const h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : ordFixedHours(x.intervalH);
   if (x.kind === 'cont') return [start, '24 ч'];
   if (h > 0) return [start, h === 24 ? '1 р/сут' : 'ч/з ' + ordF(h, 1) + ' ч'];
   return [start, x.times > 1 ? x.times + ' р/сут' : ''];
@@ -266,7 +285,7 @@ function ordPrintRows(list) {
     if (m) { every = m[1]; dose = dose.slice(0, m.index); }
     const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x);
     const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
-    return { par, t1, t2, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
+    return { par, t1, t2, schedule: ordSchedule(x), route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
 }
 
@@ -294,4 +313,4 @@ function ordInfCells(infusions, list) {
   });
   return Object.keys(cells).length ? cells : null;
 }
-if (typeof module !== 'undefined') module.exports = { ordInfCells, ordAbxPrep, ordNazPrep, ordInoPrep, ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };
+if (typeof module !== 'undefined') module.exports = { ordSchedule, ordInfCells, ordAbxPrep, ordNazPrep, ordInoPrep, ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };

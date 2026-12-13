@@ -16,6 +16,27 @@ const genta = () => { const p = P(), pl = A.abxPlan('genta', p), opt = pl.scheme
 const item = (id) => I.INO.find((x) => x.id === id);
 
 function run(test) {
+  test('График с минутами на 24 часа, включая переход на следующие сутки', () => {
+    const plan = (intervalH, clock='08:45') => O.ordSchedule({intervalH,clock,kind:'bolus',times:O.ordTimes(intervalH)});
+    assert.deepEqual(plan(6),['08:45','14:45','20:45','02:45+1']);
+    assert.deepEqual(plan(8),['08:45','16:45','00:45+1']);
+    assert.deepEqual(plan(12,'12:00'),['12:00','00:00+1']);
+    assert.deepEqual(plan(4,'00:00'),['00:00','04:00','08:00','12:00','16:00','20:00']);
+    assert.deepEqual(plan(3,'23:59').slice(-1),['20:59+1']);
+    assert.deepEqual(plan(12,''),[]);
+    for(const h of [undefined,18,24,36,48,84,[6,12]])assert.deepEqual(plan(h),['08:45']);
+    assert.deepEqual(O.ordSchedule({clock:'11:00',kind:'cont',times:4,intervalH:6}),['11:00']);
+    assert.deepEqual(O.ordSchedule({clock:'11:00',kind:'bolus',times:1,intervalH:6}),['11:00']);
+  });
+  test('Фиксированный интервал схемы попадает на печать, время не меняет суточный объём', () => {
+    const q=O.ordAbx({id:'test',name:'Тест',kg:1.2,prep:{volumeMl:2},opt:{intervalH:6},doseMg:1});
+    for(const clock of ['','09:30']){
+      const applied=O.ordApply(PN,[{...q,clock}]);
+      assert.equal(applied.bolusMl,8);
+      const [r]=O.ordPrintRows(applied.list);
+      assert.equal(r.t2,'ч/з 6 ч');assert.equal(r.schedule.length,clock?4:0);
+    }
+  });
   test('лист назначений: кратность из интервала схемы — только если интервал делит сутки', () => {
     assert.equal(O.ordTimes(24), 1); assert.equal(O.ordTimes(12), 2); assert.equal(O.ordTimes(8), 3); assert.equal(O.ordTimes(6), 4);
     assert.equal(O.ordTimes([6, 6]), 4); assert.equal(O.ordTimes([6, 12]), undefined); assert.equal(O.ordTimes(36), undefined); assert.equal(O.ordTimes(48), undefined);
@@ -162,7 +183,7 @@ function run(test) {
     const it = item('dopa'), run = I.inoRun(it, 1.2, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg: 1.2 });
     const rows = O.ordPrintRows(O.ordApply(PN, [ord, io]).list);
     assert.equal(rows.length, 1); assert.equal(rows[0].name, 'Гентамицин'); assert.equal(rows[0].par, true); assert.equal(rows[0].route, 'в/в');
-    assert.match(rows[0].dose, /^[\d,]+ мг$/); assert.deepEqual([rows[0].t1, rows[0].t2], ['', '']); assert.match(rows[0].dil, /^[\d,]+ мл на введение$/);
+    assert.match(rows[0].dose, /^[\d,]+ мг$/); assert.deepEqual([rows[0].t1, rows[0].t2], ['', '1 р/сут']); assert.match(rows[0].dil, /^[\d,]+ мл на введение$/);
     const nz = O.ordPrintRows([{ key: 'naz:f', name: 'Флуконазол', dose: '4,59 мг 2 раза в неделю', route: 'iv', kind: 'bolus', times: 1, perDoseMl: 2.3, state: 'ok' },
       { key: 's3:i', name: 'Ибупрофен', dose: '12 мг', route: 'oral', kind: 'bolus', times: 1, perDoseMl: 0.6, state: 'info' },
       { key: 'x', name: 'Ждёт', dose: '1 мг', route: 'iv', kind: 'bolus', state: 'pending' }]);

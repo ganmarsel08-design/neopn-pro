@@ -146,9 +146,9 @@ main button:not([class]):hover{background:#CDE5E3}
 :root{--bg:#F3F0EA;--sf:#FFFEFB;--ink:#16252B;--mut:#5E6B6F;--line:#DED7CB;--pri:#0F5A63;--pri2:#E2EEEB;--night:#0F2C35;--mint:#3FB68B;--coral:#C9553B;--num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif}
 body{background-color:var(--bg);background-image:linear-gradient(rgba(201,85,59,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(201,85,59,.055) 1px,transparent 1px);background-size:32px 32px;background-attachment:fixed;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}
 #side{background:linear-gradient(180deg,#123742,var(--night) 60%);border-right:0;color:#CFE0E0}
-#side .brand b{color:#fff;font-family:var(--num);font-weight:600;font-size:23px;letter-spacing:.01em}
+#side .brand b{color:#fff;font-family:var(--num);font-weight:600;font-size:17px;line-height:1.35;letter-spacing:.01em}
 #side .brand small{color:#8FB0B2;font-family:var(--num)}
-#side .ecg{display:block;width:100%;height:24px;margin:4px 0 2px;fill:none;stroke:var(--mint);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(63,182,139,.55))}
+
 
 #side .grp{color:#7FA3A6;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
 #side nav button{color:#D4E4E3;border-radius:3px;font-size:14px}
@@ -183,19 +183,19 @@ main button:not([class]):hover{background:var(--pri2)}
 .foot{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;padding-bottom:22px;font-size:12px;color:var(--mut);line-height:1.5}
 .foot .cred{color:var(--ink);font-size:12.5px}.foot .cred b{font-family:var(--num);font-weight:600;color:var(--pri)}
 .foot .cred::before{content:'';display:inline-block;width:26px;height:10px;margin-right:7px;vertical-align:-1px;background:linear-gradient(90deg,transparent 0 40%,var(--coral) 40% 46%,transparent 46%),linear-gradient(var(--coral),var(--coral)) 0 50%/100% 1.5px no-repeat}
-.foot .disc{margin-top:3px}
+
 @media(max-width:979px){#tabbar{background:rgba(255,254,251,.95)}#tabbar button.on{color:var(--pri)}#drugstrip{background:rgba(243,240,234,.92)}#drugstrip button{border-radius:4px}#drugstrip button.on{background:var(--pri);border-color:var(--pri)}.qh .qt{max-width:min(300px,80vw)}}
 }
 #ver{display:block;color:#8fb0b2;font:12px var(--num);margin-top:7px}
 #side .side-note{margin-top:0}
-#side .ecg{overflow:hidden}
-#side .ecg path{animation:none;stroke-dasharray:none}
+
+
 .cot{width:100%;max-width:216px;margin:auto;flex:none;text-align:center;color:#91b8bd;font-size:11px;letter-spacing:.04em;padding:15px 0}
 .cot svg{display:block;width:100%;max-height:235px;margin:0 auto}
 .cot .readout{font:bold 11px monospace;text-anchor:end}
 @media(prefers-reduced-motion:no-preference){
- #side .ecg path{animation:trace 2.45s linear infinite}
- @keyframes trace{to{transform:translateX(-200px)}}
+
+
  .cot .breath{transform-origin:79px 119px;animation:breathe 2.15s ease-in-out infinite}
  @keyframes breathe{45%{transform:scaleY(1.065) translateY(-.35px)}}
  .cot .signal{animation:signal 1.8s linear infinite}
@@ -209,6 +209,9 @@ main button:not([class]):hover{background:var(--pri2)}
 #manual-form,.growth-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:10px;align-items:end}
 #manual-form input,#manual-form select,.growth-fields input{min-height:38px;min-width:0}
 #manual-form label:first-child{grid-column:span 2}
+#extra-name{width:100%;min-width:0}
+#extra-search{max-width:440px;margin-bottom:10px}
+.naz-row:focus-within{outline:2px solid var(--pri);outline-offset:1px}
 #manual-form label,.growth-fields label{min-width:0}
 #manual-form [hidden]{display:none!important}
 .add-meds,#growth{background:#f2f8f6;border:1px solid var(--line);border-radius:6px;margin:10px 0;padding:12px}
@@ -242,8 +245,12 @@ main button:not([class]):hover{background:var(--pri2)}
  #manual-form{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media print{.bed-tools,#shift-detail{display:none!important}}
+.ord-hours{font-size:13px;color:var(--pri);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ord-hours:not(:empty){display:block;margin:2px 0 6px}
+.sheet .xp td.clock-grid{font-size:10.5px!important;text-align:center;vertical-align:middle;line-height:1.04!important;white-space:pre!important;overflow:visible!important}
+#extra-count[readonly]{background:#eef4f2}
 </style></head><body>
-<aside id="side" class="noprint"><div class="brand"><b>NeoPN Pro</b><svg class="ecg" viewBox="0 0 200 26" aria-hidden="true"><path d="M0 15h52l5-6 5 6h12l4 4 7-18 7 24 5-10h16l6-5 7 5h74h52l5-6 5 6h12l4 4 7-18 7 24 5-10h16l6-5 7 5h74"/></svg></div>
+<aside id="side" class="noprint"><div class="brand"><b>Жамбылский областной перинатальный центр</b></div>
 <nav aria-label="Разделы"><div class="grp">Питание</div><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Расчёт питания и лекарства</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Лист мониторинга</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
 <button id="tab-naz" hidden>Назначения</button><button id="tab-ino" hidden>Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
 </nav>
@@ -295,8 +302,9 @@ main button:not([class]):hover{background:var(--pri2)}
 <table id="infs" class="infs"><thead><tr><th>Раствор</th><th>мл/ч</th><th>часов</th><th>старт, ч</th><th>Состав</th><th></th></tr></thead><tbody></tbody></table></div></details>
 <div id="msgs"></div></div>
 <div id="view-naz" class="noprint drug-sec" hidden><h3 class="sec-h">Лекарства <span>антибиотики, противогрибковые и другие</span></h3><div class="dg-res"><b>Назначения.</b> Доза считается сама по массе сегодня, гестации и дню жизни из полей выше (те же, что в расчёте ПП). Отметьте препарат: он попадёт в лист назначений, а его объём войдёт в расчёт ПП. Строка протокола и источник подписаны у каждого препарата. Результат проверяет врач.</div><div class="naz-pt" id="nz-pt"></div><div class="naz-h" style="margin:4px 0 8px"><label><input type="checkbox" id="nz-men"> Менингит (дозы для менингита, где они есть в протоколе)</label></div><details class="add-meds" id="add-meds">
- <summary>+ Пробиотики, железо, витамины и другие препараты</summary>
- <p>Врач задаёт дозу и форму вручную. Объём в/в введения с растворителем входит в ПП. Для остальных путей объём не учитывается.</p>
+ <summary>Поиск и выбор препарата · расчёт или ручной ввод</summary>
+ <p>Выберите препарат из списка. Карточка с расчётом откроется без назначения. Для ручного ввода укажите дозу и форму. Объём в/в введения с растворителем входит в ПП. Для остальных путей объём не учитывается.</p>
+ <label>Поиск по названию<input id="extra-search" type="search" placeholder="Например, Фортум или Fortumi" autocomplete="off"></label>
  <form id="manual-form">
   <label>Препарат<select id="extra-name" required>
    <option value="">Выберите препарат</option>
@@ -310,11 +318,17 @@ main button:not([class]):hover{background:var(--pri2)}
   <label>Единица<select id="extra-unit" required><option value="">Выберите</option><option>кап.</option><option>мл</option><option>мг</option><option>мг Fe</option><option>мкг</option><option>МЕ</option><option>ЕД</option><option>г</option><option>КОЕ</option></select></label>
   <label>Путь<select id="extra-route" required><option value="">Выберите</option><option value="oral">Внутрь</option><option value="iv">В/в</option><option value="im">В/м</option><option value="sc">П/к</option></select></label>
   <label hidden>Мл в/в на введение<input id="extra-ml" inputmode="decimal" maxlength="10"></label>
+  <label>Интервал<select id="extra-interval">
+    <option value="">По кратности</option>
+    <option value="3">Каждые 3 ч</option><option value="4">Каждые 4 ч</option>
+    <option value="6">Каждые 6 ч</option><option value="8">Каждые 8 ч</option>
+    <option value="12">Каждые 12 ч</option><option value="24">Каждые 24 ч</option>
+   </select></label>
   <label>Раз в сутки<input id="extra-count" required type="number" min="1" max="24" step="1"></label>
-  <label>Время (необязательно)<input id="extra-clock" type="time"></label>
+  <label>Первое введение (необязательно)<input id="extra-clock" type="time"></label>
   <button type="submit">В лист назначений</button>
  </form>
- <div id="extra-hint" class="hint"></div><div id="extra-msg" role="status"></div>
+ <div id="extra-hours" class="ord-hours" aria-live="polite"></div><div id="extra-hint" class="hint"></div><div id="extra-msg" role="status"></div>
 </details>
 <div id="nz-list"></div><div class="dg-res" id="nz-foot" style="margin-top:12px"></div></div>
 <div id="view-ino" class="noprint drug-sec" hidden><h3 class="sec-h">Инотропы</h3><div class="dg-res"><b>Инотропы.</b> Схема отделения, шприц 12 мл. Масса берётся из полей выше. В лист назначений и ПП попадает введённая скорость. Поле дозы помогает рассчитать скорость для дозатора. Результат проверяет врач.</div><div class="naz-pt" id="ino-pt"></div><input id="iw" type="hidden"><div id="iwsrc" hidden></div><div id="legacy-adr" class="msg warn" hidden>Старая запись адреналина не перенесена. В этой версии расчёт идёт по основанию 1 мг/мл. Сверьте ампулу и введите назначение заново.</div><div id="ino"></div></div>
@@ -341,7 +355,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div class="ab-c" style="margin-top:12px"><h3>Поступление в составе ПП (проверка введённых чисел)</h3><div class="ab-i">Введите ммоль/кг/сут из расчёта ПП и дополнительно вводимые; ядро ПП не вызывается.</div><div class="ab-f" id="elyn-f"></div><div id="elyn-out"></div></div>
 <div id="ely-iss"></div></div>
 <div id="view-drugs" class="noprint" hidden><div class="dg-res"><b>Исследовательский справочник.</b> Дозы взяты из источников и ещё не проверены независимо; не для назначения. Масса не подставляется сама, объём в мл не считается, если концентрация ампулы не подтверждена.</div><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
-<div class="foot noprint"><div class="cred"><b>Разработчик:</b> Ислам М.И., врач-неонатолог ОРИТН Жамбылского областного перинатального центра, при поддержке коллег отделения.</div><div class="disc">Расчёт — вспомогательный инструмент врача; назначение, дозы и состав проверяет и подтверждает врач. Данные в учебных примерах выдуманные.</div></div>
+<div class="foot noprint"><div class="cred"><b>Разработчик</b> Ислам М.И.</div></div>
 </main>
 <script>
 // Правила расчёта. ВСЕ медицинские числа и таблицы — только здесь, у каждого есть источник и статус.
@@ -959,11 +973,11 @@ const ordSameName = (a, b) => { const x = ordNorm(a), y = ordNorm(b); return x.l
 // Общая запись листа. kind: 'bolus' — объём в «Препараты + растворители»; 'cont' — непрерывно 24 ч без состава (туда же);
 // 'infusion' — строка «Инфузии» с составом (inf).
 function ordMk(x) {
-  const o = { key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
+  const o = { intervalH: ordFixedHours(x.intervalH), key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
     perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note,
     maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx, prep: x.prep };
   if (o.kind === 'bolus' && o.dayMl === undefined && o.times !== undefined && ordPos(o.perDoseMl)) o.dayMl = o.perDoseMl * o.times;
-  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.maxTimes, o.partial, o.ctx]);
+  o.sig = JSON.stringify([o.key, o.dose, o.route, o.kind, o.kg, o.perDoseMl, o.times, o.rateMlH, o.dayMl, o.inf, o.intervalH, o.maxTimes, o.partial, o.ctx]);
   return o;
 }
 
@@ -1002,7 +1016,7 @@ function ordAbx({ id, name, prep, opt, doseMg, kg, ctx, stockMgMl, recipe }) {
   const times = !opt || loading || opt.intervalNote ? undefined : ordTimes(opt.intervalH);
   let maxTimes = !opt ? undefined : loading ? 1 : ordMaxTimes(opt.intervalH);
   if (opt && ordPos(opt.maxDailyMgKg) && ordPos(kg) && ordPos(doseMg)) { const m = Math.floor(opt.maxDailyMgKg / (doseMg / kg) + 1e-9); maxTimes = maxTimes === undefined ? m : Math.min(maxTimes, m); }
-  return ordMk({ key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx, prep: how,
+  return ordMk({ intervalH: opt && !loading && !opt.intervalNote ? opt.intervalH : undefined, key: 'abx:' + id, module: 'abx', id, name, dose: ordF(doseMg) + ' мг', route: 'iv', kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes, partial: ordPartial(prep), ctx, prep: how,
     note: loading ? 'нагрузочная доза' : opt && opt.intervalNote ? 'интервал по результату ТЛМ' : undefined });
 }
 // «Назначения» (упрощённая вкладка, naznach.js): в/в болюс. Число введений за сутки — по интервалу протокола;
@@ -1015,14 +1029,14 @@ function ordNaz({ id, name, calc, schema, ctx }) {
   const notes = [];
   if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
   if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
-  return ordMk({ key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
+  return ordMk({ intervalH: x.h === 84 ? undefined : x.h, key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
     perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, prep: ordNazPrep(x), note: notes.join('; ') || undefined });
 }
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.
 function ordS3({ id, name, prep, opt, route, kg, ctx }) {
   if (!ordOk(prep) || !ordPos(prep.volumeMl)) return null;
   const iv = opt ? (opt.intervalH !== undefined ? opt.intervalH : opt.everyH) : undefined, times = opt ? ordTimes(iv) : undefined;
-  return ordMk({ key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes: opt ? ordMaxTimes(iv) : undefined, partial: ordPartial(prep), ctx });
+  return ordMk({ intervalH: iv, key: 's3:' + id, module: 's3', id, name, dose: ordF(prep.doseMg) + ' мг', route: ordRoute(route), kind: 'bolus', kg, perDoseMl: prep.volumeMl, times, maxTimes: opt ? ordMaxTimes(iv) : undefined, partial: ordPartial(prep), ctx });
 }
 // Электролиты и растворы: суточный объём вкладки; непрерывные растворы известного состава — строкой «Инфузии».
 function ordEly({ id, name, prep, diluent, kg, ctx }) {
@@ -1058,7 +1072,7 @@ function ordS5({ id, name, prep, opt, dose, kg, ctx }) {
   const route = ordRoute(opt && opt.route);
   if (opt && opt.mode === 'infusion' && ordPos(prep.rateMlH)) return ordMk({ ...base, route, kind: 'cont', rateMlH: prep.rateMlH, dayMl: prep.rateMlH * 24, times: 1, timesFrom: 'непрерывно 24 ч' });
   if (!ordPos(prep.volumeMl)) return ordMk({ ...base, route: route === 'unknown' ? 'oral' : route, kind: 'bolus', perDoseMl: undefined, times: undefined });
-  return ordMk({ ...base, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
+  return ordMk({ ...base, intervalH: opt?.intervalH, route, kind: 'bolus', perDoseMl: prep.volumeMl, times: opt ? ordTimes(opt.intervalH) : undefined, maxTimes: opt ? ordMaxTimes(opt.intervalH) : undefined });
 }
 // Инотропы: непрерывно 24 ч; состав — растворитель, как во вкладке (глюкоза 5 % или NaCl 0,9 %). Вспомогательные вещества ампул не учитываются (как во вкладке).
 function ordIno({ item, run, rate, kg, prep }) {
@@ -1138,10 +1152,11 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
 // Строка для печатного листа: учтённые и не в/в назначения (неучтённые блокируют печать и в строку не попадают).
 function ordPrintLine(list) {
   const items = (list || []).filter((x) => x.state === 'ok' || x.state === 'info').map((x) => {
-    let t = (ordClock(x.clock) ? x.clock + ' ' : '') + `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
+    let t = (ordClock(x.clock) ? ordSchedule(x).join(', ') + ' ' : '') + `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
     if (x.kind === 'infusion') t += `, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.kind === 'cont') t += ` ${ordF(x.rateMlH)} мл/ч, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.times !== undefined) t += ` ×${x.times}/сут` + (x.state === 'ok' ? ` — ${ordF(x.dayMl, 1)} мл/сут` : '');
+    if (x.intervalH && !/каждые/.test(x.dose)) t += ' · каждые ' + ordF(x.intervalH,2) + ' ч';
     if (x.prep) t += ' · ' + x.prep;
     if (x.state === 'info') t += ' — в объём ПП не входит';
     return t;
@@ -1156,10 +1171,28 @@ const ORD_PAR = ['iv', 'lipid', 'im'];
 function ordClock(value) {
   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '';
 }
+// Только фиксированный интервал. Число введений само по себе не задаёт равные промежутки.
+function ordFixedHours(v) {
+  const h = Array.isArray(v) ? (v.every(n => n === v[0]) ? v[0] : undefined) : v;
+  return ordPos(h) ? h : undefined;
+}
+function ordSchedule(x) {
+  const start = ordClock(x.clock);
+  if (!start) return [];
+  const h = ordFixedHours(x.intervalH);
+  const times = ordTimes(h);
+  if (x.kind !== 'bolus' || !(times > 1 && times <= 24) || times !== x.times || !Number.isInteger(h*60)) return [start];
+  const [hour,minute] = start.split(':').map(Number);
+  const pad = v => String(v).padStart(2,'0');
+  return Array.from({length:times}, (_,i) => {
+    const m = hour*60 + minute + i*h*60;
+    return pad(Math.floor(m/60)%24) + ':' + pad(m%60) + (m>=1440 ? '+1' : '');
+  });
+}
 function ordTimesCells(every, x) {
   const start = ordClock(x.clock);
   if (every === '2 раза в неделю') return [start, '2 р/нед'];
-  const h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : null;
+  const h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : ordFixedHours(x.intervalH);
   if (x.kind === 'cont') return [start, '24 ч'];
   if (h > 0) return [start, h === 24 ? '1 р/сут' : 'ч/з ' + ordF(h, 1) + ' ч'];
   return [start, x.times > 1 ? x.times + ' р/сут' : ''];
@@ -1171,7 +1204,7 @@ function ordPrintRows(list) {
     if (m) { every = m[1]; dose = dose.slice(0, m.index); }
     const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x);
     const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
-    return { par, t1, t2, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
+    return { par, t1, t2, schedule: ordSchedule(x), route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
 }
 
@@ -4353,8 +4386,15 @@ $('fenton-copy').onclick=async()=>{
 $('growth').oninput=()=>$('fenton-state').textContent='';
 // Время — пометка для печати, не меняет расчётные сутки или объём.
 const clocks = Object.create(null);
+function scheduleText(x){
+ const hours=ordSchedule(x),h=ordFixedHours(x.intervalH);
+ if(!h||x.kind!=='bolus')return '';
+ const text='Каждые '+ordF(h,2)+' ч';
+ if(hours.length<2)return text;
+ return text+' · '+hours.map(t=>t.replace('+1',' (след. сутки)')).join(' → ');
+}
 function clockField(x) {
- return `<label class="ord-clock" title="Время первого введения для печати. Если не задано, часы останутся пустыми. Расчётный объём за сутки не меняется.">Время <input type="time" data-clock="${esc(x.key)}" aria-label="Время введения · ${esc(x.name)}" value="${ordClock(clocks[x.key])}"></label>`;
+ return `<label class="ord-clock" title="Время первого введения для печати. Если не задано, часы останутся пустыми. Интервал сохраняется.">${x.intervalH?'Первое введение':'Время'} <input type="time" data-clock="${esc(x.key)}" aria-label="Время введения · ${esc(x.name)}" value="${ordClock(clocks[x.key])}"></label><span class="ord-hours" data-schedule="${esc(x.key)}">${esc(scheduleText(x))}</span>`;
 }
 function changeClock(e) {
  const key=e.target.dataset.clock;
@@ -4364,7 +4404,10 @@ function changeClock(e) {
  const v=ordClock(e.target.value);
  if(v)clocks[key]=v;else delete clocks[key];
  for(const el of document.querySelectorAll('[data-clock]'))if(el.dataset.clock===key&&el!==e.target)el.value=v;
- for(const x of ordLast.list)if(x.key===key)x.clock=v;
+ for(const x of ordLast.list)if(x.key===key){
+   x.clock=v;
+   for(const el of document.querySelectorAll('[data-schedule]'))if(el.dataset.schedule===key)el.textContent=scheduleText(x);
+ }
  // Не пересоздаём активное поле при наборе часов с клавиатуры.
  if(last && !last.r.errors && !last.r.error && $('sheet').querySelector('table.xp')){
    ordFillSheet();
@@ -4378,33 +4421,105 @@ function changeClock(e) {
 }
 for(const type of ['input','change'])document.addEventListener(type,changeClock,true);
 const extra=k=>$('extra-'+k);
+// Из списка TABLES!FF3:FF81 взяты только названия для поиска.
+// Выбор расчётной карточки не устанавливает галочку назначения.
+const MED_ALIASES={
+ ampi:'Ampicillini',benz:'Penicillini G',genta:'Gentamicini',amik:'Amikacini',
+ vanco:'Vancomycini · Эдицин · Edicini',cefaz:'Cefazolini',cefotax:'Cefotaximi',
+ ceftaz:'Ceftazidimi · Фортум · Fortumi',ceftri:'Ceftriaxoni',cefep:'Cefepimi · Максипим · Maxipimi',
+ mero:'Меронем · Meronemi',clinda:'Далацин C · Dalacini C',metro:'Metronidazoli',
+ amoxclav:'Аугментин · Augmentini',colist:'Коломицин · Colomycini',linez:'Зивокс · Zyvox',
+ fluc:'Fluconazoli · Дифлюкан · Diflucani',flucp:'Fluconazoli · Дифлюкан · Diflucani',
+ caf:'Coffeini',phenob:'Phenobarbitali',hydro:'Hydrocortisoni',sild:'Sildenafil',morph:'Morphini hydrochl.'
+};
+const MED_MANUAL=[
+ ['Противомикробные · ручной ввод',[
+ ['Амоксициллин','Amoxicillini'],['Тиментин','Timentini'],['Цефобид','Cefobidi'],
+ ['Цефуроксим','Cefuroximi · Зинацеф · Zinacefi'],['Ципрофлоксацин','Ciprofloxacini'],
+ ['Фосмицин','Fosmicini'],['Фунгизон','Fungizoni'],['Нетромицин','Netromycini'],
+ ['Сумамед','Sumamedi'],['Тиенам','Tienami'],['Уназин','Unasyni']]],
+ ['Другие препараты · ручной ввод',[
+ ['Эуфиллин','Euphyllini'],['Этамзилат','Aethamzilati'],['Актиферрин','Aktiferrin'],
+ ['Атропин','Atropini'],['Дексаметазон','Dexamethasoni'],['Диакарб','Diacarbi'],
+ ['Дигоксин','Digoxini'],['Фуросемид','Furosemidi'],['Ибупрофен','Ibuprofeni'],
+ ['Маннитол','Manniti'],['Папаверин','Papaverini'],['Верошпирон','Verospironi'],
+ ['Викасол','Vicasoli'],['Биовен моно','Bioven mono'],['Альбумин','Альбумін']]]
+];
+const medGroups=[
+ ['Пробиотики, витамины и другие · ручной ввод',
+  Array.from(extra('name').options).filter(o=>o.value&&o.value!=='other').map(o=>[o.value,o.value==='БиоГая'?'Biogaja':o.value==='Кофеин-бензоат натрия'?'Coffeini':''])],
+ ['Карточки с расчётом · перейти',NAZ.map(d=>['naz:'+d.id,MED_ALIASES[d.id],d.n])],
+ ...MED_MANUAL
+];
+function medOptions(){
+ const q=ordNorm(extra('search').value),sel=extra('name');
+ sel.replaceChildren(new Option('Выберите препарат','',true,true));
+ for(const [group,items] of medGroups){
+  const g=document.createElement('optgroup');g.label=group;
+  for(const [value,alias,label] of items){
+   const text=[label||value,alias].filter(Boolean).join(' · ');
+   if(q&&!ordNorm(text).includes(q))continue;
+   g.append(new Option(value==='БиоГая'?value:text,value));
+  }
+  if(g.children.length)sel.append(g);
+ }
+ sel.append(new Option('Другой препарат…','other'));
+}
+medOptions();
+extra('search').oninput=()=>{medOptions();extra('name').onchange()};
+
+function manualSchedule(){
+ const intervalH=Number(extra('interval').value);
+ const times=ordTimes(intervalH);
+ extra('count').readOnly=!!times;
+ if(times)extra('count').value=times;
+ extra('hours').textContent=scheduleText({kind:'bolus',intervalH,times,clock:extra('clock').value});
+}
+extra('interval').onchange=()=>{extra('count').value='';manualSchedule()};
+extra('clock').oninput=manualSchedule;
 function extraFields(){
+ manualSchedule();
  const id=extra('name').value;
  for(const [k,show] of [['ml',extra('route').value==='iv'],['other',id==='other']]){
    extra(k).required=show;extra(k).parentElement.hidden=!show;
  }
  extra('hint').textContent=({
+  'Фунгизон':'Уточните форму амфотерицина B. Не переносите дозу из карточки липидного комплекса.',
+  'Викасол':'Проверьте действующее вещество и форму. Не переносите дозу из карточки фитоменадиона.',
+  'Биовен моно':'Сверьте конкретный препарат и концентрацию по упаковке.',
   'БиоГая':'Проверьте состав, включая витамин D. У недоношенных при применении живых пробиотиков есть риск инвазивной инфекции.',
   'Ферсинол':'Сверьте форму и количество элементарного железа. Ферритин указывается отдельно в анализах.',
   'Кофеин-бензоат натрия':'Проверьте возрастные противопоказания по инструкции конкретной формы. Дозы кофеина цитрата не переносятся.',
  })[id]||'Проверьте состав и единицы по инструкции. Дозу программа не проверяет.';
  extra('msg').textContent='';
 }
-extra('name').onchange=()=>{for(const k of ['form','unit','other','dose','ml','route','clock','count'])extra(k).value='';extraFields()};
+extra('name').onchange=()=>{
+ const selected=extra('name').value;
+ if(selected.startsWith('naz:')){
+  const id=selected.slice(4);
+  nazInit();
+  extra('search').value='';medOptions();
+  const row=$('nz-r-'+id);
+  row.querySelector('[data-naz]').focus({preventScroll:true});
+  row.scrollIntoView({block:'center'});
+  return;
+ }
+ for(const k of ['form','unit','other','dose','ml','route','clock','count','interval'])extra(k).value='';extraFields()};
 extra('route').onchange=extraFields;
 $('manual-form').onsubmit=e=>{
  e.preventDefault();
  const val=k=>extra(k).value.trim(),num=k=>/^\d+(?:[.,]\d+)?$/.test(val(k))?Number(val(k).replace(',','.')):NaN;
  const fail=t=>extra('msg').textContent=t;
+ if(val('name').startsWith('naz:'))return;
  const name=val('name')==='other'?val('other'):val('name'), route=val('route'), kg=ordNum($('weight').value)/1000;
  if(!ordNorm(name)||!val('form')||!(num('dose')>0)||route==='iv'&&!(num('ml')>0))return fail('Укажите название, форму и положительные значения дозы и объёма.');
  if(weightProblem(kg))return fail('Сначала введите массу ребёнка.');
  if([...ORD.values()].some(x=>ordNorm(x.name)===ordNorm(name)||/кофеин/i.test(name)&&/кофеин/i.test(x.name)))return fail('Препарат уже в листе. Проверьте действующее вещество и форму.');
  const key='manual:'+ordNorm(name);
- const x=ordMk({key,module:'manual',id:key,name,route,kg,kind:'bolus',times:num('count'),dose:val('dose').replace('.',',')+' '+val('unit'),
+ const x=ordMk({key,module:'manual',id:key,name,route,kg,kind:'bolus',intervalH:num('interval'),times:num('count'),dose:val('dose').replace('.',',')+' '+val('unit'),
   perDoseMl:route==='iv'?num('ml'):undefined,prep:val('form')+(route==='iv'?' · всего '+val('ml')+' мл в/в':''),note:'Ручная доза · '+val('form')});
  delete ORD_OFF[key];clocks[key]=ordClock(val('clock'));ordSet(key,x);
- e.target.reset();extraFields();extra('msg').textContent=name+' — добавлено. Для изменения дозы уберите строку и добавьте заново.';bedQ();
+ e.target.reset();extra('search').value='';medOptions();extraFields();extra('msg').textContent=name+' — добавлено. Для изменения дозы уберите строку и добавьте заново.';bedQ();
 };
 function infLayout(t){
  const g=gridMap(t);
@@ -4436,7 +4551,7 @@ function ordNeedT(x){const r=ORD.get(x.key);return !!r&&r.kind==='bolus'&&r.dayM
 function ordRender(){const L=ordLast.list,box=$('ords');if(!box)return;
  $('a_drugs').textContent=ordLast.bolusMl>0?f(ordLast.bolusMl,1):'';$('u_drugs').textContent=ordLast.bolusMl>0?'из листа назначений'+($('drugs').value.trim()?' + вручную':''):'';
  const act=document.activeElement,fk=act&&act.dataset?act.dataset.ordt:undefined;
- const h='<div class="ords-h"><b>Лист назначений из вкладок препаратов</b> <small>Время первого введения необязательно. У инфузий оно не меняет расчётный объём за сутки.</small> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Готовый расчёт вкладки появляется здесь сам и входит в расчёт ПП</span></span></div>'+(L.length?L.map(x=>`<div class="ord-i st-${x.state}"><div class="ord-t"><div><b>${esc(x.name)}</b> ${esc(x.dose)} · ${esc(ORD_ROUTE_RU[x.route]||'')}${x.kind==='bolus'&&x.times!==undefined?' · ×'+x.times+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':''):''}${x.note?' · '+esc(x.note):''}</div>${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}<div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>${clockField(x)}${ordNeedT(x)?`<label class="ord-n">Введений за сутки <input data-ordt="${esc(x.key)}" inputmode="numeric" autocomplete="off" value="${esc(ORD_T[x.key]||'')}"></label>`:''}${x.needsConfirm&&(x.state==='dup'||x.state==='ok')?`<label class="ord-n"><input type="checkbox" data-ordc="${esc(x.key)}"${ORD_C[x.key]===x.sig?' checked':''}> Объём не входит в шаг «Смофлипид» и не внесён вручную</label>`:''}</div><button type="button" class="ord-x" data-ordx="${esc(x.key)}" aria-label="Убрать ${esc(x.name)} из назначения">Убрать</button></div>`).join(''):'')+(ordLast.dup&&ordLast.dup.manual?`<label class="ord-n"><input type="checkbox" data-ordc="manual"${ordLast.dup.manual.need?'':' checked'}> В поле «Препараты + растворители» вручную введено ${f(ordLast.dup.manual.manualMl,1)} мл — это другие препараты, не те, что в листе</label>`:'')+(ordLast.bolusMl>0?'<div class="hint" style="margin-top:4px">Болюсы и короткие инфузии из вкладок входят объёмом без состава, поэтому ниже СУГ и электролиты помечены неполными; при периферическом доступе такой объём блокирует печать (правило расчёта ПП).</div>':'')+(L.length?'':'<div class="hint">Пока пусто. Когда на вкладке препарата готов расчёт приготовления (у инотропов — введена скорость), назначение появится здесь и войдёт в расчёт ПП.</div>');
+ const h='<div class="ords-h"><b>Лист назначений из вкладок препаратов</b> <small>Время первого введения необязательно. +1 означает следующие сутки. У инфузий оно не меняет расчётный объём за сутки.</small> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Готовый расчёт вкладки появляется здесь сам и входит в расчёт ПП</span></span></div>'+(L.length?L.map(x=>`<div class="ord-i st-${x.state}"><div class="ord-t"><div><b>${esc(x.name)}</b> ${esc(x.dose)} · ${esc(ORD_ROUTE_RU[x.route]||'')}${x.kind==='bolus'&&x.times!==undefined?' · ×'+x.times+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':''):''}${x.note?' · '+esc(x.note):''}</div>${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}<div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>${clockField(x)}${ordNeedT(x)?`<label class="ord-n">Введений за сутки <input data-ordt="${esc(x.key)}" inputmode="numeric" autocomplete="off" value="${esc(ORD_T[x.key]||'')}"></label>`:''}${x.needsConfirm&&(x.state==='dup'||x.state==='ok')?`<label class="ord-n"><input type="checkbox" data-ordc="${esc(x.key)}"${ORD_C[x.key]===x.sig?' checked':''}> Объём не входит в шаг «Смофлипид» и не внесён вручную</label>`:''}</div><button type="button" class="ord-x" data-ordx="${esc(x.key)}" aria-label="Убрать ${esc(x.name)} из назначения">Убрать</button></div>`).join(''):'')+(ordLast.dup&&ordLast.dup.manual?`<label class="ord-n"><input type="checkbox" data-ordc="manual"${ordLast.dup.manual.need?'':' checked'}> В поле «Препараты + растворители» вручную введено ${f(ordLast.dup.manual.manualMl,1)} мл — это другие препараты, не те, что в листе</label>`:'')+(ordLast.bolusMl>0?'<div class="hint" style="margin-top:4px">Болюсы и короткие инфузии из вкладок входят объёмом без состава, поэтому ниже СУГ и электролиты помечены неполными; при периферическом доступе такой объём блокирует печать (правило расчёта ПП).</div>':'')+(L.length?'':'<div class="hint">Пока пусто. Когда на вкладке препарата готов расчёт приготовления (у инотропов — введена скорость), назначение появится здесь и войдёт в расчёт ПП.</div>');
  if(box.innerHTML!==h){box.innerHTML=h;if(fk){const i=box.querySelector('[data-ordt="'+CSS.escape(fk)+'"]');if(i){i.focus();const v=i.value.length;try{i.setSelectionRange(v,v)}catch(e){}}}}}
 // x — запись orders.js или null (расчёт заблокирован / отменён). Убранное врачом не возвращается, пока расчёт не изменится.
 function ordPtNow(){return ['card','name','bd'].map(i=>(($(i)||{}).value||'').trim().toLowerCase()).join('|')}
@@ -4535,7 +4650,9 @@ const ORD_GRAY=['U7:AE9','W10:AE14','A15:F15','A16:AE16','AG16:BK16','A36:AE36',
 function ordGray(g){const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,P=k=>{const m=k.match(/^([A-Z]+)(\d+)$/);return [C(m[1]),+m[2]]};
  const R=ORD_GRAY.map(x=>x.split(':').map(P));for(const [k,td] of Object.entries(g)){const [c,r]=P(k);if(R.some(([a,b])=>c>=a[0]&&c<=b[0]&&r>=a[1]&&r<=b[1]))td.classList.add('gr')}}
 function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
- let g=gridMap(t);const e18=g.E18;if(e18&&e18.colSpan===4){e18.colSpan=3;for(let i=0;i<1;i++){const td=document.createElement('td');td.style.cssText=e18.style.cssText;td.style.borderLeft='';td.style.borderRight='';e18.after(td)}g=gridMap(t)}
+ let g=gridMap(t);
+ if(g.A18){g.A18.textContent='Часы (+1 сутки)';g.A18.style.setProperty('font-size','10px','important')}
+ const e18=g.E18;if(e18&&e18.colSpan===4){e18.colSpan=3;for(let i=0;i<1;i++){const td=document.createElement('td');td.style.cssText=e18.style.cssText;td.style.borderLeft='';td.style.borderRight='';e18.after(td)}g=gridMap(t)}
  for(const [a,b] of [[18,29],[31,35]])for(let r=a;r<=b;r++)for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c<4||c>30)continue;
   if(c!==4)td.style.borderLeft='';td.style.borderRight='';if(c===7||c===15||c===19)td.style.borderLeft='1px solid #000'}
  const mv=(from,to)=>{if(g[from]&&g[to]){g[to].textContent=g[from].textContent;g[from].textContent=''}};mv('L18','K18');mv('S18','Q18');
@@ -4546,7 +4663,19 @@ function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=
 function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-over');if(!t||!ov)return;ordLayout(t);infLayout(t);const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
  for(const [k,want] of [['par',true],['cur',false]]){const [a,b]=ORD_SHEET[k];let r=a;
   for(const x of rows.filter(y=>y.par===want)){if(r>b){rest.push(x.key);continue}
-   for(const [col,v] of [[ORD_COL.t1,x.t1],[ORD_COL.t2,x.t2],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td){td.textContent=v;td.style.whiteSpace='nowrap';td.style.overflow='visible';if((col===ORD_COL.dil&&v.length>34)||(col===ORD_COL.name&&v.length>14)||(col===ORD_COL.dose&&v.length>8)||(col===ORD_COL.t2&&v.length>5)){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
+   // В две колонки по порядку строк. Интервал сохраняется под путём введения.
+   const timed=x.schedule.length>1;
+   if(timed){
+    x.t1=x.schedule.filter((_,i)=>i%2===0).join('\n');
+    x.route+='\n'+x.t2;
+    x.t2=x.schedule.filter((_,i)=>i%2===1).join('\n');
+   }
+   for(const [col,v] of [[ORD_COL.t1,x.t1],[ORD_COL.t2,x.t2],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td){td.textContent=v;
+    if([ORD_COL.t1,ORD_COL.t2,ORD_COL.route].includes(col)){
+     td.classList.toggle('clock-grid',timed);
+     if(timed)continue;
+    }
+    td.style.whiteSpace='nowrap';td.style.overflow='visible';if((col===ORD_COL.dil&&v.length>34)||(col===ORD_COL.name&&v.length>14)||(col===ORD_COL.dose&&v.length>8)||(col===ORD_COL.t2&&v.length>5)){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
  const line=rest.length?ordPrintLine(ordLast.list.filter(x=>rest.includes(x.key))).replace(/^Назначено во вкладках препаратов: /,'Не поместилось в таблицу: '):'';ov.textContent=line;ov.hidden=!line}
 // Вкладка «Проверка и печать» (просьба врача 11.12.2026): готовый лист копируется сюда, врач правит любую клетку вручную и печатает.
 // Правки живут только в этой копии: расчёт программы, дозы и правила не меняются. При блокировках печать — только после отметки врача.
@@ -4856,7 +4985,7 @@ function clearAll(){
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();$('infs').tBodies[0].innerHTML='';
  for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
- $('legacy-adr').hidden=true;extraFields();extra('msg').textContent='';$('fenton-state').textContent='';prnSrc=null;prnEd=0;$('prn-sheet').innerHTML='';$('prn-monsheet').innerHTML='';ORD.clear();for(const V of [ORD_T,ORD_OFF,ORD_C,clocks])for(const k of Object.keys(V))delete V[k];accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';if(typeof labRender==='function')labRender();
+ $('legacy-adr').hidden=true;medOptions();extraFields();extra('msg').textContent='';$('fenton-state').textContent='';prnSrc=null;prnEd=0;$('prn-sheet').innerHTML='';$('prn-monsheet').innerHTML='';ORD.clear();for(const V of [ORD_T,ORD_OFF,ORD_C,clocks])for(const k of Object.keys(V))delete V[k];accSig=null;last=null;if(typeof inoEdited!=='undefined')inoEdited=false;const fh=$('fhT');if(fh)fh.textContent='';if(typeof labRender==='function')labRender();
  if($('s3-d').options.length)s3Fields();if($('ely-d').options.length){elyuFields();if(typeof elyuPn==='function')elyuPn()}if($('s5-d').options.length)s5Fields(true);
  render();const cur=Object.keys(NAV).find(k=>!$(tabs[k][0]).hidden)||'calc';show(cur);window.scrollTo(0,0)}
 $('newpt').onclick=newPatient;
@@ -4872,7 +5001,7 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);const naz=
  const inf=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v={p:tr.dataset.preset||''};tr.querySelectorAll('[data-f]').forEach(e=>v[e.dataset.f]=e.value);return v});
  const ino={};if(typeof INO!=='undefined')for(const q of INO){const r=$('ir-'+q.id),d=$('id-'+q.id);if(r&&d&&(r.value.trim()||d.value.trim()))ino[q.id]={r:r.value,d:d.value}}
  const stp={};STEPS.forEach(([id])=>{if($(id).value.trim()!=='')stp[id]=$(id).value});
- const records=ordLast.list.map(q=>({key:q.key,name:q.name,clock:q.clock,dose:q.dose,prep:q.prep,times:q.times,route:ORD_ROUTE_RU[q.route],state:q.state,reason:q.reason}));
+ const records=ordLast.list.map(q=>({key:q.key,name:q.name,clock:q.clock,schedule:ordSchedule(q),intervalH:q.intervalH,dose:q.dose,prep:q.prep,times:q.times,route:ORD_ROUTE_RU[q.route],state:q.state,reason:q.reason}));
  const manual=[...ORD.values()].filter(x=>x.module==='manual');
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
@@ -4978,7 +5107,7 @@ function shiftRow(b,x,td){const f=x.f||{},old=x.day!==td,dm=x.day?x.day.split('-
  const ent=v('enteral')?v('enteral')+(v('milk')?' ('+v('milk')+')':''):'';
  for(const r of x.records||[]){
   const a=r.key.startsWith('ino:')?inf:naz;
-  const label=r.name+(r.key.startsWith('ino:')?' '+r.dose.split(' = ')[0]:'')+(r.clock?' · '+r.clock:'')+(!['info','ok'].includes(r.state)?' ⚠':'');
+  const label=r.name+(r.key.startsWith('ino:')?' '+r.dose.split(' = ')[0]:'')+(r.clock?' · '+(r.schedule?.join(', ')||r.clock):'')+(!['info','ok'].includes(r.state)?' ⚠':'');
   const i=a.indexOf(r.name);if(i<0)a.push(label);else a[i]=label;
  }
  const tools=`<td class="bed-tools noprint"><div class="bed-actions">${[['open','Открыть'],['history','Динамика'],['delete','Удалить']].map(([k,t])=>`<button type="button" data-bed="${esc(b)}" data-bed-action="${k}">${t}</button>`).join('')}</div></td>`;
@@ -4998,7 +5127,7 @@ function shiftHistory(b,x){
   const q=days[d],f0=q.f||{},prev=days[keys[i+1]],w=n(f0.weight),before=n(prev?.f?.weight);
   const delta=w>0&&before>0?` (${w>before?'+':''}${f(w-before)} г с ${dayDm(keys[i+1])})`:'';
   const age=n(f0.ga)>0&&n(f0.dol)>0?7*n(f0.ga)+n(f0.gad)+n(f0.dol)-1:null;
-  const entries=(q.records||[]).map(r=>[r.clock,r.name,r.key.startsWith('ino:')?r.dose.split(' = ')[0]:r.dose,r.route,r.times&&!/каждые|в неделю/.test(r.dose)?r.times+' р/сут':'',r.prep,!['ok','info'].includes(r.state)?'⚠ '+r.reason:''].filter(Boolean).join(' · '));
+  const entries=(q.records||[]).map(r=>[r.schedule?.join(' → ')||r.clock,r.name,r.key.startsWith('ino:')?r.dose.split(' = ')[0]:r.dose,r.route,r.intervalH&&!/каждые/.test(r.dose)?'каждые '+r.intervalH+' ч':r.times&&!/каждые|в неделю/.test(r.dose)?r.times+' р/сут':'',r.prep,!['ok','info'].includes(r.state)?'⚠ '+r.reason:''].filter(Boolean).join(' · '));
   for(const [id,v] of Object.entries(q.naz||{}))if(v.on&&!q.records?.some(z=>z.key==='naz:'+id))entries.push((NAZ.find(y=>y.id===id)?.n||id)+' · отмечено, нет готового расчёта');
   for(const [id,v] of Object.entries(q.ino||{}))if(!q.records?.some(z=>z.key==='ino:'+id))entries.push((INO.find(y=>y.id===id)?.n||id)+' · ввод без назначения · '+(v.r?v.r+' мл/ч':'')+(v.d?' '+v.d+' мкг/кг/мин':''));
   for(const r of q.inf||[])entries.push([r.name,r.rate?r.rate+' мл/ч':'',r.hours?r.hours+' ч':'',r.start?'начало '+r.start+' ч':''].filter(Boolean).join(' · '));

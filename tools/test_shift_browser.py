@@ -27,17 +27,25 @@ with sync_playwright() as playwright:
     page.locator('[data-clock="naz:ampi"]').last.fill('08:45')
     page.locator('[data-clock="ino:adr"]').last.fill('00:10')
     page.click('#add-meds summary')
+    page.fill('#extra-search','Fortumi')
+    page.select_option('#extra-name','naz:ceftaz')
+    assert not page.locator('[data-naz="ceftaz"]').is_checked()
+    assert page.evaluate('ORD.size===5')
+    page.fill('#extra-search','Biogaja')
     page.select_option('#extra-name', label='БиоГая')
     page.fill('#extra-form','Тестовая форма')
     page.fill('#extra-dose','1')
     page.select_option('#extra-unit', label='кап.')
     page.select_option('#extra-route','oral')
-    page.fill('#extra-count','1')
+    page.select_option('#extra-interval','6')
+    assert page.input_value('#extra-count')=='4'
+    assert not page.is_editable('#extra-count')
     page.fill('#extra-clock','17:35')
+    assert '05:35' in page.inner_text('#extra-hours')
     page.click('#manual-form button')
     assert page.evaluate('printOk && ordLast.list.length===6')
     assert page.evaluate('last.r.drugs') == fluid
-    assert page.evaluate("""()=>{const g=gridMap(sheet.querySelector('table.xp'));return [g.A19,g.A31].map(x=>x.textContent)}""")==['08:45','17:35']
+    assert page.evaluate("""()=>{const g=gridMap(sheet.querySelector('table.xp'));return [g.A19,g.C19,g.A31,g.C31].map(x=>x.textContent)}""")==['08:45','20:45','17:35\n05:35+1','23:35\n11:35+1']
     assert page.evaluate("""()=>[...sheet.querySelectorAll('.inf-recipe')].every(td=>td.scrollWidth<=td.clientWidth+1 && td.textContent.includes('мкг/кг/мин') && !/24 ч|мл\\/ч|= 12/.test(td.textContent))""")
     assert '00:10' in page.inner_text('#sheet [data-c="AI33"]')
     assert page.evaluate("fentonClip(nazPatient(nazPtV()),'Девочка','26,5','')").splitlines()[-1]=='30 2/7,1530,26.5,'
@@ -45,7 +53,7 @@ with sync_playwright() as playwright:
     assert '08:45' in page.inner_text('#prn-sheet')
     page.click('#tab-shift')
     page.click('[data-bed-action=history]')
-    for term in ['ПМВ 30+2','БиоГая','Адреналин','08:45','17:35','00:10']:
+    for term in ['ПМВ 30+2','БиоГая','Адреналин','08:45','20:45','17:35','05:35+1','00:10']:
         assert term in page.inner_text('#shift-detail')
     page.click('[data-bed-action=open]')
     page.reload()
