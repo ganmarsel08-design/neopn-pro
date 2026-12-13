@@ -416,7 +416,7 @@ function setOrderHours(x){
 }
 function timeFields(key,name,values,multiple){
  const draft=key==='draft',times=values?.length?values:[''];
- return times.map((v,i)=>`<span class="time-item"><input type="time" ${draft&&!i?'id="extra-clock"':''} data-clock="${esc(key)}" aria-label="Время введения ${i+1} · ${esc(name)}" value="${ordClock(v)}">${times.length>1?`<button type="button" data-remove-time="${i}" aria-label="Убрать время ${i+1}">×</button>`:''}</span>`).join('')+(multiple?'<button type="button" data-add-time>+ Время</button>':'');
+ return times.map((v,i)=>`<span class="time-item"><input type="time"${draft&&!i?' id="extra-clock"':''} data-clock="${esc(key)}" aria-label="Время введения ${i+1} · ${esc(name)}" value="${ordClock(v)}">${times.length>1?`<button type="button" data-remove-time="${i}" aria-label="Убрать время ${i+1}">×</button>`:''}</span>`).join('')+(multiple?'<button type="button" data-add-time>+ Время</button>':'');
 }
 function clockField(x){
  return `<div class="ord-clock" data-hours="${esc(x.key)}">Время ${timeFields(x.key,x.name,clocks[x.key],x.kind==='bolus')}</div><span class="time-note" data-time-note="${esc(x.key)}">${timeWarning(x)}</span>`;
@@ -1008,7 +1008,7 @@ $('addinf').onclick=()=>{infAdd(null);render()};
 document.querySelectorAll('[data-infp]').forEach(b=>b.onclick=()=>{infAdd(b.dataset.infp);render()});
 $('infs').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-infx]');if(b){b.closest('tr').remove();render()}});
 $('print').onclick=()=>{prnEnd();if(!printOk){show('prn');return}$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
-$('inputs').addEventListener('input',e=>{if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
+$('inputs').addEventListener('input',e=>{if(e.target.hasAttribute('data-ordc'))return;if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
 $('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
 $('ords').addEventListener('input',e=>{const k=e.target.dataset?e.target.dataset.ordt:undefined;if(k!==undefined)ORD_T[k]=e.target.value});
 // Любое изменение в любой вкладке перепроверяет лист: расчёт, оставшийся от прежних данных пациента (другой препарат, другая масса), помечается устаревшим сразу.
