@@ -262,6 +262,17 @@ function run(test) {
     assert.ok(paper >= 690 && paper + 40 <= page, `высота листа на бумаге ${paper} px из ${page}`);
     assert.ok(Number((cx.G.match(/class="xp" style="width:(\d+)px/) || [])[1]) * zoom <= 1077, 'ширина помещается');
   });
+
+  test('печать: шрифт листа назначений крупнее в 1,25 раза для всех размеров бланка', () => {
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), cx = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'print-grid.js'), 'utf8').replace('const PRINT_GRID_HTML', 'this.G'), cx);
+    const map = {};
+    for (const m of html.matchAll(/@media print\{([^@]*?)\}\s*\}/g)) for (const q of m[1].matchAll(/\.sheet \.xp \[style\*="font-size:([\d.]+)px"\]\{font-size:([\d.]+)px!important/g)) map[q[1]] = Number(q[2]);
+    const sizes = [...new Set([...cx.G.matchAll(/font-size:([\d.]+)px/g)].map((m) => m[1]))];
+    assert.ok(sizes.length >= 5);
+    for (const z of sizes) assert.ok(Math.abs(map[z] / Number(z) - 1.25) < 0.01, z + ' → ' + map[z]);
+  });
 }
 
 if (require.main === module) {
