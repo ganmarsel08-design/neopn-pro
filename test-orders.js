@@ -16,17 +16,12 @@ const genta = () => { const p = P(), pl = A.abxPlan('genta', p), opt = pl.scheme
 const item = (id) => I.INO.find((x) => x.id === id);
 
 function run(test) {
-  test('График с минутами на 24 часа, включая переход на следующие сутки', () => {
-    const plan = (intervalH, clock='08:45') => O.ordSchedule({intervalH,clock,kind:'bolus',times:O.ordTimes(intervalH)});
-    assert.deepEqual(plan(6),['08:45','14:45','20:45','02:45+1']);
-    assert.deepEqual(plan(8),['08:45','16:45','00:45+1']);
-    assert.deepEqual(plan(12,'12:00'),['12:00','00:00+1']);
-    assert.deepEqual(plan(4,'00:00'),['00:00','04:00','08:00','12:00','16:00','20:00']);
-    assert.deepEqual(plan(3,'23:59').slice(-1),['20:59+1']);
-    assert.deepEqual(plan(12,''),[]);
-    for(const h of [undefined,18,24,36,48,84,[6,12]])assert.deepEqual(plan(h),['08:45']);
-    assert.deepEqual(O.ordSchedule({clock:'11:00',kind:'cont',times:4,intervalH:6}),['11:00']);
-    assert.deepEqual(O.ordSchedule({clock:'11:00',kind:'bolus',times:1,intervalH:6}),['11:00']);
+  test('На лист передаются только введённые врачом часы', () => {
+    const x={kind:'bolus',clock:'10:00',intervalH:6,times:4};
+    assert.deepEqual(O.ordSchedule(x),['10:00']);
+    for(const enteredTimes of [[],['10:00','14:00'],['21:45','00:00','08:10']])
+      assert.deepEqual(O.ordSchedule({...x,enteredTimes}),enteredTimes);
+    assert.deepEqual(O.ordSchedule({...x,enteredTimes:['','10:00','26:00']}),['10:00']);
   });
   test('Фиксированный интервал схемы попадает на печать, время не меняет суточный объём', () => {
     const q=O.ordAbx({id:'test',name:'Тест',kg:1.2,prep:{volumeMl:2},opt:{intervalH:6},doseMg:1});
@@ -34,7 +29,7 @@ function run(test) {
       const applied=O.ordApply(PN,[{...q,clock}]);
       assert.equal(applied.bolusMl,8);
       const [r]=O.ordPrintRows(applied.list);
-      assert.equal(r.t2,'ч/з 6 ч');assert.equal(r.schedule.length,clock?4:0);
+      assert.equal(r.t2,'ч/з 6 ч');assert.equal(r.schedule.length,clock?1:0);
     }
   });
   test('лист назначений: кратность из интервала схемы — только если интервал делит сутки', () => {

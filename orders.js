@@ -258,17 +258,8 @@ function ordFixedHours(v) {
   return ordPos(h) ? h : undefined;
 }
 function ordSchedule(x) {
-  const start = ordClock(x.clock);
-  if (!start) return [];
-  const h = ordFixedHours(x.intervalH);
-  const times = ordTimes(h);
-  if (x.kind !== 'bolus' || !(times > 1 && times <= 24) || times !== x.times || !Number.isInteger(h*60)) return [start];
-  const [hour,minute] = start.split(':').map(Number);
-  const pad = v => String(v).padStart(2,'0');
-  return Array.from({length:times}, (_,i) => {
-    const m = hour*60 + minute + i*h*60;
-    return pad(Math.floor(m/60)%24) + ':' + pad(m%60) + (m>=1440 ? '+1' : '');
-  });
+  // Никогда не дополняем часы из интервала. В прежних карточках врач вводил только clock.
+  return (Array.isArray(x.enteredTimes) ? x.enteredTimes : [x.clock]).map(ordClock).filter(Boolean);
 }
 function ordTimesCells(every, x) {
   const start = ordClock(x.clock);
