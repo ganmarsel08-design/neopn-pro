@@ -281,6 +281,32 @@ function run(test) {
     assert.ok(sizes.length >= 5);
     for (const z of sizes) assert.ok(Math.abs(map[z] / Number(z) - 1.25) < 0.01, z + ' → ' + map[z]);
   });
+
+  test('лист мониторинга: шрифт всех подписей крупнее не меньше чем в 1,25 раза (решение врача 13.12.2026)', () => {
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), cx = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'monitor-grid.js'), 'utf8').replace('const MON_GRID_HTML', 'this.G'), cx);
+    const map = {};
+    for (const q of html.matchAll(/\.xm \[style\*="font-size:([\d.]+)px"\]\{font-size:([\d.]+)px!important/g)) map[q[1]] = Number(q[2]);
+    const withText = [...new Set([...cx.G.matchAll(/font-size:([\d.]+)px;[^"]*">([^<]+|<span[^>]*>[^<]+)</g)].map((m) => m[1]))];
+    assert.ok(withText.length >= 3, JSON.stringify(withText));
+    for (const z of withText) assert.ok(map[z] / Number(z) >= 1.25 - 1e-9 && map[z] / Number(z) <= 1.31, z + ' → ' + map[z]);
+    assert.match(html, /@media print\{\.mh\{font-size:14px!important\}\}/);
+  });
+
+  test('лист назначений: серые клетки как в бланке Excel, заливка идёт на печать (решение врача 13.12.2026)', () => {
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    const src = html.slice(html.indexOf('const ORD_GRAY='), html.indexOf('function ordLayout('));
+    const cx = {}; vm.runInNewContext(src + ';this.ordGray=ordGray;this.ORD_GRAY=ORD_GRAY', cx);
+    const td = () => { const c = new Set(); return { classList: { add: (x) => c.add(x) }, has: () => c.has('gr') }; };
+    const g = {}; for (const k of ['U7', 'AE9', 'T7', 'A16', 'BL16', 'AG13', 'AF13', 'AF16', 'BL6', 'AZ24', 'AI33', 'AH33', 'BJ24', 'BD24', 'A19', 'AI24']) g[k] = td();
+    cx.ordGray(g);
+    const gray = Object.keys(g).filter((k) => g[k].has()).sort();
+    assert.deepEqual(gray, ['A16', 'AE9', 'AG13', 'AI33', 'AZ24', 'BD24', 'U7'].sort());
+    assert.match(html, /T\.colSpan\+=add\}ordGray\(gridMap\(t\)\)\}/, 'серые клетки ставятся при разметке листа');
+    assert.match(html, /\.sheet \.xp td\.gr\{background:#d9d9d9;position:static\}\.sheet \.xp\{-webkit-print-color-adjust:exact;print-color-adjust:exact\}/);
+  });
 }
 
 if (require.main === module) {
