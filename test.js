@@ -53,9 +53,18 @@ test('целевая СУГ добирается глюкозой 40% тольк
   const yes = calculate({ ...base, gir: 8, glu40: true });
   close(yes.gir, 8, 0.001); assert.ok(yes.ml.g40 > 0); close(yes.ml.g10 + yes.ml.g40 + yes.ml.aa + yes.ml.ca + yes.ml.w, yes.mainMl, 0.001);
 });
-test('не помещается в объём — ошибка без рецепта', () => {
+// Решение врача 13.12.2026: «Убери блокировку, все что нужно я сам исправлю» — вместо ошибки предупреждение, глюкоза не добавляется.
+test('не помещается в объём — без ошибки: глюкоза 0, предупреждение с превышением в мл', () => {
   const r = calculate({ ...base, total: 25, enteralMl: 0 });
-  assert.ok(r.error);
+  assert.equal(r.error, undefined); assert.equal(r.errors, undefined);
+  assert.ok(r.noFit && r.noFit.overMl > 0, JSON.stringify(r.noFit));
+  assert.equal(r.ml.g10, 0); assert.equal(r.ml.g40, 0); assert.equal(r.ml.w, 0);
+  const comps = r.ml.aa + r.ml.ca + r.ml.na + r.ml.k + r.ml.mg;
+  assert.ok(Math.abs(r.mainMl - comps) < 1e-9 && r.mainMl > 0);
+  assert.ok(Math.abs(r.noFit.overMl - (comps + r.ml.fat + r.drugs - r.ivMl)) < 1e-9);
+  assert.ok(r.warn.some((s) => /^Растворы не помещаются в в\/в объём: превышение/.test(s)), JSON.stringify(r.warn));
+  assert.ok(!r.blocks.some((s) => /СУГ не достигает/.test(s)));
+  assert.equal(calculate(base).noFit, null);
 });
 test('периферия: глюкоза >12,5% или осмолярность >900 — предупреждение о центральном катетере', () => {
   const r = calculate({ ...base, gir: 10, glu40: true, access: 'peripheral' });
