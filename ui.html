@@ -107,6 +107,11 @@ main button:not([class]):hover{background:#CDE5E3}
 @media print{.sheet .ps,.rv-note{display:none!important}}
 /* разведение инотропа под слотом инфузии (AI34, AI36): шрифт чуть меньше остального, чтобы строка уложилась до столбца скорости */
 @media print{.sheet .xp [data-c="AI34"],.sheet .xp [data-c="AI36"]{font-size:12.5px!important}}
+/* лист мониторинга (решение врача 13.12.2026): шрифт крупнее, как в Excel; ширина подписей проверена по метрикам Calibri */
+.xm [style*="font-size:9.6px"]{font-size:12.5px!important}.xm [style*="font-size:10.8px"]{font-size:13.5px!important}.xm [style*="font-size:8.4px"]{font-size:10.5px!important}
+@media print{.mh{font-size:14px!important}}
+/* серые клетки листа назначений, как в бланке Excel; на печати заливка сохраняется. position:static: фон клетки рисуется под текстом, а не поверх текста соседней клетки, вылезающего в неё */
+.sheet .xp td.gr{background:#d9d9d9;position:static}.sheet .xp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* ── лист назначений из вкладок препаратов */
 .ords{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ords-h{font-size:13.5px;margin-bottom:6px}
 .ord-i{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff;font-size:13.5px}
@@ -369,6 +374,10 @@ function gridMap(t){const m={},occ={},L=n=>{let s='';n++;while(n){const r=(n-1)%
 // Колонки таблиц назначений (просьба врача 11.12.2026): «Путь/Время» уже, «Разведение» шире, чтобы рецепт для медсестёр помещался.
 // Меняется только разметка левой части бланка (строки 18–35, столбцы E–AE): было E–H | I–Q | R–U | V–AE, стало E–G | H–O | P–S | T–AE.
 const ORD_COL={t1:'A',t2:'C',route:'E',name:'H',dose:'P',dil:'T'};
+// Серые клетки листа назначений по бланку Excel отделения (решение врача 13.12.2026): шапки разделов, «Масса сегодня», «Получено», «Скорость», слоты II и III.
+const ORD_GRAY=['U7:AE9','W10:AE14','A15:F15','A16:AE16','AG16:BK16','A36:AE36','AG6:BK6','AG13:BK13','AS18:AT21','AW18:AX21','AG23:BK23','AZ24:BB32','AI33:BB36','BD24:BI28','BD29:BK29','BD30:BE31','BD32:BK32','BD34:BK34','BD36:BK36'];
+function ordGray(g){const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,P=k=>{const m=k.match(/^([A-Z]+)(\d+)$/);return [C(m[1]),+m[2]]};
+ const R=ORD_GRAY.map(x=>x.split(':').map(P));for(const [k,td] of Object.entries(g)){const [c,r]=P(k);if(R.some(([a,b])=>c>=a[0]&&c<=b[0]&&r>=a[1]&&r<=b[1]))td.classList.add('gr')}}
 function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
  let g=gridMap(t);const e18=g.E18;if(e18&&e18.colSpan===4){e18.colSpan=3;for(let i=0;i<1;i++){const td=document.createElement('td');td.style.cssText=e18.style.cssText;td.style.borderLeft='';td.style.borderRight='';e18.after(td)}g=gridMap(t)}
  for(const [a,b] of [[18,29],[31,35]])for(let r=a;r<=b;r++)for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c<4||c>30)continue;
@@ -377,7 +386,7 @@ function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=
  // «Часы» текущих назначений — две клетки по две колонки, как у парентеральных: время 12:00 не вылезает за край листа
  for(let r=31;r<=35;r++)for(const [a,b] of [['A','B'],['C','D']]){const A=g[a+r],B=g[b+r];if(A&&B&&A.colSpan===1&&B.colSpan===1){A.colSpan=2;A.style.borderRight=B.style.borderRight;B.remove()}}
  // ячейка «Разведение» в строках назначений — одна на T–AE, чтобы длинный рецепт переносился на вторую строку внутри неё
- for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){const T=g['T'+r];if(!T)continue;let add=0;for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c>19&&c<=30){add+=td.colSpan;td.remove()}}T.colSpan+=add}}
+ for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){const T=g['T'+r];if(!T)continue;let add=0;for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c>19&&c<=30){add+=td.colSpan;td.remove()}}T.colSpan+=add}ordGray(gridMap(t))}
 function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-over');if(!t||!ov)return;ordLayout(t);const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
  for(const [k,want] of [['par',true],['cur',false]]){const [a,b]=ORD_SHEET[k];let r=a;
   for(const x of rows.filter(y=>y.par===want)){if(r>b){rest.push(x.key);continue}
