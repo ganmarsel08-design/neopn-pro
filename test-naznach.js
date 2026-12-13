@@ -235,6 +235,14 @@ function run(test) {
     cx.phSum({ error: 'x' }); assert.match(el.innerHTML, /Расчёта нет/);
     cx.phSum({ noIv: {}, entMl: 120 }, {}); assert.match(el.innerHTML, /Инфузия ПП не нужна/);
   });
+
+  test('печать: красная рамка предупреждений (.rp) на экране есть, в печать не идёт', () => {
+    const fs = require('node:fs'), path = require('node:path');
+    const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+    assert.ok(/class="rp"/.test(html), 'рамка на экране осталась');
+    const pr = [...html.matchAll(/@media print\{([^@]*?)\}\s*\}/g)].map((m) => m[1]).join(' ');
+    assert.match(pr, /\.rp\{display:none!important|,\.rp\{display:none!important|\.rp[,{][^}]*display:none!important/);
+  });
 }
 
 if (require.main === module) {
