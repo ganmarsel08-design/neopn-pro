@@ -254,9 +254,147 @@ main button:not([class]):hover{background:var(--pri2)}
 .draft-hours{grid-column:span 2;font-size:12px;color:#456}
 .draft-hours .ord-clock{display:flex}
 .time-note:not(:empty){display:block;color:#955111;font-size:12px;margin-bottom:4px}
+/* Рабочее место ОРИТН. Стили бланков остаются отдельными. */
+@media screen{
+ :root{--ink:#152f40;--bg:#f1f5f8;--line:#d8e3ed;--pri:#126b90;--pri2:#e7f3f8;--sf:#fff;--mut:#536c7b;--night:#102e40;--num:Inter,"Segoe UI",Arial,sans-serif;--side:clamp(252px,21vw,290px)}
+ body{background:var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif}
+ #side{background:var(--night);padding:21px 17px 14px;gap:12px}
+ #side .brand{padding:0 2px 6px}#side .brand b{font-family:inherit;font-size:16px;letter-spacing:0}
+ #side nav{gap:5px}#side nav button{border-radius:7px;font-size:14px;padding:10px}
+ #side nav button.on{background:#24495e;box-shadow:none}
+ #side nav button svg{color:#72e4d4}
+ #side .side-note{font-size:12px;color:#afc7d4;margin-bottom:0;padding:10px 2px}
+ .cot{max-width:174px;padding:0}.cot svg{max-height:18vh}
+ .ward-label{display:flex;align-items:center;justify-content:space-between;font-size:17px;color:white}
+ #ward-count,.ward-key,.ward-hall{color:#b0c8d6;font-size:12px}
+ .ward-hall{text-transform:uppercase;letter-spacing:.07em;margin:12px 0 7px}
+ .ward-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+ .ward-row button{height:36px;color:#97b1bf;border:1px solid #436071;border-radius:6px;background:none;cursor:pointer;font-weight:500;font-family:inherit;padding:0;position:relative}
+ .ward-row button.filled{color:white;background:#2a5066;border-color:#2a5066}
+ .ward-row button.earlier:after,.ward-key i{content:"";background:#ffbf68;width:6px;height:6px;border-radius:50%;display:inline-block}
+ .ward-row button.earlier:after{position:absolute;top:2px;right:2px}
+ .ward-row button[aria-pressed=true]{background:#67ddcc;color:#0a3038;border-color:#67ddcc;font-weight:700}
+ .ward-row button:hover,.ward-row button:focus-visible{outline:2px solid #90ebdf}
+ .ward-key{line-height:1.65;margin-top:10px}.ward-key b{display:inline-block;width:10px;height:10px;border-radius:2px;background:#41667a}
+ #topbar{background:rgba(241,245,248,.97);border-color:transparent}
+ #topbar h2,#ward-title{font:700 25px/1.23 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.035em;overflow-wrap:anywhere}
+ #print{background:var(--pri);border-radius:7px}#newpt{border-radius:7px;border-color:#c4d6e1;background:white}
+ #ward-date{font-size:14px;font-weight:500;white-space:nowrap}
+ .card,.naz-row,.pn-sum,.ab-c,.dg-card,#inputs{border:1px solid var(--line);border-radius:12px;box-shadow:none}
+ label input,label select,.stp input,.bed-bar select,.ord-n input,.ab-f input,.ab-f select{border:1px solid #c7d7e2;border-radius:6px}
+ #order-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ #order-head h3,#patient-fields{font-size:18px;letter-spacing:-.025em;margin:0 auto 0 0}
+ #patient-fields{margin:20px 0 12px;border-top:1px solid var(--line);padding-top:16px}
+ #order-head button,#ward-fluid button,#ward-panel button{padding:8px 12px;font:600 13px/1.4 Inter,Arial,sans-serif;border-radius:6px;cursor:pointer}
+ #order-head .add-order{background:var(--pri);color:white;border:1px solid var(--pri)}
+ #order-head .add-order:hover,#print:hover{background:#0e5471}
+ #ords{margin:5px 0 0;padding:0;border:0}
+ #ords .ords-h{color:var(--mut);font-size:13px;margin-bottom:12px}
+ #ords .hint{line-height:1.5}
+ .ward-orders{width:100%;table-layout:fixed;border-spacing:0;border-collapse:collapse;text-align:left;overflow-wrap:anywhere}
+ .ward-orders th{background:#e8eff7;color:#425b72;font-size:12px;font-weight:600}
+ .ward-orders th,.ward-orders td{padding:10px 7px;border-bottom:1px solid var(--line)}
+ .ward-orders th:first-child{width:33px}.ward-orders th:nth-child(3){width:8%}.ward-orders th:nth-child(4){width:33%}.ward-orders th:nth-child(5){width:16%}.ward-orders th:last-child{width:82px}
+ .ward-orders .ord-i{display:table-row;border:0;margin:0}
+ .ward-orders .ord-i:not(.st-ok,.st-info) td:first-child{box-shadow:inset 3px 0 #b75b1e}
+ .ward-orders .ord-index{color:var(--mut);text-align:center}.ward-orders .ord-t b{font-size:14px}
+ .ward-orders .ord-v,.ward-orders .ord-s{font-size:12px}
+ .ward-orders .ord-clock{font-size:0;display:flex;gap:5px;margin:0}
+ #ords .ord-clock button{font-size:13px;padding:6px;border-color:var(--line)}
+ #ords .ord-clock input{font:14px Inter,Arial,sans-serif;width:114px;min-width:0;padding:6px;border:1px solid #bed0df;border-radius:6px}
+ #ords .ord-n{flex-wrap:wrap}#ords .ord-n input[type=checkbox]{width:18px;height:18px}
+ #ward-panel summary{cursor:pointer;color:var(--pri);font-weight:600}
+ #ward-panel details{border-top:1px solid var(--line);padding:12px 0}
+ #ward-panel .close-history{float:right}
+ #ward-data,#ward-tabs,#ward-fluid,#ward-title,#ward-date{display:none}
+ #steps,#view-ino,#view-naz,#add-meds,#patient-fields,#ords,#ward-panel,#g1,#msgs{scroll-margin-top:104px}
+}
+@media screen and (min-width:980px){
+ #topbar{max-width:1180px;margin:auto;padding-block:20px 14px}
+ body[data-pane=calc] #ward-title,body[data-pane=calc] #ward-date{display:block}
+ body[data-pane=calc] #sec-title,body[data-pane=calc] #sec-sub{display:none}
+ body[data-pane=calc] #ward-data,#ward-fluid:not([hidden]){display:flex;align-items:center;gap:14px;justify-content:space-between}
+ #ward-data{background:white;border:1px solid var(--line);border-radius:12px;padding:16px 19px}
+ #ward-data>.metric+.metric{border-left:1px solid var(--line);padding-left:clamp(9px,1.4vw,24px)}
+ #ward-data small,#ward-fluid span{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+ #ward-data b,#ward-fluid b{font-size:clamp(14px,1.2vw,17px);line-height:1.3;overflow-wrap:anywhere}
+ #ward-tabs{display:flex;margin:9px 0 16px;gap:clamp(8px,1.65vw,28px);border-bottom:1px solid #ccdbe7;flex-wrap:wrap}
+ #ward-tabs button{display:flex;align-items:center;border:0;padding:13px 0;border-radius:0;margin:0;background:none;font:500 14px Inter,Arial,sans-serif;color:var(--ink)}
+ #ward-tabs svg{display:none}
+ #ward-tabs button.on,#ward-tabs button[aria-expanded=true],#ward-tabs button:hover{box-shadow:inset 0 -3px var(--pri);color:var(--pri)}
+ #ward-tabs:has([aria-expanded=true]) #ward-now{box-shadow:none;color:var(--ink)}
+ #inputs{padding:18px 20px}
+ #ward-fluid{padding:0 0 16px;margin-bottom:15px;border-bottom:1px solid var(--line)}
+ #ward-bar{background:#98dacf;flex:1;max-width:20%;height:9px;border-radius:8px;overflow:hidden}
+ #ward-fill{display:block;height:100%;background:var(--pri)}
+ #ward-plan{font-size:21px!important}
+ #inputs #hist{display:none}
+ .bed-bar{margin:0 0 14px}.bed-bar .hint{font-size:12px}
+ #inputs #g1{gap:12px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+ #inputs #g1 label input,#inputs #g1 select{margin-top:4px;font-size:15px;min-width:0}
+ #inputs #g1 label{display:flex;flex-direction:column;justify-content:flex-end}
+ #inputs #g1 label:has(#enteral){display:block;align-self:end}
+}
+@media screen and (max-width:979px){
+ #order-head h3{width:100%;margin-top:6px}#order-head button{padding:9px 8px}
+ .ward-orders,.ward-orders tbody,.ward-orders td{display:block;width:100%}
+ .ward-orders thead,.ward-orders .ord-index{display:none}
+ .ward-orders .ord-i{display:block;border:1px solid var(--line);border-radius:9px;margin:8px 0;padding:10px}
+ .ward-orders td{border:none;padding:4px 0}
+ .ward-orders td[data-label]::before{content:attr(data-label) " · ";color:var(--mut)}
+ .ward-orders td:last-child{text-align:right}
+ .ward-orders .ord-clock{font-size:13px}
+ #ords .ord-clock input{min-height:40px}
+ #ords .ord-clock button{min-height:38px}
+ #inputs #patient-fields{font-size:16px}
+ #phsum .ph-r b{white-space:nowrap}
+}
+@media screen{
+ #ward-tabs button{cursor:pointer}
+ #ward-tabs .ward-link:hover{background:transparent}
+ .ward-orders .ord-clock button,.ward-orders .ord-clock input{font-family:inherit}
+ #ords .ord-clock [data-remove-time]{padding-inline:5px;border-color:transparent}
+ #ords .ord-clock [data-add-time]{color:var(--pri);border-color:transparent}
+ #ords .ord-clock [data-add-time]:hover,#ords .ord-clock [data-remove-time]:hover{background:var(--pri2)}
+ #ords .ord-clock{gap:3px}
+ #ward-data{cursor:pointer;color:inherit;font:inherit;width:100%;text-align:left}
+ #ward-data:hover{border-color:#87b7cd}
+ #ward-alert{display:block;background:#fff5e9;color:#883f14;border:0;border-radius:6px;padding:9px 12px;margin:0 0 12px;width:100%;font:600 13px/1.4 Inter,Arial,sans-serif;text-align:left;cursor:pointer}
+ #ward-alert[hidden],.ward-orders[hidden],#ward-empty[hidden]{display:none}
+ .ward-orders tfoot tr{font-size:13px;background:#f4f8fc}
+ .ward-orders tfoot td{padding-block:12px}
+ #ward-panel p{overflow-wrap:anywhere}
+}
+@media screen and (min-width:980px){
+ #ward-tabs button.on,#ward-tabs button[aria-expanded=true]{font-weight:600}
+ #ward-title{font-size:clamp(21px,1.8vw,26px)}
+ #ward-title,#ward-date{line-height:1.2}
+ #inputs.pastday{border-color:#d9a43a}
+
+ #topbar .tt{min-width:0}
+ #ward-data>.metric{min-width:0}
+ #ward-data>.metric b{font-weight:650}
+ #ward-data>.metric:last-child b{text-transform:capitalize}
+}
+@media screen and (max-width:979px){
+ #ward-panel,#ward-data{display:none!important}
+ #topbar h2{font-size:18px}
+ #prnpc{font-size:11px;white-space:normal;max-width:78px}
+ #ords .ord-clock input{font-size:16px;width:140px}
+ #ords .ord-clock [data-remove-time]{min-width:34px;border-color:var(--line)}
+ #ords .ord-clock{gap:8px}
+ #ords .ord-clock .time-item{max-width:100%}
+ .ward-orders tfoot{display:block}
+ .ward-orders tfoot tr{display:flex;align-items:center;flex-wrap:wrap;padding:8px;gap:4px}
+ .ward-orders tfoot td{padding:2px;flex:auto;width:auto}
+ .ward-orders tfoot td:first-child{width:100%}
+}
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>Жамбылский областной перинатальный центр</b></div>
-<nav aria-label="Разделы"><div class="grp">Питание</div><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Расчёт питания и лекарства</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Лист мониторинга</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
+<div><div class="ward-label"><b>Койки ОРИТН</b><span id="ward-count"></span></div>
+<div id="ward-beds" role="group" aria-label="Выбор койки"></div>
+<div class="ward-key"><b></b> Есть записи &nbsp; <i></i> Прошлые дни</div></div>
+<nav aria-label="Разделы"><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Карта ребёнка</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Мониторинг</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
 <button id="tab-naz" hidden>Назначения</button><button id="tab-ino" hidden>Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
 </nav>
 <div class="cot" aria-hidden="true" title="Анимация с условными показателями">
@@ -282,13 +420,36 @@ main button:not([class]):hover{background:var(--pri2)}
  </svg>
 </div>
 <p class="side-note">Каждое назначение проверяет и подтверждает врач.<small id="ver"></small></p></aside>
-<div id="topbar" class="noprint"><div class="tt"><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
+<div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
 <nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка смены</span></button></nav>
 <main>
+<button id="ward-data" type="button" class="noprint" data-jump="patient-fields" title="Перейти к данным ребёнка"></button>
+<nav id="ward-tabs" class="noprint" aria-label="Карта ребёнка">
+ <button type="button" id="ward-now">Сегодня</button>
+ <button type="button" id="ward-trend" aria-expanded="false" aria-controls="ward-panel">Динамика</button>
+ <button type="button" id="ward-history" aria-expanded="false" aria-controls="ward-panel">История назначений</button>
+</nav>
+<div id="ward-panel" class="noprint card" hidden></div>
+
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
 <div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" type="button" hidden>Удалить этот день</button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
+<div id="ward-fluid" hidden>
+ <div><span>Потребность за сутки</span><b id="ward-plan"></b></div>
+ <div id="ward-bar"><i id="ward-fill"></i></div>
+ <div><span>Энтерально</span><b id="ward-enteral"></b></div>
+ <div><span>В/в по расчёту</span><b id="ward-iv"></b></div>
+ <button type="button" data-jump="steps">Расчёт питания ↓</button>
+</div>
+<button type="button" id="ward-alert" class="ward-issue" hidden data-jump="msgs"></button>
+<div id="order-head"><h3>Препараты и инфузии</h3>
+ <button type="button" data-jump="view-ino">Инотропы</button>
+ <button type="button" data-jump="add-meds">Поиск</button>
+ <button type="button" class="add-order" data-jump="view-naz">＋ Назначение</button>
+</div>
+<div id="ords" class="ords" aria-live="polite"></div>
+<h3 id="patient-fields">Данные ребёнка и питание</h3>
 <div class="grid" id="g1"></div>
 <details id="growth"><summary>Рост и развитие · Fenton 2025</summary>
 <p>По введённым данным <b id="growth-now"></b></p>
@@ -298,7 +459,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><button id="demo" type="button">Пример (выдуманный)</button></div>
 <div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span></span> <button id="reset" type="button">Сбросить правки</button>
 <table id="steps" class="stp"></table></div>
-<div id="ords" class="ords" aria-live="polite"></div>
+
 <div class="labs" id="labs"><b style="font-size:13px">Анализы: подсказки без доз</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Только сигнал врачу: в расчёт ПП не входит. По дням сохраняется только ферритин. Для кальция и высокого калия порогов отделения нет, их программа не оценивает.</span></span><div class="row"><label class="chk">Глюкоза, ммоль/л <input id="lab-glu" inputmode="decimal" autocomplete="off" style="width:80px"></label><label class="chk">Калий, ммоль/л <input id="lab-k" inputmode="decimal" autocomplete="off" style="width:80px"></label><label class="chk">Натрий, ммоль/л <input id="lab-na" inputmode="decimal" autocomplete="off" style="width:80px"></label></div><label class="chk">Ферритин, нг/мл <input id="lab-ferritin" inputmode="decimal" autocomplete="off" style="width:90px"></label><div class="lab-o" id="lab-out" aria-live="polite"></div></div>
 <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Дополнительно: электролиты в ммоль/кг, СУГ, фосфат, время жиров, инфузии</summary><div class="grid" id="g2" style="margin-top:6px"></div><div class="row"><label class="chk"><input type="checkbox" id="glu40">Разрешить глюкозу 40% (гипогликемия)</label><label class="chk"><input type="checkbox" id="girAccept">Подтверждаю расхождение целевой и фактической СУГ</label><label class="chk"><input type="checkbox" id="lytes">Электролиты раньше 4-х суток (по решению врача)</label></div>
 
@@ -4555,10 +4716,30 @@ function pumpCells(c,r,kg){const t=pumpF(r.rateMain);if(t!==null&&c.AZ24!==undef
   return c}
 function ordVol(x){if(x.kind==='infusion')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → таблица «Инфузии»`;if(x.kind==='cont')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;if(x.state==='ok'&&x.dayMl!==undefined)return `${x.perDoseMl!==undefined&&x.times!==undefined?f(x.perDoseMl,2)+' мл × '+x.times+' = ':''}${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;return x.perDoseMl!==undefined?`по ${f(x.perDoseMl,2)} мл на введение`:''}
 function ordNeedT(x){const r=ORD.get(x.key);return !!r&&r.kind==='bolus'&&r.dayMl===undefined&&r.perDoseMl!==undefined&&(r.route==='iv'||r.route==='lipid')}
+function orderTable(L){
+ const rows=L.map((x,i)=>{
+  const times=x.kind==='bolus'?(x.times===undefined?'—':'× '+esc(x.times)+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':'')):'Непрерывно';
+  return `<tr class="ord-i st-${x.state}">
+   <td class="ord-index">${i+1}</td>
+   <td class="ord-t"><b>${esc(x.name)}</b> · ${esc(x.dose)}${x.note?' · '+esc(x.note):''}
+    ${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}
+    <div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>
+    ${x.needsConfirm&&(x.state==='dup'||x.state==='ok')?`<label class="ord-n"><input type="checkbox" data-ordc="${esc(x.key)}"${ORD_C[x.key]===x.sig?' checked':''}> Объём не входит в шаг «Смофлипид» и не внесён вручную</label>`:''}
+   </td>
+   <td data-label="Путь">${esc(ORD_ROUTE_RU[x.route]||'—')}</td>
+   <td>${clockField(x)}</td>
+   <td data-label="Кратность">${times}${ordNeedT(x)?`<label class="ord-n">Введений за сутки <input data-ordt="${esc(x.key)}" inputmode="numeric" autocomplete="off" value="${esc(ORD_T[x.key]||'')}"></label>`:''}</td>
+   <td><button type="button" class="ord-x" data-ordx="${esc(x.key)}" aria-label="Убрать ${esc(x.name)} из назначения">Убрать</button></td>
+  </tr>`;
+ }).join('');
+ return `<table ${L.length?"":"hidden"} class="ward-orders" aria-label="Назначенные препараты и инфузии"><thead><tr>
+  <th>№</th><th>Препарат и доза</th><th>Путь</th><th>Время введения</th><th>Кратность</th><th aria-label="Действия"></th>
+ </tr></thead><tbody>${rows}</tbody><tfoot></tfoot></table>`;
+}
 function ordRender(){const L=ordLast.list,box=$('ords');if(!box)return;
  $('a_drugs').textContent=ordLast.bolusMl>0?f(ordLast.bolusMl,1):'';$('u_drugs').textContent=ordLast.bolusMl>0?'из листа назначений'+($('drugs').value.trim()?' + вручную':''):'';
  const act=document.activeElement,fk=act&&act.dataset?act.dataset.ordt:undefined;
- const h='<div class="ords-h"><b>Лист назначений из вкладок препаратов</b> <small>Время необязательно. На печать попадут только введённые часы.</small> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Готовый расчёт вкладки появляется здесь сам и входит в расчёт ПП</span></span></div>'+(L.length?L.map(x=>`<div class="ord-i st-${x.state}"><div class="ord-t"><div><b>${esc(x.name)}</b> ${esc(x.dose)} · ${esc(ORD_ROUTE_RU[x.route]||'')}${x.kind==='bolus'&&x.times!==undefined?' · ×'+x.times+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':''):''}${x.note?' · '+esc(x.note):''}</div>${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}<div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>${clockField(x)}${ordNeedT(x)?`<label class="ord-n">Введений за сутки <input data-ordt="${esc(x.key)}" inputmode="numeric" autocomplete="off" value="${esc(ORD_T[x.key]||'')}"></label>`:''}${x.needsConfirm&&(x.state==='dup'||x.state==='ok')?`<label class="ord-n"><input type="checkbox" data-ordc="${esc(x.key)}"${ORD_C[x.key]===x.sig?' checked':''}> Объём не входит в шаг «Смофлипид» и не внесён вручную</label>`:''}</div><button type="button" class="ord-x" data-ordx="${esc(x.key)}" aria-label="Убрать ${esc(x.name)} из назначения">Убрать</button></div>`).join(''):'')+(ordLast.dup&&ordLast.dup.manual?`<label class="ord-n"><input type="checkbox" data-ordc="manual"${ordLast.dup.manual.need?'':' checked'}> В поле «Препараты + растворители» вручную введено ${f(ordLast.dup.manual.manualMl,1)} мл — это другие препараты, не те, что в листе</label>`:'')+(ordLast.bolusMl>0?'<div class="hint" style="margin-top:4px">Болюсы и короткие инфузии из вкладок входят объёмом без состава, поэтому ниже СУГ и электролиты помечены неполными; при периферическом доступе такой объём блокирует печать (правило расчёта ПП).</div>':'')+(L.length?'':'<div class="hint">Пока пусто. Когда на вкладке препарата готов расчёт приготовления (у инотропов — введена скорость), назначение появится здесь и войдёт в расчёт ПП.</div>');
+ const h='<div class="ords-h">Время необязательно. На печать попадут только введённые часы.</div>'+orderTable(L)+(ordLast.dup&&ordLast.dup.manual?`<label class="ord-n"><input type="checkbox" data-ordc="manual"${ordLast.dup.manual.need?'':' checked'}> В поле «Препараты + растворители» вручную введено ${f(ordLast.dup.manual.manualMl,1)} мл — это другие препараты, не те, что в листе</label>`:'')+(ordLast.bolusMl>0?'<div class="hint" style="margin-top:4px">Болюсы и короткие инфузии из вкладок входят объёмом без состава, поэтому ниже СУГ и электролиты помечены неполными; при периферическом доступе такой объём блокирует печать (правило расчёта ПП).</div>':'')+(L.length?'':'<div id="ward-empty" class="hint">Назначений пока нет. Выберите препарат или добавьте его через поиск.</div>');
  if(box.innerHTML!==h){box.innerHTML=h;if(fk){const i=box.querySelector('[data-ordt="'+CSS.escape(fk)+'"]');if(i){i.focus();const v=i.value.length;try{i.setSelectionRange(v,v)}catch(e){}}}}}
 // x — запись orders.js или null (расчёт заблокирован / отменён). Убранное врачом не возвращается, пока расчёт не изменится.
 function ordPtNow(){return ['card','name','bd'].map(i=>(($(i)||{}).value||'').trim().toLowerCase()).join('|')}
@@ -4621,7 +4802,7 @@ function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
  ordRender();nazView();
  const growthPatient=nazPatient(nazPtV());
- $('growth-now').textContent=growthPatient.missing?'нужны масса, гестация и день жизни':`ПМВ ${growthPatient.pma}+${growthPatient.pmaD} нед · ${growthPatient.w} г`;const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; printOk=false;$('print').title=PRINT_T_BLK;document.body.classList.add('noprint-all'); const m=$('msgs');
+ $('growth-now').textContent=growthPatient.missing?'нужны масса, гестация и день жизни':`ПМВ ${growthPatient.pma}+${growthPatient.pmaD} нед · ${growthPatient.w} г`;const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; printOk=false;wardSummary(o,r);if(r.errors||r.error)wardNutrition(r);$('print').title=PRINT_T_BLK;document.body.classList.add('noprint-all'); const m=$('msgs');
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';phSum(r);monRender();return}
  steps(o,r);
  let h=ordLast.blockers.map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
@@ -4639,7 +4820,7 @@ function render(){
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
- const okp=printAllowed(r,pc)&&!ordLast.blockers.length;printOk=okp;$('print').title=okp?'':PRINT_T_BLK;document.body.classList.toggle('noprint-all',!okp);
+ const okp=printAllowed(r,pc)&&!ordLast.blockers.length;printOk=okp;wardNutrition(r,pc.cells);$('print').title=okp?'':PRINT_T_BLK;document.body.classList.toggle('noprint-all',!okp);
  $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
  $('sheet').querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
  ordFillSheet();monRender();fit();
@@ -4960,7 +5141,7 @@ const NAV={calc:['Расчёт питания','Ребёнок, ПП, лекар
  abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
  ely:['Электролиты и растворы','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s5:['Витамины, фуросемид и прочее','Исследовательский расчёт: проверяют врач и фармацевт','drugs']};
 const NAZ_OLD=['drugs','abx','s3','ely','s5'];let navDrug='naz';try{const v=localStorage.getItem('neopn.drug');if(v&&NAV[v]&&NAV[v][2]==='drugs'&&!NAZ_OLD.includes(v))navDrug=v}catch(e){}
-function navSync(k,init){const n=NAV[k];if(!n)return;$('sec-title').textContent=n[0];$('sec-sub').textContent=n[1];document.title='NeoPN Pro — '+n[0];
+function navSync(k,init){document.body.dataset.pane=k;wardClose();$('ward-now').classList.toggle('on',k==='calc'&&!$('inputs').classList.contains('pastday'));const n=NAV[k];if(!n)return;$('sec-title').textContent=n[0];$('sec-sub').textContent=n[1];document.title='NeoPN Pro — '+n[0];
  if(n[2]==='drugs')navDrug=k;if(!init)try{localStorage.setItem('neopn.tab',k);if(n[2]==='drugs')localStorage.setItem('neopn.drug',k)}catch(e){}
  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.g===n[2]));
  const ds=$('drugstrip');ds.hidden=n[2]!=='drugs';ds.querySelectorAll('button').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);if(on&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'center'})});
@@ -5032,8 +5213,8 @@ function bedApply(x,past){const old=!past&&x.day!==today();
   if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(id==='adr'&&!(x.v>=2))$('legacy-adr').hidden=false;if(r&&d&&(id!=='adr'||x.v>=2)){r.value=v.r||'';d.value=v.d||''}}
   for(const [id,v] of Object.entries(x.stp||{}))if(STEPS.some(q=>q[0]===id))$(id).value=v}
  return old}
-function bedInfo(msg){const b=$('bed').value;$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом телефоне.`:'Выберите койку — ввод запомнится на этом телефоне.')}
-function bedOpen(b,first){const prev=bedCur;if(!first&&prev)bedSave();clearTimeout(bedT);bedView='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
+function bedInfo(msg){const b=$('bed').value;$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом устройстве.`:'Выберите койку — ввод запомнится на этом устройстве.')}
+function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev)bedSave();clearTimeout(bedT);bedView='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
  try{if(x){clearAll();const old=bedApply(x);const d=x.day.split('-').reverse().slice(0,2).join('.');msg=old?`Койка ${b}: данные от ${d}. Введите сегодняшние массу, ФПЖ и энтерально; остальное проверьте.`:`Койка ${b}: продолжаете сегодняшний ввод.`}
   else if(prev&&!first)clearAll()}finally{bedBusy=false}
  bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts()}
@@ -5049,15 +5230,15 @@ function daysNext(a,x,day,empty){const card=String((x&&x.f||{}).card||'').trim()
 function daysPut(b,a){if(a&&Object.keys(a.days).length)localStorage.setItem(daysKey(b),JSON.stringify(a));else localStorage.removeItem(daysKey(b))}
 function daysRec(b,x,day,empty){daysPut(b,daysNext(daysGet(b),x,day,empty))}
 const dayDm=s=>s.split('-').reverse().slice(0,2).join('.');
-function dayOpts(){const s=$('bedday'),btn=$('daydel');if(!s||!btn)return;const a=bedCur?daysGet(bedCur):null,td=today();
+function dayOpts(){wardBeds();const s=$('bedday'),btn=$('daydel');if(!s||!btn)return;const a=bedCur?daysGet(bedCur):null,td=today();
  const ks=[...new Set((a?Object.keys(a.days):[]).concat(bedView?[bedView]:[]))].filter(k=>k!==td).sort().reverse(),want=[td,...ks].join('|');
  if(s.dataset.k!==want){s.innerHTML=`<option value="">сегодня, ${dayDm(td)}</option>`+ks.map(k=>`<option value="${k}">${dayDm(k)}</option>`).join('');s.dataset.k=want}
  s.value=bedView;s.disabled=!bedCur;btn.hidden=!bedCur;$('inputs').classList.toggle('pastday',!!bedView)}
-function dayLoad(day){const b=bedCur;bedBusy=true;let msg='';
+function dayLoad(day){wardClose();const b=bedCur;bedBusy=true;let msg='';
  try{clearAll();if(!day){bedView='';const x=bedGet(b);if(x){const old=bedApply(x);msg=old?`Койка ${b}: данные от ${dayDm(x.day)}. Введите сегодняшние массу, ФПЖ и энтерально; остальное проверьте.`:`Койка ${b}: сегодняшний ввод.`}else msg=`Койка ${b}: за сегодня данных пока нет.`}
   else{bedView=day;const a=daysGet(b),x=a&&a.days[day];if(x)bedApply(x,true);msg=`Койка ${b}: открыт день ${dayDm(day)}. Правки сохраняются в этот день, сегодняшний ввод не меняется.`}}finally{bedBusy=false}
  render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();window.scrollTo(0,0)}
-$('bedday').addEventListener('change',e=>{e.stopPropagation();if(!bedCur)return;clearTimeout(bedT);bedSave();dayLoad($('bedday').value)});
+$('bedday').addEventListener('change',e=>{e.stopPropagation();if(!bedCur)return;const day=$('bedday').value;clearTimeout(bedT);bedSave();dayLoad(day)});
 $('daydel').onclick=()=>{const b=bedCur;if(!b)return;const day=bedView||today(),a0=daysGet(b),c0=bedGet(b);if(!(a0&&a0.days[day])&&!(c0&&c0.day===day)){bedInfo(`Койка ${b}: за ${dayDm(day)} сохранённых данных нет.`);return}if(!confirm(`Удалить все данные койки ${b} за ${day.split('-').reverse().join('.')}? Отменить нельзя.`))return;clearTimeout(bedT);
  try{const a=daysGet(b);if(a){delete a.days[day];daysPut(b,a)}const h=histGet(b);if(h&&h.days&&h.days[day]){delete h.days[day];if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}
   const cur=bedGet(b);if(cur&&cur.day===day){const a2=daysGet(b),ks=a2?Object.keys(a2.days).sort():[];if(ks.length)localStorage.setItem(bedKey(b),JSON.stringify(a2.days[ks[ks.length-1]]));else localStorage.removeItem(bedKey(b))}}catch(e){}
@@ -5126,8 +5307,8 @@ function shiftRender(){if(bedCur){clearTimeout(bedT);bedSave()}const td=today(),
  const heads=[...$('shift').querySelectorAll('th')];for(const td of $('shift').querySelectorAll('td:not(.bed-tools)'))td.dataset.label=heads[td.cellIndex].textContent;
  $('shift-detail').hidden=true;$('shift-detail').innerHTML='';
 }
-function shiftHistory(b,x){
- const box=$('shift-detail'),store=daysGet(b),days={...(store?.days||{})};
+function shiftHistory(b,x,box=$('shift-detail')){
+ const store=daysGet(b),days={...(store?.days||{})};
  days[x.day]=x;
  const keys=Object.keys(days).sort().reverse();
  const dayBlock=(d,i)=>{
@@ -5166,7 +5347,7 @@ $('shift').addEventListener('click',e=>{
    try{localStorage.removeItem('neopn.bedSel')}catch{}
    clearAll();dayOpts();histRender();bedInfo();
  }
- bedDel(b);shiftRender();
+ bedDel(b);wardBeds();shiftRender();
  if(bedGet(b)||daysGet(b)||histGet(b))alert('Не удалось полностью удалить данные в браузере. Проверьте хранилище.');
 });
 window.addEventListener('storage',e=>{
@@ -5180,6 +5361,109 @@ window.addEventListener('afterprint',()=>{const B=document.body;if(!B.classList.
 setTimeout(()=>{try{const b=localStorage.getItem('neopn.bedSel');if(b&&$('bed').querySelector(`option[value="${b}"]`)){$('bed').value=b;bedOpen(b,true)}else bedInfo()}catch(e){bedInfo()}},0);   // после всего скрипта: inoRender и вкладки уже готовы
 window.addEventListener('beforeunload',e=>{if(!$('bed').value&&hasPatientData()){e.preventDefault();e.returnValue=''}});
 $('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
+// Рабочее место. Все действия используют обычные обработчики койки и назначения.
+function wardInit(){
+ const host=$('ward-beds');
+ for(let i=0;i<3;i++){
+  const label=document.createElement('div');
+  label.className='ward-hall';label.textContent='Зал '+(i+1);host.append(label);
+  const row=document.createElement('div');row.className='ward-row';host.append(row);
+  for(let j=1;j<=7;j++){
+   const b=String(7*i+j),button=document.createElement('button');
+   button.type='button';button.dataset.cot=b;button.textContent=b.padStart(2,'0');
+   button.onclick=()=>{
+    if(b===bedCur){show('calc');return}
+    if(!bedCur&&bedGet(b)&&hasPatientData()&&!confirm('Данные без выбранной койки будут заменены. Открыть койку '+b+'?'))return;
+    $('bed').value=b;bedOpen(b);show('calc');
+   };
+   row.append(button);
+  }
+ }
+ $('ward-tabs').append($('tab-mon'),$('tab-prn'));
+ for(const btn of $('ward-tabs').querySelectorAll('button'))btn.classList.add('ward-link');
+ $('ward-now').onclick=()=>{show('calc');if(bedView){clearTimeout(bedT);bedSave();dayLoad('')}};
+ $('ward-trend').onclick=()=>wardPanel('trend');
+ $('ward-history').onclick=()=>wardPanel('history');
+ for(const btn of document.querySelectorAll('[data-jump]'))btn.onclick=()=>{
+  const target=$(btn.dataset.jump);
+  if(target=== $('add-meds')){target.open=true;$('extra-search').focus({preventScroll:true})}
+  target.scrollIntoView({block:'start'});
+ };
+ window.addEventListener('storage',wardBeds);
+ wardBeds();
+}
+function wardBeds(){
+ let count=0;
+ for(const btn of document.querySelectorAll('[data-cot]')){
+  const b=btn.dataset.cot,x=bedGet(b),has=!!x?.f,old=has&&x.day!==today();
+  if(has)count++;
+  btn.classList.toggle('filled',has);btn.classList.toggle('earlier',old);
+  btn.setAttribute('aria-pressed',String(b===bedCur));
+  btn.title='Койка '+b+' · '+(has?'данные за '+dayDm(String(x.day||'')):'нет сохранённых данных');
+  btn.setAttribute('aria-label',btn.title);
+ }
+ $('ward-count').textContent=count+' / 21';
+}
+function wardClose(){
+ $('ward-panel').hidden=true;$('ward-panel').replaceChildren();
+ for(const id of ['ward-trend','ward-history'])$(id).setAttribute('aria-expanded','false');
+}
+function wardPanel(mode){
+ const btn=$(mode==='trend'?'ward-trend':'ward-history'),open=btn.getAttribute('aria-expanded')==='true';
+ wardClose();if(open)return;
+ if($('inputs').hidden)show('calc');
+ if(bedCur){clearTimeout(bedT);bedSave()}
+ const box=$('ward-panel'),x=bedGet(bedCur);
+ if(mode==='history'&&x)shiftHistory(bedCur,x,box);
+ else{
+  const graphs=bedCur&&histHtml(histGet(bedCur),n($('bw').value));
+  box.innerHTML='<button type="button" class="close-history">Закрыть</button><b>'+(mode==='trend'?'Динамика массы и ФПЖ':'История назначений')+'</b>'+
+   (!bedCur?'<p>Выберите койку для просмотра сохранённых данных.</p>':graphs?'<div class="hist">'+graphs+'</div>':'<p>'+(mode==='trend'?'Графики появятся после ввода измерений за три дня.':'Нет сохранённых назначений.')+'</p>');
+ }
+ box.hidden=false;btn.setAttribute('aria-expanded','true');
+ box.querySelector('button').onclick=()=>{wardClose();btn.focus()};
+ box.scrollIntoView({block:'start'});
+}
+function wardSummary(o,r){
+ if(!$('ward-panel').hidden)wardClose();
+ const b=$('bed').value,card=o.card?.trim(),day=o.date||'',prev=histGet(b);
+ const y=new Date((bedView||today())+'T00:00Z');y.setUTCDate(y.getUTCDate()-1);
+ const w0=Number.isFinite(+y)&&prev?.days?.[y.toISOString().slice(0,10)]?.w;
+ const delta=w0>0&&n(o.weight)>0&&(!prev.card||prev.card===card)&&day===(bedView||today())?n(o.weight)-w0:null;
+ $('ward-title').textContent=(b?'Койка '+b.padStart(2,'0'):'Выберите койку')+(card?'  /  № '+card:'')+(o.name?' · '+o.name:'');
+ $('ward-date').textContent=(bedView?'Архив · ':'')+day.split('-').reverse().join('.');
+ $('ward-now').classList.toggle('on',!bedView&&!$('inputs').hidden);
+ const metrics=[['День жизни',o.dol],['Гестация',$('ga').value&&$('ga').value+'+'+(o.gad||0)+' нед'],[bedView?'Масса за день':'Масса сегодня',o.weight&&o.weight+' г'],
+ ['За сутки',delta===null?'':(delta>0?'+':'')+f(delta)+' г'],['ФПЖ',o.total&&o.total+' мл/кг/сут'],['Доступ',$('access').selectedOptions[0]?.text]];
+ $('ward-data').innerHTML=metrics.map(([name,value])=>'<span class="metric"><small>'+name+'</small><b>'+esc(value||'—')+'</b></span>').join('');
+ const ok=!r.errors&&!r.error&&Number.isFinite(r.perDay);
+ $('ward-fluid').hidden=!ok;
+ if(ok){
+  $('ward-plan').textContent=f(r.perDay)+' мл';
+  $('ward-enteral').textContent=f(r.entMl)+' мл';
+  $('ward-iv').textContent=r.noIv?'ПП не требуется':f(r.ivMl)+' мл';
+  $('ward-bar').hidden=!!r.noIv;
+  $('ward-fill').style.width=Math.min(100,Math.max(0,100*r.entMl/r.perDay))+'%';
+ }
+}
+// Эти строки показывают уже округлённые значения бланка. В ORD их не добавляем.
+function wardNutrition(r,c){
+ const table=$('ords').querySelector('.ward-orders'),foot=table.tFoot;
+ const rows=[];
+ if(printOk&&c&&!r.noIv){
+  for(const [name,amount,rate] of [['Основной раствор',r.mainMl,c.AZ24],['Смофлипид 20%',r.ml?.fat,c.AZ37]]){
+   if(amount>0&&rate!=null)rows.push('<tr><td colspan="2"><b>'+name+'</b></td><td>в/в</td><td colspan="3">Скорость по листу ПП · <b>'+esc(rate)+' мл/ч</b></td></tr>');
+  }
+ }
+ foot.innerHTML=rows.join('');
+ table.hidden=!rows.length&&!ordLast.list.length;
+ const empty=$('ward-empty');if(empty)empty.hidden=!table.hidden;
+ const issue=$('ward-alert');
+ issue.hidden=printOk||!!r.missing;
+ issue.textContent=issue.hidden?'':'Печать недоступна · Посмотреть причины ↓';
+}
+
+wardInit();
 render();
 
 // Справочник препаратов: список с поиском и группами, карточка РК / международно, расчёт на массу.
