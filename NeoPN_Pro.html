@@ -122,7 +122,7 @@ main button:not([class]):hover{background:#CDE5E3}
 .ord-c{margin-top:8px;padding:7px 10px;border-radius:8px;font-size:13px;background:#E7F3F2;color:#0B5960;border:1px solid #CBE3E1}.ord-c.st-info,.ord-c.no{background:#F3F5F6;color:#4A5A5F;border-color:#DDE3E6}.ord-c.st-pending,.ord-c.st-weight,.ord-c.st-patient,.ord-c.st-stale,.ord-c.st-partial,.ord-c.st-conflict,.ord-c.st-dup,.ord-c.st-limit{background:#FFF7ED;color:#9A3412;border-color:#F3D4B5}
 .sheet .ord-p{font-size:10.5px;line-height:1.25;margin:3px 0 0;color:#000}
 #prn-sheet,#prn-monsheet{margin-top:10px}#prn-sheet [contenteditable],#prn-monsheet [contenteditable]{cursor:text}#prn-sheet [contenteditable]:focus,#prn-monsheet [contenteditable]:focus{outline:2px solid var(--pri);outline-offset:-2px}
-.rv-ed{background:#fff3b0!important}.rv-note{font-size:11px;margin:4px 0;color:#000}.prn-go{font-size:16px!important;padding:10px 22px!important}.prn-go:disabled{opacity:.45;cursor:not-allowed}.prn-ok{display:block;margin:8px 0;font-weight:600}
+.rv-note{font-size:11px;margin:4px 0;color:#000}.prn-go{font-size:16px!important;padding:10px 22px!important}.prn-go:disabled{opacity:.45;cursor:not-allowed}.prn-ok{display:block;margin:8px 0;font-weight:600}
 #side nav button[hidden],#drugstrip button[hidden]{display:none!important}
 .infs{width:100%;font-size:12.5px;border-collapse:collapse}.infs td{padding:4px;vertical-align:top}.infs input{width:70px}.infs td:first-child input{width:120px}.inf-add{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.inf-c{color:#4A5A5F}.inf-u{color:#8a5a00;font-size:11.5px}.inf-g{display:flex;flex-wrap:wrap;gap:6px}.inf-g label{display:flex;flex-direction:column;font-size:11px}
 .ino-row .ino-b{display:none;margin-top:8px}.ino-row.on .ino-b{display:block}.ino-fd{margin:10px 0;font-size:13px}.ino-fd summary{cursor:pointer;color:#4A5A5F}.ino-d .ino-t{margin-top:6px}
@@ -389,6 +389,18 @@ main button:not([class]):hover{background:var(--pri2)}
  .ward-orders tfoot td{padding:2px;flex:auto;width:auto}
  .ward-orders tfoot td:first-child{width:100%}
 }
+@media screen{
+ .sheet-tools{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+ .sheet-tools>div{flex:1;min-width:280px}
+ .sheet-tools b{font-size:17px}
+ #edit-status{margin-left:10px;font-size:13px;color:#7a510d}
+ #edit-print{background:var(--pri);border:0;border-radius:6px;color:white;padding:10px 18px;font:600 14px Arial,sans-serif;cursor:pointer}
+ #prn-sheet td[contenteditable]:hover{outline:1px solid #69a1b8;outline-offset:-1px}
+ #prn-sheet td[contenteditable]:focus{outline:2px solid var(--pri);outline-offset:-2px}
+ #prn-sheet .rv-ed,#prn-monsheet .rv-ed{background:#fff3b0!important}
+}
+.sheet table td.rv-ed:not(.rot){white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow:hidden!important}
+@media print{#prn-sheet,#prn-monsheet{margin-top:0}.sheet [contenteditable]{outline:0!important;caret-color:transparent}}
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>Жамбылский областной перинатальный центр</b></div>
 <div><div class="ward-label"><b>Койки ОРИТН</b><span id="ward-count"></span></div>
@@ -492,10 +504,20 @@ main button:not([class]):hover{background:var(--pri2)}
 </details>
 <div id="nz-list"></div><div class="dg-res" id="nz-foot" style="margin-top:12px"></div></div>
 <div id="view-ino" class="noprint drug-sec" hidden><h3 class="sec-h">Инотропы</h3><div class="dg-res"><b>Инотропы.</b> Схема отделения, шприц 12 мл. Масса берётся из полей выше. В лист назначений и ПП попадает введённая скорость. Поле дозы помогает рассчитать скорость для дозатора. Результат проверяет врач.</div><div class="naz-pt" id="ino-pt"></div><input id="iw" type="hidden"><div id="iwsrc" hidden></div><div id="legacy-adr" class="msg warn" hidden>Старая запись адреналина не перенесена. В этой версии расчёт идёт по основанию 1 мг/мл. Сверьте ампулу и введите назначение заново.</div><div id="ino"></div></div>
-<div id="view-calc"><div class="sheet" id="sheet"></div></div>
+<div id="view-calc">
+ <div id="sheet" hidden>
+  <div class="sheet-tools noprint">
+   <div><b>Лист назначений</b><span id="edit-status" role="status"></span>
+    <div class="hint">Нажмите на ячейку, чтобы дописать или стереть текст. Правки меняют только бланк. При смене пациента, дня или перезагрузке они исчезнут.</div>
+   </div>
+   <button type="button" id="edit-reset" hidden>Сбросить правки листа</button>
+   <button type="button" id="edit-print" class="sheet-print">Печать</button>
+  </div>
+ </div>
+</div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
 <div id="view-shift" hidden><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
-<div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div class="sheet" id="prn-sheet"></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
+<div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом. Готовый расчёт приготовления попадает в лист назначений на вкладке «Расчёт ПП» и входит в расчёт ПП после проверок (масса, пациент, число введений); заблокированный расчёт не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
 <label>Показание<select id="ab-i"><option value="">— выберите —</option></select></label><label>Гипотермия<select id="ab-h"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Одновременно назначен другой аминогликозид (гентамицин/амикацин)<select id="ab-ag"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Ибупрофен/индометацин<select id="ab-c"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Функция почек<select id="ab-r"><option value="">—</option><option value="normal">без нарушения</option><option value="impaired">нарушена</option></select></label>
@@ -4586,13 +4608,14 @@ function syncHours(box){
    el.innerHTML='Время '+timeFields(key,x.name,a,x.kind==='bolus');
  for(const el of document.querySelectorAll('[data-time-note]'))if(el.dataset.timeNote===key)el.textContent=timeWarning(x);
  // Не пересоздаём активное поле при наборе часов с клавиатуры.
- if(last && !last.r.errors && !last.r.error && $('sheet').querySelector('table.xp')){
+ if(last && !last.r.errors && !last.r.error && calcSheet.querySelector('table.xp')){
    ordFillSheet();
    const vals=ordInfCells(last.r.infusions,ordLast.list);
    if(vals)for(const [k,value] of Object.entries(vals)){
-     const cell=$('sheet').querySelector('[data-c="'+k+'"]');
+     const cell=calcSheet.querySelector('[data-c="'+k+'"]');
      if(cell&&cell.classList.contains('inf-recipe'))cell.textContent=value;
    }
+   prnRefresh();
  }
  bedQ();
 }
@@ -4803,7 +4826,7 @@ function render(){
  ordRender();nazView();
  const growthPatient=nazPatient(nazPtV());
  $('growth-now').textContent=growthPatient.missing?'нужны масса, гестация и день жизни':`ПМВ ${growthPatient.pma}+${growthPatient.pmaD} нед · ${growthPatient.w} г`;const ue=uiErrs(o),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r}; printOk=false;wardSummary(o,r);if(r.errors||r.error)wardNutrition(r);$('print').title=PRINT_T_BLK;document.body.classList.add('noprint-all'); const m=$('msgs');
- if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;$('sheet').innerHTML='';phSum(r);monRender();return}
+ if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;calcSheet.innerHTML='';phSum(r);monRender();return}
  steps(o,r);
  let h=ordLast.blockers.map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
  const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx});
@@ -4813,7 +4836,7 @@ function render(){
  if(!r.error&&r.nutrients){const N=r.nutrients,f=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toString().replace('.',','),rows=[['Энергия, ккал','kcal',0],['Белок, г','prot',2],['Жиры, г','fat',2],['Углеводы, г','carb',2],['K, ммоль','k',2],['Na, ммоль','na',2],['Ca, ммоль','ca',2],['Mg, ммоль','mg',2],['Cl, ммоль','cl',2]];more+='<div class="msg dev"><b>Нутриенты и электролиты раздельно (сутки)</b><table style="border-collapse:collapse;font-size:12px;margin-top:4px"><tr><th style="text-align:left;padding:2px 8px">Показатель</th><th>Энтерально</th><th>Парентерально</th><th>Всего</th><th>Всего на кг</th></tr>'+rows.map(([t,k,d])=>`<tr><td style="padding:2px 8px">${t}</td><td align=right>${f(N.enteral[k],d)}${N.incomplete[k]?'*':''}</td><td align=right>${f(N.parenteral[k],d)}${N.incomplete[k]?'*':''}</td><td align=right>${f(N.total[k],d)}${N.incomplete[k]?'*':''}</td><td align=right>${f(N.perKg[k],d)}${N.incomplete[k]?'*':''}</td></tr>`).join('')+'</table><div class="hint">Электролиты молока взяты из таблицы Excel отделения и не сверены с этикетками. Парентеральные дозы на них не уменьшаются (схема отделения). Парентеральный фосфат не рассчитывается.'+(Object.entries(N.incomplete).some(([k,v])=>k!=='reasons'&&v)?'<br><b>* показатель неполный:</b> '+N.incomplete.reasons.join('; ')+'. Известная часть суммы не равна полной.':'')+'</div></div>'}
  if(!r.error)h+=pnSum(r)+(more?`<details class="pn-more"><summary>Подробно: сверка с КП РК и нутриенты</summary>${more}</details>`:'');
  const pmo=!!m.querySelector('.pn-more[open]');m.innerHTML=h;if(pmo){const d=m.querySelector('.pn-more');if(d)d.open=true}
- if(r.error){$('sheet').innerHTML='';phSum(r);monRender();return}
+ if(r.error){calcSheet.innerHTML='';phSum(r);monRender();return}
  const pc=printCells(o,r), over=pc.overflow;
  {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}pumpCells(pc.cells,r,r.kg);phSum(r,pc.cells);   // кормления по часам — как введены
  if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
@@ -4821,8 +4844,8 @@ function render(){
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
  if(over)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg blk"><b>Блок:</b> инфузий больше ${SLOTS.length} — в бланке нет места, печать отключена.</div>`);
  const okp=printAllowed(r,pc)&&!ordLast.blockers.length;printOk=okp;wardNutrition(r,pc.cells);$('print').title=okp?'':PRINT_T_BLK;document.body.classList.toggle('noprint-all',!okp);
- $('sheet').innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...pnWarnings(o,r,{inoGir:inoGirCtx}).map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
- $('sheet').querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
+ calcSheet.innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...px.filter(x=>x.key!=='refeeding').map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Версия расчёта ${esc(r.version)}, правила ${esc(r.rules)} · Назначение подтверждает врач: ____________</div>`;
+ calcSheet.querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
  ordFillSheet();monRender();fit();
 }
 // Назначения вкладок — в таблицы бланка: «Парентеральные введения» (строки 19–29) и «Текущие назначения» (31–35), как в Excel отделения.
@@ -4846,9 +4869,23 @@ function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=
  const mv=(from,to)=>{if(g[from]&&g[to]){g[to].textContent=g[from].textContent;g[from].textContent=''}};mv('L18','K18');mv('S18','Q18');
  // «Часы» текущих назначений — две клетки по две колонки, как у парентеральных: время 12:00 не вылезает за край листа
  for(let r=31;r<=35;r++)for(const [a,b] of [['A','B'],['C','D']]){const A=g[a+r],B=g[b+r];if(A&&B&&A.colSpan===1&&B.colSpan===1){A.colSpan=2;A.style.borderRight=B.style.borderRight;B.remove()}}
- // ячейка «Разведение» в строках назначений — одна на T–AE, чтобы длинный рецепт переносился на вторую строку внутри неё
- for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){const T=g['T'+r];if(!T)continue;let add=0;for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c>19&&c<=30){add+=td.colSpan;td.remove()}}T.colSpan+=add}ordGray(gridMap(t))}
-function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-over');if(!t||!ov)return;ordLayout(t);infLayout(t);const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
+ // По одному полю на видимую графу. В сетке Excel пустая строка разбита на узкие столбцы.
+ const join=(cell,width)=>{
+  const td=g[cell];if(!td)return;
+  while(td.colSpan<width){
+   const next=td.nextElementSibling;
+   if(!next||next.textContent.trim()||td.colSpan+next.colSpan>width)break;
+   td.colSpan+=next.colSpan;td.style.borderRight=next.style.borderRight;next.remove();
+  }
+ };
+ for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){
+  join('E'+r,3);join('H'+r,8);join('P'+r,4);join('T'+r,12);
+ }
+ for(const r of [37,38])join('A'+r,31);
+ for(const r of [1,2,3])join('Y'+r,6);
+ ordGray(gridMap(t));
+}
+function ordFillSheet(){const t=calcSheet.querySelector('table.xp'),ov=calcSheet.querySelector('#ord-over');if(!t||!ov)return;ordLayout(t);infLayout(t);const g=gridMap(t),rows=ordPrintRows(ordLast.list),rest=[];
  for(const [k,want] of [['par',true],['cur',false]]){const [a,b]=ORD_SHEET[k];let r=a;
   for(const x of rows.filter(y=>y.par===want)){if(r>b){rest.push(x.key);continue}
    // В две колонки по порядку строк. Интервал сохраняется под путём введения.
@@ -4865,27 +4902,59 @@ function ordFillSheet(){const t=$('sheet').querySelector('table.xp'),ov=$('ord-o
     }
     td.style.whiteSpace='nowrap';td.style.overflow='visible';if((col===ORD_COL.dil&&v.length>34)||(col===ORD_COL.name&&v.length>14)||(col===ORD_COL.dose&&v.length>8)||(col===ORD_COL.t2&&v.length>5)){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
  const line=rest.length?ordPrintLine(ordLast.list.filter(x=>rest.includes(x.key))).replace(/^Назначено во вкладках препаратов: /,'Не поместилось в таблицу: '):'';ov.textContent=line;ov.hidden=!line}
-// Вкладка «Проверка и печать» (просьба врача 11.12.2026): готовый лист копируется сюда, врач правит любую клетку вручную и печатает.
-// Правки живут только в этой копии: расчёт программы, дозы и правила не меняются. При блокировках печать — только после отметки врача.
+// Исходный бланк отделён от редактируемого. На обоих экранах работает один и тот же лист.
+const calcSheet=document.createElement('div');
+function prnMount(review){
+ const host=$(review?'prn-dock':'sheet'),page=$('prn-sheet');
+ if(page.parentElement!==host)host.append(page);
+}
+function prnRefresh(){
+ $('sheet').hidden=!calcSheet.firstChild;
+ if(calcSheet.firstChild||prnEd||!$('view-prn').hidden)prnOpen();
+}
 const PRINT_T_BLK='Есть блокировки: откроется вкладка «Проверка и печать»';let printOk=false,prnSrc=null,prnWho=null,prnEd=0;
 function prnBlank(){return `<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ps">Назначение подтверждает врач: ____________</div>`}
-function prnSig(){return $('sheet').textContent+'\u0000'+$('monsheet').textContent}
-function prnWhoNow(){const o=last?last.o:read();return [o.name,o.card,$('bed').value].join('\u0000')}
-function prnEditable(box){box.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));box.querySelectorAll('td,.rp,.ord-p,.ps,.mh').forEach(e=>{e.contentEditable='true';e.spellcheck=false});box.querySelectorAll('.ord-p[hidden]').forEach(e=>e.hidden=false)}
-function prnLoad(){const sh=$('sheet').innerHTML;prnSrc=prnSig();prnWho=prnWhoNow();prnEd=0;$('prn-sheet').innerHTML=sh||prnBlank();$('prn-monsheet').innerHTML=$('monsheet').innerHTML;prnEditable($('prn-sheet'));prnEditable($('prn-monsheet'));$('prn-ok').checked=false;prnState();fit()}
+function prnSig(){return calcSheet.innerHTML+'\u0000'+$('monsheet').textContent}
+function prnWhoNow(){const o=last?last.o:read();return [o.name,o.card,o.bd,o.date,$('bed').value].join('\u0000')}
+function prnEditable(box){box.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));box.querySelectorAll('td,.rp,.ord-p,.ps,.mh').forEach(e=>{e.contentEditable='plaintext-only';e.spellcheck=false});box.querySelectorAll('.ord-p[hidden]').forEach(e=>e.hidden=false)}
+function prnLoad(){
+ const sh=calcSheet.innerHTML;
+ prnSrc=prnSig();prnWho=prnWhoNow();prnEd=0;
+ $('prn-sheet').innerHTML=sh||prnBlank();
+ if(!sh)ordLayout($('prn-sheet').querySelector('table.xp'));
+ $('prn-monsheet').innerHTML=$('monsheet').innerHTML;
+ prnEditable($('prn-sheet'));prnEditable($('prn-monsheet'));
+ $('prn-ok').checked=false;prnState();fit();
+}
 function prnBlocks(){const r=last&&last.r,b=[];if(!r||r.missing)b.push('Расчёта нет: не введены масса сегодня, день жизни и ФПЖ.');else if(r.errors)b.push('Расчёта нет: '+r.errors.join('; ')+'.');
  else $('msgs').querySelectorAll('.msg.blk,.msg.err').forEach(m=>{const t=m.textContent.replace(/^Блок:\s*/,'').trim();if(t&&!b.includes(t))b.push(t)});
- if(!$('sheet').textContent.trim())b.push('Лист пустой: его можно заполнить вручную.');return b}
-function prnState(){const b=prnBlocks(),old=prnSrc!==null&&prnSig()!==prnSrc;
- $('prn-msgs').innerHTML=(old?'<div class="msg warn"><b>Расчёт изменился</b> после того, как лист попал сюда. Нажмите «Взять заново из расчёта», если нужен новый расчёт (ваши правки в листе тогда пропадут).</div>':'')+(b.length?`<div class="msg blk"><b>Программа не пустила бы этот лист в печать:</b><ul>${b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'<div class="msg note">Блокировок нет.</div>');
- $('prn-okl').hidden=!b.length;$('prn-go').disabled=!!b.length&&!$('prn-ok').checked;$('prn-note').hidden=!(prnEd||b.length)}
+ if(!calcSheet.textContent.trim())b.push('Лист пустой: его можно заполнить вручную.');return b}
+function prnState(){
+ const b=prnBlocks(),old=prnSrc!==null&&prnSig()!==prnSrc;
+ $('edit-status').textContent=old?'Расчёт изменился. Обновите лист перед печатью.':prnEd?'Есть ручные правки':'';
+ $('edit-reset').hidden=!prnEd;
+ $('edit-reset').textContent=old?'Обновить из расчёта':'Сбросить правки листа';
+ document.body.classList.toggle('noprint-all',old||!printOk);
+ $('prn-msgs').innerHTML=(old?'<div class="msg warn"><b>Расчёт изменился</b> после ручных правок. Скопируйте нужные дополнения и нажмите «Взять заново из расчёта» перед печатью.</div>':'')+(b.length?`<div class="msg blk"><b>Программа не пустила бы этот лист в печать:</b><ul>${b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'<div class="msg note">Блокировок нет.</div>');
+ $('prn-okl').hidden=!b.length;$('prn-go').disabled=old||(!!b.length&&!$('prn-ok').checked);$('prn-note').hidden=!(prnEd||b.length)}
 // Другой ребёнок (имя, карта, койка) — лист берётся заново всегда, даже с правками: чужой лист не печатается.
 function prnOpen(){if(prnSrc===null||prnWho!==prnWhoNow()||(!prnEd&&prnSig()!==prnSrc))prnLoad();else prnState()}
-['prn-sheet','prn-monsheet'].forEach(id=>$(id).addEventListener('input',e=>{const c=e.target.closest&&e.target.closest('[contenteditable]');if(c&&!c.classList.contains('rv-ed')){c.classList.add('rv-ed');prnEd++}prnState()}));
-$('prn-reload').onclick=()=>prnLoad();$('prn-ok').onchange=()=>prnState();
+for(const id of ['prn-sheet','prn-monsheet']){
+ $(id).addEventListener('input',e=>{
+  e.stopPropagation();
+  const c=e.target.closest('[contenteditable]');
+  if(c&&!c.classList.contains('rv-ed')){c.classList.add('rv-ed');prnEd++}
+  else if(!$('prn-ok').checked)return;
+  $('prn-ok').checked=false;
+  prnState();
+ });
+}
+$('edit-reset').onclick=$('prn-reload').onclick=()=>{
+ if(!prnEd||confirm('Заменить ручные правки листа и мониторинга данными расчёта?'))prnLoad();
+};$('prn-ok').onchange=()=>prnState();
 let prnWas=false;function prnEnd(){const B=document.body;if(!B.classList.contains('prn-mode'))return;B.classList.remove('prn-mode','prn-nomon');B.classList.toggle('noprint-all',prnWas)}
-addEventListener('afterprint',prnEnd);
-$('prn-go').onclick=()=>{prnState();if($('prn-go').disabled)return;const B=document.body;prnWas=B.classList.contains('noprint-all');B.classList.remove('noprint-all');B.classList.add('prn-mode');B.classList.toggle('prn-nomon',!$('prn-mon').checked);window.print()};
+addEventListener('afterprint',()=>{prnEnd();prnMount(!$('view-prn').hidden)});
+$('prn-go').onclick=()=>{prnState();if($('prn-go').disabled)return;prnMount(true);const B=document.body;prnWas=B.classList.contains('noprint-all');B.classList.remove('noprint-all');B.classList.add('prn-mode');B.classList.toggle('prn-nomon',!$('prn-mon').checked);window.print()};
 // Печать на весь А4 (замечание врача 11.12.2026): масштаб листа на бумаге задан в стилях печати числом (А4 альбомный, поля 6 мм = 1077×748 px):
 // лист назначений 1334 px × 0,8, лист мониторинга 1157 px × 0,925. Раньше масштаб считался скриптом в момент печати и зависел от окна браузера,
 // из-за чего лист выходил мелким. Скрипт подгоняет лист только под экран; во время печати он ничего не меняет.
@@ -4897,7 +4966,7 @@ function steps(o,r){const a=calculate(Object.fromEntries(Object.entries(o).filte
  const key={mlAa:'aa',mlFat:'fat',mlCa:'ca',mlNa:'na',mlK:'k',mlMg:'mg'},unit={aa:x=>f(x*S.aa/kg,2)+' г/кг',fat:x=>f(x*S.fat/kg,2)+' г/кг',ca:x=>f(x/kg,2)+' мл/кг',na:x=>f(x*S.na/kg,2)+' ммоль/кг',k:x=>f(x*S.k/kg,2)+' ммоль/кг',mg:x=>f(x*S.mg/kg,2)+' ммоль/кг'};
  for(const [id] of STEPS){const k=key[id];$('a_'+id).textContent=A[k]!=null?f(A[k],1)+' мл':'';$(id).placeholder=A[k]!=null?f(A[k],1):'';$('u_'+id).textContent=r.ml?unit[k](r.ml[k]):'';$('r_'+id).classList.toggle('man',$(id).value!=='')}
  if(r.noIv){$('s_glu').textContent='—';$('s_glu2').textContent='Инфузия ПП не нужна'}else if(r.ml&&!r.error){$('s_glu').textContent=f(r.ml.g10+r.ml.g40,1)+' мл';$('s_glu2').textContent=(r.ml.g40?`10% ${f(r.ml.g10,1)} + 40% ${f(r.ml.g40,1)} мл`:'Глюкоза 10%')+(r.ml.w>0.005?` + вода ${f(r.ml.w,1)} мл`:'')+` · в растворе ${f(r.conc,1)}% · СУГ ${f(r.gir,2)} мг/кг/мин`}else{$('s_glu').textContent='—';$('s_glu2').textContent=r.error||''}}
-function monRender(){const o=last?last.o:read();$('monsheet').innerHTML=`<div class="mh">${esc(o.name)} · № ${esc(o.card)} · ${esc(o.date)} · сутки ${esc(o.dol)}</div><div class="pw"><div class="pz">${MON_GRID_HTML}</div></div>`;fit()}
+function monRender(){const o=last?last.o:read();$('monsheet').innerHTML=`<div class="mh">${esc(o.name)} · № ${esc(o.card)} · ${esc(o.date)} · сутки ${esc(o.dol)}</div><div class="pw"><div class="pz">${MON_GRID_HTML}</div></div>`;prnRefresh();fit()}
 /* ── вкладка «Антибиотики»: ввод → abxPlan (две раздельные схемы), ТЛМ, приготовление */
 const abxN=v=>{const s=String(v).trim().replace(',','.');return s===''?undefined:Number(s)};
 const abxB=v=>v===''?undefined:v==='1';
@@ -5131,7 +5200,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 // Одна страница (решение врача 11.12.2026): «Назначения» и «Инотропы» показаны на странице расчёта питания под вводом; show('naz'|'ino') открывает её на нужном блоке.
 const ONE_PAGE=['naz','ino'];
 const PHONE_Q='screen and (max-width:979px)',isPhone=()=>!!(window.matchMedia&&matchMedia(PHONE_Q).matches),PHONE_OFF=['mon','prn'];
-function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz')render();if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
+function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
 $('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
@@ -5154,7 +5223,14 @@ if(window.matchMedia){const mq=matchMedia(PHONE_Q),toPhone=()=>{if(mq.matches&&(
 $('addinf').onclick=()=>{infAdd(null);render()};
 document.querySelectorAll('[data-infp]').forEach(b=>b.onclick=()=>{infAdd(b.dataset.infp);render()});
 $('infs').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-infx]');if(b){b.closest('tr').remove();render()}});
-$('print').onclick=()=>{prnEnd();if(!printOk){show('prn');return}$('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
+$('print').onclick=()=>{prnEnd();if(!printOk){show('prn');return}
+ if(prnEd){
+  prnOpen();
+  if($('prn-go').disabled){show('prn');return}
+  $('prn-go').click();return;
+ }
+ $('view-calc').hidden=false;$('view-mon').hidden=false;window.print();show('calc')};
+$('edit-print').onclick=()=>$('print').click();
 $('inputs').addEventListener('input',e=>{if(e.target.hasAttribute('data-ordc'))return;if(e.target.id==='girAccept')accSig=$('girAccept').checked?sigOf(read()):null;if(e.target.id==='bd'||e.target.id==='date')autoDol();render()});
 $('reset').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');render()};
 $('ords').addEventListener('input',e=>{const k=e.target.dataset?e.target.dataset.ordt:undefined;if(k!==undefined)ORD_T[k]=e.target.value});

@@ -304,7 +304,7 @@ function run(test) {
     cx.ordGray(g);
     const gray = Object.keys(g).filter((k) => g[k].has()).sort();
     assert.deepEqual(gray, ['A16', 'AE9', 'AG13', 'AI33', 'AZ24', 'BD24', 'U7'].sort());
-    assert.match(html, /T\.colSpan\+=add\}ordGray\(gridMap\(t\)\)\}/, 'серые клетки ставятся при разметке листа');
+    assert.match(html, /join\('T'\+r,12\);[\s\S]*?ordGray\(gridMap\(t\)\);/, 'серые клетки ставятся при разметке листа');
     assert.match(html, /\.sheet \.xp td\.gr\{background:#d9d9d9;position:static\}\.sheet \.xp\{-webkit-print-color-adjust:exact;print-color-adjust:exact\}/);
   });
 }
