@@ -74,6 +74,12 @@ function printCells(o, r) {
     r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4);
       c[col[0] + row] = hm(q.time); c[col[1] + row] = B.us[i] > 0 ? fmtBase(B.us[i] / B.unit, B.d) : '0'; c[col[2] + row] = 'мл'; });
     c.BD20 = tp; c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
+  } else {
+    // Решение врача 13.12.2026: ребёнок не кормится — часы кормлений всё равно печатаются (с «мл», без объёма), как в Excel отделения,
+    // чтобы начатое за сутки кормление можно было вписать от руки. Объёмы и сумма не печатаются.
+    const t0 = Number(String(SC.feedStart).split(':')[0]);
+    for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AK'] : ['AM', 'AQ'], row = 18 + (i % 4);
+      c[col[0] + row] = hm(t0 + i * SC.feedEveryH); c[col[1] + row] = 'мл'; }
   }
   c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
   // Инфузионная терапия (строки 24–38)
