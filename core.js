@@ -121,12 +121,21 @@ function calculate(o) {
   const manual = Object.keys(mlIn);
   for (const k of manual) ml[k] = mlIn[k];
   if (manual.length) notes.push('Изменено врачом вручную: ' + manual.map((k) => `${MLAB[k]} ${f1(mlIn[k])} мл`).join(', ') + '. Остальное пересчитано.');
-  const mainMl = noIv ? 0 : ivMl - drugs - ml.fat;
-  const rest = noIv ? 0 : mainMl - ml.aa - ml.ca - ml.na - ml.k - ml.mg;
+  let mainMl = noIv ? 0 : ivMl - drugs - ml.fat;
+  let rest = noIv ? 0 : mainMl - ml.aa - ml.ca - ml.na - ml.k - ml.mg;
+  // Решение врача 13.12.2026 («Убери блокировку, все что нужно я сам исправлю»): если компоненты не помещаются в в/в объём,
+  // расчёт не блокируется — глюкоза и вода не добавляются, основной раствор = назначенные компоненты, на экране предупреждение о превышении в мл.
+  const noFit = !noIv && (mainMl <= EPS || rest < -EPS);
+  let overMl = 0;
+  if (noFit) {
+    const comps = ml.aa + ml.ca + ml.na + ml.k + ml.mg;
+    overMl = Math.max(0, comps - mainMl);
+    warn.push(`Растворы не помещаются в в/в объём: превышение ${f1(overMl)} мл (в/в ${f1(ivMl)} мл). Глюкоза не добавлена — исправьте назначение вручную.`);
+    mainMl = comps; rest = 0;
+  }
   const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, mathReady: false, researchPrintReady: false, ready: false, clinicalReady: false };
-  if (!noIv && (mainMl <= 0 || rest < 0)) return { ...base, error: 'Компоненты не помещаются в объём основного раствора — уменьшите потребности или увеличьте объём.' };
   const use10 = o.glu10 !== false;
-  if (noIv) { /* растворы ПП не назначаются */ }
+  if (noIv || noFit) { /* растворы ПП не назначаются или не помещаются: глюкоза и вода не добавляются */ }
   else if (!gir) { if (use10) ml.g10 = rest; else ml.w = rest; }
   else {
     let G = gir * kg * 1440 / 1000 - medG;                // глюкоза носителей входит в целевую СУГ
@@ -202,7 +211,7 @@ function calculate(o) {
   // R08: фактическая СУГ (основной раствор + носители) должна совпадать с целевой, иначе нужно подтверждение врача.
   const girAct = (gG + medG) * 1000 / kg / 1440;
   let girConfirmed = null;
-  if (!noIv && gir > 0 && Math.abs(girAct - gir) > RULES.girToleranceMgKgMin) {
+  if (!noIv && !noFit && gir > 0 && Math.abs(girAct - gir) > RULES.girToleranceMgKgMin) {
     const txt = `целевая ${f1(gir)}, фактическая ${String(Math.round(girAct * 100) / 100).replace('.', ',')} мг/кг/мин`;
     if (o.girAccept === true) { girConfirmed = { target: gir, actual: girAct }; notes.push(`Врач подтвердил расхождение СУГ: ${txt}.`); }
     else blocks.push(`СУГ не достигает заданной: ${txt}. Измените задание или подтвердите расхождение.`);
@@ -238,7 +247,7 @@ function calculate(o) {
   }
   const res = { ...base, aaKg: noIv ? 0 : mlIn.aa !== undefined ? aaG / kg : aaKg, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmHigh, peripheralUncertain, printWarnings, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, nutrients, feedStart, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, nutrients, feedStart, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, noFit: noFit ? { overMl } : null, incomplete, unverifiedUsed, rateMain: mainMl / SC.mainHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;

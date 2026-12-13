@@ -44,7 +44,8 @@ function run(test) {
     }
     // ровно столько же, сколько потребность, — тоже без инфузии; ручные объёмы — прежнее поведение (ошибка остаётся)
     assert.ok(calculate(ex({ birthWeightG: 950, enteralMl: 110 * 1.392 })).noIv);
-    assert.match(calculate(ex({ birthWeightG: 950, mlCa: 2 })).error, /Компоненты не помещаются/);
+    const man = calculate(ex({ birthWeightG: 950, mlCa: 2 }));   // ручной объём при нулевом в/в: печать не блокируется, превышение показано
+    assert.equal(man.error, undefined); assert.equal(man.noIv, null); assert.ok(man.noFit && man.noFit.overMl >= 2 - 1e-9);
   });
 
   test('75%: граница — ровно 75% правило применяется, ниже 75% расчёт не зависит от правила', () => {

@@ -236,6 +236,11 @@ function run(test) {
     cx.phSum({ noIv: {}, entMl: 120 }, {}); assert.match(el.innerHTML, /Инфузия ПП не нужна/);
   });
 
+  test('экран: «Растворы не помещаются…» показывается красным (msg err), остальные предупреждения жёлтые', () => {
+    const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ui.html'), 'utf8');
+    assert.match(html, /r\.warn\.map\(s=>`<div class="msg \$\{\/\^Растворы не помещаются\/\.test\(s\)\?'err':'warn'\}">/);
+  });
+
   test('печать: красная рамка предупреждений (.rp) на экране есть, в печать не идёт', () => {
     const fs = require('node:fs'), path = require('node:path');
     const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
