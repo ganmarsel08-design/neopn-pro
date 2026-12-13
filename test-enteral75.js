@@ -90,6 +90,32 @@ function run(test) {
     const r2 = calculate(ex({ access: 'unknown' }));
     assert.ok(r2.noIv && !r2.blocks.length, JSON.stringify(r2.blocks));
   });
+  test('84% у ребёнка с массой при рождении < 1000 г — выбор врача и печать', () => {
+    const o = ex({weightG:952,birthWeightG:970,dol:11,total:180,enteralMl:144,access:'none',pnMode:'off'});
+    const r=calculate(o),pc=printCells(o,r);
+    assert.ok(r.noIv && r.ready && printAllowed(r,pc));
+    assert.equal(pc.cells.BD21,'84'); assert.equal(pc.cells.I14,'144');assert.equal(pc.cells.A17,undefined);
+    for(const k of PN) assert.equal(r.ml[k],0);
+    for(const pnMode of ['auto','continue']){
+      const c=calculate({...o,pnMode,access:'central'});
+      assert.ok(!c.noIv && Math.abs(c.mainMl+c.ml.fat-27.36)<1e-8);
+    }
+    assert.ok(calculate({...o,drugs:1.7}).blocks.length);
+    assert.ok(calculate({...o,enteralMl:110}).errors);
+    assert.ok(calculate({...o,mlG10:4}).errors);
+    assert.ok(calculate({...o,access:'unknown'}).ready);
+    assert.equal(calculate({...o,access:'central',drugs:1.7}).drugs,1.7);
+  });
+  test('Объём глюкозы 10% меняет СУГ, скорость, фактический итог и не подменяется водой',()=>{
+    const o=ex({enteralMl:0,access:'central'}),a=calculate(o),r=calculate({...o,mlG10:20});
+    assert.equal(r.ml.g10,20);assert.equal(r.ml.w,0);assert.equal(r.gG,2);
+    assert.ok(Math.abs(a.mainMl-r.mainMl-(a.ml.g10-20))<1e-8);
+    assert.ok(r.rateMain<a.rateMain && r.gir<a.gir && r.warn.some(w=>w.includes('ФПЖ')));
+    assert.ok(calculate({...o,mlG10:500}).error);
+    assert.ok(calculate({...o,mlG10:-1}).errors);
+    assert.ok(!calculate({...o,mlG10:500}).ready);
+  });
+
 }
 
 module.exports = { run };

@@ -81,12 +81,18 @@ function printCells(o, r) {
     for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AK'] : ['AM', 'AQ'], row = 18 + (i % 4);
       c[col[0] + row] = hm(t0 + i * SC.feedEveryH); c[col[1] + row] = 'мл'; }
   }
-  c.A17 = r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
+  // Для изменённого вручную объёма отделяем назначенное от целевой ФПЖ.
+  if (r.manual?.includes('g10') || r.noIv || r.noFit) {
+    const assigned = r.entMl + r.mainMl + r.ml.fat + r.drugs;
+    c.AP14 = fmt(assigned,0); c.I14 = fmt(assigned,1); c.O14 = fmt(assigned / kg,1);
+  }
+  c.A17 = r.noIv ? '' : r.rateMain > 0 && Math.abs(r.mainMl / r.rateMain - SC.mainHours) < 1e-6 ? 'Парентеральные введения проводятся без остановки инфузии !' : 'Инфузия прекращается на период введения парентеральных назначений !';
   // Инфузионная терапия (строки 24–38)
   c.AI24 = { central: 'центральная линия', peripheral: 'периферическая линия' }[o.access] || '';
   Object.assign(c, { AS24: fmt(S.pct.g10, 0), AW24: vol(r.ml.g10), AZ24: fmt(r.rateMain, 2), AL25: 'Aquae distillatae', AW25: vol(r.ml.w), AJ26: 'Aminoveni', AW26: vol(r.ml.aa),
     AS27: S.pct.ca, AW27: vol(r.ml.ca), AS28: S.pct.na, AW28: num(r.ml.na) ? fmt(r.ml.na, 2) : '', AS29: S.pct.k, AW29: num(r.ml.k) ? fmt(r.ml.k, 2) : '', AS30: S.pct.mg, AW30: num(r.ml.mg) ? fmt(r.ml.mg, 2) : '',
     BJ24: vol(r.mainMl + r.ml.fat), BJ25: vol(r.mainMl), BJ26: fmt(r.mainMl / r.rateMain, 0), AG28: fmt(r.conc, 1) });
+  if (r.noIv) { for (const key of ['AZ24','BJ24','BJ25','BJ26','AG28','AW25','AW26','AS27','AS28','AS29','AS30','AK7','AI24']) c[key]=''; }
   if (!num(r.ml.g10)) { c.AW24 = ''; c.AS24 = ''; }
   if (num(r.ml.g40)) { c.AJ31 = 'Sol. Glucosae'; c.AS31 = fmt(S.pct.g40, 0); c.AW31 = vol(r.ml.g40); }
   const P = r.intake.prot * kg, F = r.intake.fat * kg, K = r.intake.carb * kg, kc = r.intake.kcal * kg;

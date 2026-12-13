@@ -50,8 +50,11 @@ function calculate(o) {
   const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? Number(String(SC.feedStart).split(':')[0]);
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? 24, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10', 'girAccept']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
+  const g10Input = parse(o.mlG10, 'mlOverride', 'Глюкоза 10%, мл вручную', errors, missing);
+  const pnMode = o.pnMode || 'auto';
+  if (!['auto','off','continue'].includes(pnMode)) errors.push('Проверьте решение по ПП.');
   const access = o.access ?? 'unknown';
-  if (!['peripheral', 'central', 'unknown'].includes(access)) errors.push('Неизвестный тип венозного доступа.');
+  if (!['peripheral', 'central', 'unknown', 'none'].includes(access)) errors.push('Неизвестный тип венозного доступа.');
   const milkName = o.milk === undefined || o.milk === '' ? null : o.milk, m = milkName ? MILKS.find((x) => x[0] === milkName) : null;
   if (milkName && !m) errors.push('Неизвестное молоко или смесь: ' + milkName);
   // Инфузии (препараты с глюкозой и электролитами в растворителе). Необязательны.
@@ -80,14 +83,16 @@ function calculate(o) {
 
   const kg = weightG / 1000, dol = day(dol0), perDay = total * kg, ivMl = Math.max(0, perDay - ent), q = ent / 100;
   const warn = [], notes = [], blocks = [], ml = { g10: 0, g40: 0, w: 0, aa: 0, ca: 0, na: 0, k: 0, mg: 0, fat: 0 };
-  const entShare = perDay > 0 ? ent / perDay : 0, entPct = Math.round(entShare * 100), entOver = entShare >= ENT_NO_IV.share - EPS, manualAny = Object.keys(mlIn).length > 0;
-  const noIvRule = entOver && !manualAny && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG;
+  const entShare = perDay > 0 ? ent / perDay : 0, entPct = Math.round(entShare * 100), entOver = entShare >= ENT_NO_IV.share - EPS, manualAny = Object.keys(mlIn).length > 0 || g10Input !== undefined;
+  if (pnMode === 'off' && (manualAny || !entOver)) return { errors: [manualAny ? 'Выбрано «Без ПП», но заполнены объёмы ПП вручную. Сверьте решение и ручные правки.' : 'Энтерально меньше 75%. Пересмотрите решение по ПП.'], ready:false, clinicalReady:false };
+  const noIvRule = entOver && !manualAny && (pnMode === 'off' || (pnMode === 'auto' && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG));
   // Решение врача 13.12.2026: если энтерально не меньше всей потребности (в/в объёма нет), инфузия не нужна при любой массе при рождении.
   const noIvZero = !noIvRule && !manualAny && perDay > 0 && ivMl <= EPS;
   const noIv = noIvRule || noIvZero;
-  if (noIvZero) notes.push(`Инфузия не нужна: энтерально ${f1(ent)} мл, это не меньше всей потребности ${f1(perDay)} мл — в/в объёма не остаётся, растворы ПП не рассчитываются.`);
+  if (pnMode === 'off') notes.push(`Без ПП по решению врача. Энтерально ${entPct}% потребности. Внутривенные препараты учитываются отдельно.`);
+  else if (noIvZero) notes.push(`Инфузия не нужна: энтерально ${f1(ent)} мл, это не меньше всей потребности ${f1(perDay)} мл — в/в объёма не остаётся, растворы ПП не рассчитываются.`);
   else if (noIv) notes.push(`Инфузия не нужна: энтерально ${entPct}% потребности (${f1(ent)} из ${f1(perDay)} мл). Правило отделения: масса при рождении от ${ENT_NO_IV.minBirthWeightG} г и энтерально от ${Math.round(ENT_NO_IV.share * 100)}% — растворы ПП не рассчитываются.`);
-  else if (entOver && !manualAny && bw === undefined) notes.push(`Энтерально ${entPct}% потребности. Если масса при рождении от ${ENT_NO_IV.minBirthWeightG} г, инфузия по правилу отделения не нужна: укажите массу при рождении.`);
+  else if (entOver && !manualAny && bw === undefined && pnMode === 'auto') notes.push(`Энтерально ${entPct}% потребности. Если масса при рождении от ${ENT_NO_IV.minBirthWeightG} г, инфузия по правилу отделения не нужна: укажите массу при рождении.`);
   else if (entOver && manualAny && bw >= ENT_NO_IV.minBirthWeightG) notes.push(`Энтерально ${entPct}% потребности: правило «инфузия не нужна» не применено, потому что объёмы растворов заданы врачом вручную.`);
   const inf = infRows.map((r) => ({ ...r, volume: r.rate * r.hours, grams: r.rate * r.hours * r.glucose / 100, girActive: r.rate * r.glucose * 10 / (kg * 60) }));
   const drugs = drugsLegacy + inf.reduce((s, r) => s + r.volume, 0), medG = inf.reduce((s, r) => s + r.grams, 0);
@@ -95,7 +100,8 @@ function calculate(o) {
   const winStart = Number(String(SC.feedStart).split(':')[0]), feedOff = (feedStart - winStart + 24) % 24;
   const firstFeed = Math.min(SC.feedsPerDay - 1, Math.ceil(feedOff / SC.feedEveryH - EPS)), nFeeds = SC.feedsPerDay - firstFeed;
   const feedSlots = ent > 0 ? Array.from({ length: SC.feedsPerDay }, (_, i) => ({ time: (winStart + i * SC.feedEveryH) % 24, ml: i >= firstFeed ? ent / nFeeds : 0 })) : [];
-  if (ent > perDay) warn.push('Объём энтерального питания больше заданной потребности в жидкости.');
+  if (noIv && drugs>0 && ent+drugs>perDay+EPS) warn.push(`С учётом в/в препаратов назначено ${f1(ent+drugs)} мл. Превышение ФПЖ на ${f1(ent+drugs-perDay)} мл.`);
+  else if (ent > perDay) warn.push('Объём энтерального питания больше заданной потребности в жидкости.');
   const entN = { kcal: m ? m[1] * q : 0, prot: m ? m[2] * q : 0, fat: m ? m[3] * q : 0, carb: m ? m[4] * q : 0 };
   if (ent > 0 && feedOff % SC.feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${SC.feedEveryH} ч): выберите время из сетки.`);
   if (ent > 0 && !m) blocks.push('Энтеральный объём указан, но не выбрано молоко или смесь: белок молока нельзя вычесть.');
@@ -135,7 +141,17 @@ function calculate(o) {
   }
   const base = { version: VERSION, rules: RULES.version, errors: undefined, kg, dol, aaKg, fatKg, perDay, ent: entN, entMl: ent, drugs, ivMl, mainMl, ml, warn, notes, blocks, fatHours: fatH, infusions: inf, manual, mathReady: false, researchPrintReady: false, ready: false, clinicalReady: false };
   const use10 = o.glu10 !== false;
-  if (noIv || noFit) { /* растворы ПП не назначаются или не помещаются: глюкоза и вода не добавляются */ }
+  if (g10Input !== undefined) {
+    if (noFit || g10Input > rest + EPS) return {...base, error:'Глюкоза 10% превышает свободный объём. Проверьте компоненты ПП.'};
+    if (!use10 || (gir && o.glu40 && gir * kg * 1440 / 1000 - medG > S.g10 * rest + EPS))
+      return {...base, error:'Для расчёта с глюкозой 40% очистите ручной объём 10%.'};
+    ml.g10 = g10Input;
+    mainMl -= rest - g10Input;
+    if (mainMl <= EPS) return {...base,error:'Основной раствор пуст. Проверьте ручные объёмы.'};
+    base.mainMl = mainMl;
+    manual.push('g10');
+    if (rest - g10Input > EPS) warn.push(`Глюкоза 10% изменена вручную. До ФПЖ остаётся ${f1(rest - g10Input)} мл. Вода автоматически не добавлена.`);
+  } else if (noIv || noFit) { /* растворы ПП не назначаются или не помещаются: глюкоза и вода не добавляются */ }
   else if (!gir) { if (use10) ml.g10 = rest; else ml.w = rest; }
   else {
     let G = gir * kg * 1440 / 1000 - medG;                // глюкоза носителей входит в целевую СУГ
@@ -206,7 +222,8 @@ function calculate(o) {
   // Клинические блокировки: рецепт показан, но не готов к печати.
   if (!noIv && ml.ca <= 0) blocks.push('Кальций не назначен: по локальной практике требуется решение врача.');
   if (pIn > 0) { blocks.push('Фосфат: концентрация препарата не подтверждена, объём не рассчитан.'); if (ml.ca > 0) blocks.push('Ca + P: физико-химическая совместимость не подтверждена.'); }
-  if (access === 'unknown') { if (!noIv || drugs > 0) blocks.push('Тип венозного доступа не указан.'); }
+  if (access === 'none' && (!noIv || drugs > 0)) blocks.push('Выбрано «Нет доступа», но указано в/в введение. Проверьте доступ, ПП и путь введения препаратов.');
+  else if (access === 'unknown') { if (!noIv || drugs > 0) blocks.push('Тип венозного доступа не указан.'); }
   else if (access === 'peripheral' && needsCentral({ conc, osm })) blocks.push('Нужен центральный катетер: глюкоза в растворе или осмолярность выше допустимых для периферического доступа.');
   // R08: фактическая СУГ (основной раствор + носители) должна совпадать с целевой, иначе нужно подтверждение врача.
   const girAct = (gG + medG) * 1000 / kg / 1440;

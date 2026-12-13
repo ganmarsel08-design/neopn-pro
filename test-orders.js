@@ -224,7 +224,7 @@ function run(test) {
   test('лист назначений: подключён в интерфейсе и сборке; инотропы передаются только через него; ядро ПП не трогает данные модулей', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
     assert.match(b, /'orders\.js'/);
-    assert.match(ui, /ordApply\(/); assert.match(ui, /ordPrintLine\(/); assert.match(ui, /ORD\.clear\(\)/, '«Новый пациент» не очищает лист назначений');
+    assert.match(ui, /ordApply\(/); assert.match(ui, /ordPrintRows\(/); assert.match(ui, /ORD\.clear\(\)/, '«Новый пациент» не очищает лист назначений');
     assert.match(ui, /okp=printAllowed\(r,pc\)&&!ordLast\.blockers\.length/, 'печать не блокируется при неучтённых назначениях');
     for (const f of ['abxPrepRun', 's3PrepRun', 'elyuPrepRun', 's5PrepRun', 'inoRender']) assert.match(ui, new RegExp('function ' + f + '\\(\\)[\\s\\S]*?ordSet\\('), f + ' не передаёт результат в лист');
     assert.equal(I.INO_FEED_TO_PN, true);

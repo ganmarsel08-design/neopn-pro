@@ -44,7 +44,7 @@ with sync_playwright() as playwright:
     page.click('#manual-form button[type=submit]')
     assert page.evaluate('printOk && ordLast.list.length===6')
     assert page.evaluate('last.r.drugs') == fluid
-    assert page.evaluate("""()=>{const g=gridMap(sheet.querySelector('table.xp'));return [g.A19,g.C19,g.A31,g.C31].map(x=>x.textContent)}""")==['08:45','ч/з 12 ч','10:00','14:00']
+    assert page.evaluate("""()=>{const g=gridMap(sheet.querySelector('table.xp'));return [g.A19,g.C19,g.A31,g.C31].map(x=>x.textContent)}""")==['08:45','','10:00','14:00']
     assert page.evaluate("""()=>[...sheet.querySelectorAll('.inf-recipe')].every(td=>td.scrollWidth<=td.clientWidth+1 && td.textContent.includes('мкг/кг/мин') && !/24 ч|мл\\/ч|= 12/.test(td.textContent))""")
     assert '00:10' in page.inner_text('#sheet [data-c="AI33"]')
     assert page.evaluate("fentonClip(nazPatient(nazPtV()),'Девочка','26,5','')").splitlines()[-1]=='30 2/7,1530,26.5,'

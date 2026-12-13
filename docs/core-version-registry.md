@@ -21,10 +21,12 @@
 | Файл | SHA-256 |
 |---|---|
 | rules.js | a3e37e28af9a594dbe6645d3105d5ba1cdb05b6c4eb8fda58149ce3137fea485 |
-| core.js | 1e82158970b5d99c96814e64f68a2816a2355248f4a69c13884639a7e427767e |
+| core.js | a94656f89d918bb0b94ff6c9a7ad19cf8220afadb31f4c625a70b08353ba025a |
 | gir-timeline.js | d78757c33ca9e8fc8382899dd7b21015f2953f59aaf55a34da275a9fc8ba9f64 |
-| print-fill.js | 2d1b6f2dee04c9143bdb393f75e44df55a83771601a8ff1e842b2474735209fc |
+| print-fill.js | 308b21bf331e630da7f111a7629e98515da33bd6bfdb8a99d856c396ddcdd1c2 |
 | monitor-grid.js | 92c04ac3a4f302db6217b20af691e3574a60c7e1ce43080875f0e56dd386fc14 |
 | print-grid.js | 7076682e6b136d5e3d2c810d5eaf2f3fd3b1ca2a73a0ced52d8819ada2785bff |
 
 13.12.2026. В print-fill.js добавлены две строки для инфузий, всего пять. Расчёт объёмов ПП прежний.
+
+13.12.2026. Добавлены выбор врача при энтеральном питании от 75%, явное отсутствие доступа и ручной объём глюкозы 10% (mlG10). В бланке отдельно показан назначенный объём. Статус клинической готовности не изменён.

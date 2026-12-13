@@ -200,8 +200,9 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
   const pnW = ordNum(o.weight), conf = env.confirm || {};
   let list = (orders || []).map((x) => ordEval(x, pnW, docTimes[x.key], env));
   const swap = (pred, state, reason) => { list = list.map((x) => (pred(x) ? { ...x, state, reason: typeof reason === 'function' ? reason(x) : reason } : x)); };
+  swap(x=>list.some(y=>y.key!==x.key && (y.key===x.sourceKey||x.key===y.sourceKey||((x.module==='manual'||y.module==='manual')&&ordNorm(y.name)===ordNorm(x.name)))), 'conflict', x=>x.name+': есть повторное назначение. Уберите дубликат.');
   // гентамицин и амикацин одновременно (АМГ-2): оба не учитываются, пока врач не оставит один
-  const isG = (x) => x.key === 'abx:genta' || x.key === 'naz:genta', isA = (x) => x.key === 'abx:amik' || x.key === 'naz:amik';
+  const isG = (x) => x.key === 'abx:genta' || x.key === 'naz:genta' || ['abx:genta','naz:genta'].includes(x.sourceKey), isA = (x) => x.key === 'abx:amik' || x.key === 'naz:amik' || ['abx:amik','naz:amik'].includes(x.sourceKey);
   if (list.some(isG) && list.some(isA))
     swap((x) => isG(x) || isA(x), 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
   if(list.some(x=>x.key==='naz:caf') && list.some(x=>x.module==='manual' && /кофеин/i.test(x.name)))

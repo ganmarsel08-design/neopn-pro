@@ -10,8 +10,8 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.goto((Path(__file__).resolve().parents[1] / 'NeoPN_Pro.html').as_uri())
-    assert page.locator('.ward-row').count() == 3
-    assert [row.locator('button').count() for row in page.locator('.ward-row').all()] == [7, 7, 7]
+    assert page.locator('.ward-row').count() == 4
+    assert [row.locator('button').count() for row in page.locator('.ward-row').all()] == [7, 7, 7, 1]
     page.click('[data-cot="3"]')
     page.evaluate("""()=>{
         for (const [key,v] of Object.entries({name:'Тест',card:'403',weight:1530,
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         document.querySelector('[data-naz=ampi]').checked=true;
         render();bedSave();
     }""")
-    assert page.inner_text('#ward-count') == '1 / 21'
+    assert page.inner_text('#ward-count') == '1 / 22'
     assert '30+2 нед' in page.inner_text('#ward-data')
     assert page.inner_text('#ward-plan') == '229,5 мл'
     assert 'Основной раствор' in page.inner_text('.ward-orders tfoot')
