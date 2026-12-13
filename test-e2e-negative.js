@@ -120,7 +120,7 @@ function run(test, close) {
     assert.equal(I.INO_FEED_TO_PN, true);
     for (const f of ['stage5.js', 'stage3.js', 'electrolytes.js', 'antibiotics.js', 'core.js', 'rules.js']) if (fs.existsSync(path.join(__dirname, f))) assert.ok(!/inoSummary|inoFluidForBalance|inoTotals|inoRun\b/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ' использует данные инотропов');
     const adr = I.INO[0], dopa = I.INO[1];
-    const s = I.inoSummary([{ item: adr, active: true, run: I.inoRun(adr, 2, 0.5) }, { item: dopa, active: true, run: I.inoRun(dopa, 2, 0.5) }]);
+    const s = I.inoSummary([{ item: adr, active: true, run: I.inoRun(adr, 2, 2) }, { item: dopa, active: true, run: I.inoRun(dopa, 2, 0.5) }]);
     assert.equal(s.incomplete, true); assert.equal(I.inoFluidForBalance(s), null);
   });
   test('сквозной: реестры нерешённых вопросов согласованы с кодом (уникальные id, непустые поля, нет дублей между этапами)', () => {

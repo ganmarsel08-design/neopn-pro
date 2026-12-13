@@ -162,11 +162,11 @@ function run(test) {
     const it = item('dopa'), run = I.inoRun(it, 1.2, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg: 1.2 });
     const rows = O.ordPrintRows(O.ordApply(PN, [ord, io]).list);
     assert.equal(rows.length, 1); assert.equal(rows[0].name, 'Гентамицин'); assert.equal(rows[0].par, true); assert.equal(rows[0].route, 'в/в');
-    assert.match(rows[0].dose, /^[\d,]+ мг$/); assert.deepEqual([rows[0].t1, rows[0].t2], ['12:00', '']); assert.match(rows[0].dil, /^[\d,]+ мл на введение$/);
+    assert.match(rows[0].dose, /^[\d,]+ мг$/); assert.deepEqual([rows[0].t1, rows[0].t2], ['', '']); assert.match(rows[0].dil, /^[\d,]+ мл на введение$/);
     const nz = O.ordPrintRows([{ key: 'naz:f', name: 'Флуконазол', dose: '4,59 мг 2 раза в неделю', route: 'iv', kind: 'bolus', times: 1, perDoseMl: 2.3, state: 'ok' },
       { key: 's3:i', name: 'Ибупрофен', dose: '12 мг', route: 'oral', kind: 'bolus', times: 1, perDoseMl: 0.6, state: 'info' },
       { key: 'x', name: 'Ждёт', dose: '1 мг', route: 'iv', kind: 'bolus', state: 'pending' }]);
-    assert.deepEqual(nz.map((x) => [x.name, x.t1, x.t2, x.dose, x.par]), [['Флуконазол', '12:00', '2 р/нед', '4,59 мг', true], ['Ибупрофен', '12:00', '', '12 мг', false]]);
+    assert.deepEqual(nz.map((x) => [x.name, x.t1, x.t2, x.dose, x.par]), [['Флуконазол', '', '2 р/нед', '4,59 мг', true], ['Ибупрофен', '', '', '12 мг', false]]);
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     assert.match(ui, /ordFillSheet\(\);monRender\(\)/); assert.match(ui, /ORD_SHEET=\{par:\[19,29\],cur:\[31,35\]\}/);
     assert.doesNotMatch(ui, /const t=ordPrintLine\(ordLast\.list\);return t\?/, 'под бланком снова вся строка назначений');
@@ -316,8 +316,8 @@ function run(test) {
   test('разведение для медсестёр: рецепт из данных вкладки, в «Часах» время введений, шприц инотропа под его строкой инфузий', () => {
     const N = require('./naznach'), v = { weight: 1932, ga: 30, gad: 3, dol: 2 };
     const nz = (id) => O.ordPrintRows([{ ...O.ordNaz({ id, name: id, calc: N.nazCalc(id, v), schema: 'base', ctx: '' }), state: 'ok' }])[0];
-    const am = nz('ampi'); assert.deepEqual([am.t1, am.t2], ['12:00', '0:00']); assert.equal(am.dil, 'флакон 1 г + 10 мл → 100 мг/мл; набрать 0,97 мл');
-    const ge = nz('genta'); assert.deepEqual([ge.t1, ge.t2], ['12:00', 'ч/з 36 ч']); assert.equal(ge.dil, 'р-р 40 мг/мл; набрать 0,22 мл');
+    const am = nz('ampi'); assert.deepEqual([am.t1, am.t2], ['', 'ч/з 12 ч']); assert.equal(am.dil, 'флакон 1 г + 10 мл → 100 мг/мл; набрать 0,97 мл');
+    const ge = nz('genta'); assert.deepEqual([ge.t1, ge.t2], ['', 'ч/з 36 ч']); assert.equal(ge.dil, 'р-р 40 мг/мл; набрать 0,22 мл');
     assert.doesNotMatch(JSON.stringify([am, ge]), /каждые/);
     // антибиотики: готовый раствор с разведением — из рецепта вкладки; без данных — как раньше
     const g = genta();
@@ -329,31 +329,31 @@ function run(test) {
     // инотроп: шприц как во вкладке; печатается в пустой строке под слотом инфузии
     const it = item('dobu'), kg = 1.2, run = I.inoRun(it, kg, 0.5), io = O.ordIno({ item: it, run, rate: 0.5, kg, prep: I.inoPrep(it, kg) });
     const p = I.inoPrep(it, kg);
-    assert.equal(io.prep, `${O.ordF(p.drugMl)} мл + NaCl 0,9% ${O.ordF(p.solventMl)} мл = 12 мл; 0,5 мл/ч = ${O.ordF(run.doseUgKgMin)} мкг/кг/мин`);
+    assert.equal(io.prep, `${O.ordF(p.drugMl,3)} мл + NaCl 0,9% ${O.ordF(p.solventMl,3)} мл · ${O.ordF(run.doseUgKgMin)} мкг/кг/мин`);
     const ap = O.ordApply(PN, [io]), r = calculate(ap.o);
-    assert.deepEqual(O.ordInfCells(r.infusions, ap.list), { AI34: io.prep });
+    assert.deepEqual(O.ordInfCells(r.infusions, ap.list), { AI33: io.name+'\n'+io.prep, AN33:'', AQ33:'', AW33:'' });
     assert.equal(O.ordInfCells([{ name: 'Глюкоза 10%' }], ap.list), null);
     const { printCells } = require('./print-fill'); assert.equal(printCells(ap.o, r).cells.AI33, 'Добутамин 1,25%'); assert.equal(printCells(ap.o, r).cells.AI34, undefined, 'строка под слотом в бланке занята');
     // разметка: «Путь/Время» уже, «Разведение» шире; ячейки назначений в новых столбцах
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
-    assert.match(ui, /const ORD_COL=\{t1:'A',t2:'C',route:'E',name:'H',dose:'P',dil:'T'\}/); assert.match(ui, /ordLayout\(t\);const g=gridMap\(t\)/);
+    assert.match(ui, /const ORD_COL=\{t1:'A',t2:'C',route:'E',name:'H',dose:'P',dil:'T'\}/); assert.match(ui, /ordLayout\(t\);infLayout\(t\);const g=gridMap\(t\)/);
     assert.match(ui, /ordInfCells\(r\.infusions,ordLast&&ordLast\.list\)/); assert.match(ui, /ordIno\(\{item:x,run:q,rate:r,kg,prep:inoPrep\(x,kg\)\}\)/);
     assert.match(ui, /recipe:ABX\[id\]\.prep&&ABX\[id\]\.prep\.recipe/);
   });
 
 
-  test('«Часы» как в бланке Excel (решение врача 13.12.2026): каждая таблица с 12:00, следующее назначение на час позже; интервал не теряется', () => {
+  test('Часы только по вводу врача, интервал сохраняется', () => {
     const b = (name, dose, o = {}) => ({ key: name, name, dose, route: 'iv', kind: 'bolus', times: 1, perDoseMl: 1, state: 'ok', ...o });
     const rows = O.ordPrintRows([b('А', '1 мг каждые 12 ч', { times: 2 }), b('Б', '1 мг каждые 24 ч'), b('В', '1 мг каждые 8 ч', { times: 3 }), b('Г', '1 мг каждые 48 ч'),
       b('Д', '1 мг', { kind: 'cont', rateMlH: 0.5 }), b('Е', '1 мг', { times: 2 }), b('Ж', '1 мг', { times: 5 }), b('З', '1 мг', { times: undefined }),
       b('И', '1 мг', { route: 'oral', times: 4 }), b('К', '1 мг каждые 12 ч', { route: 'oral', times: 2 })]);
-    assert.deepEqual(rows.map((x) => [x.name, x.t1, x.t2]), [['А', '12:00', '0:00'], ['Б', '13:00', ''], ['В', '14:00', 'ч/з 8 ч'], ['Г', '15:00', 'ч/з 48 ч'],
-      ['Д', '16:00', '24 ч'], ['Е', '17:00', '5:00'], ['Ж', '18:00', '5 р/сут'], ['З', '', ''], ['И', '12:00', 'ч/з 6 ч'], ['К', '13:00', '1:00']]);
-    assert.ok(rows.every((x) => !('hours' in x)) && !/каждые/.test(JSON.stringify(rows)));
-    // время за полночь: 13-е назначение таблицы стартует в 0:00
-    const many = O.ordPrintRows(Array.from({ length: 13 }, (_, i) => b('N' + i, '1 мг каждые 12 ч', { times: 2 })));
-    assert.deepEqual([many[11].t1, many[11].t2, many[12].t1, many[12].t2], ['23:00', '11:00', '0:00', '12:00']);
-    // на листе: первое время в клетку A, второе в C; у текущих назначений клетки «Часов» объединены по две колонки, как у парентеральных
+    assert.ok(rows.every(x=>x.t1===''));
+    assert.deepEqual(rows.map(x=>x.t2),['ч/з 12 ч','1 р/сут','ч/з 8 ч','ч/з 48 ч','24 ч','2 р/сут','5 р/сут','','4 р/сут','ч/з 12 ч']);
+    for(const clock of ['00:00','23:55','09:15','25:00','bad']) {
+      const [one] = O.ordPrintRows([b('A','1 мг каждые 12 ч',{clock})]);
+      assert.equal(one.t1,['25:00','bad'].includes(clock)?'':clock);
+      assert.equal(one.t2,'ч/з 12 ч');
+    }
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     assert.match(ui, /\[\[ORD_COL\.t1,x\.t1\],\[ORD_COL\.t2,x\.t2\],/);
     assert.match(ui, /for\(let r=31;r<=35;r\+\+\)for\(const \[a,b\] of \[\['A','B'\],\['C','D'\]\]\)/);
@@ -361,7 +361,7 @@ function run(test) {
 
   test('разведение инотропа короче (решение врача 13.12.2026): без слов «шприц» и «препарата», на печати укладывается до столбца скорости', () => {
     const it = item('dobu'), kg = 1.2, p = I.inoPrep(it, kg), io = O.ordIno({ item: it, run: I.inoRun(it, kg, 0.5), rate: 0.5, kg, prep: p });
-    assert.match(io.prep, /^[\d,]+ мл \+ NaCl 0,9% [\d,]+ мл = 12 мл; 0,5 мл\/ч = [\d,]+ мкг\/кг\/мин$/); assert.doesNotMatch(io.prep, /шприц|препарата/);
+    assert.match(io.prep, /^[\d,]+ мл \+ NaCl 0,9% [\d,]+ мл · [\d,]+ мкг\/кг\/мин$/); assert.doesNotMatch(io.prep, /шприц|препарата/);
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     assert.match(ui, /@media print\{\.sheet \.xp \[data-c="AI34"\],\.sheet \.xp \[data-c="AI36"\]\{font-size:12\.5px!important\}\}/);
   });

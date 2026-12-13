@@ -7,7 +7,7 @@ const fmtBase = (x, k = 1) => (x == null || !Number.isFinite(x)) ? '' : (Math.ro
 const fmt = fmtBase;
 const hm = (h) => `${Math.floor(h % 24)}:00`;
 const ddmmyy = (iso, plus = 0) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return ''; const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + plus); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCFullYear()).slice(2)}`; };
-const SLOTS = [33, 35, 38];
+const SLOTS = [33, 34, 35, 36, 38];
 const HIDDEN = new Set(['AR12', 'AX12', 'BF12']);   // в бланке нет ячейки — значение входит только в «Получено»                       // строки II., III., V. в блоке инфузий (IV. — Смофлипид)
 
 function printCells(o, r) {
