@@ -13,7 +13,7 @@
 
 const ORD_W_TOL_G = 0.5;            // г: допуск совпадения массы вкладки и ПП (как при переносе массы во вкладку инотропов)
 const ORD_NACL_MMOL_ML = 0.154;     // NaCl 0,9 % (то же значение, что в модулях инотропов и электролитов)
-const ORD_ROUTE_RU = { iv: 'в/в', lipid: 'в жировую эмульсию', oral: 'внутрь', im: 'в/м', ett: 'интратрахеально', rectal: 'ректально', neb: 'ингаляционно', eye: 'в глаза', unknown: 'путь не указан' };
+const ORD_ROUTE_RU = { iv: 'в/в', lipid: 'в жировую эмульсию', oral: 'внутрь', im: 'в/м', sc: 'п/к', ett: 'интратрахеально', rectal: 'ректально', neb: 'ингаляционно', eye: 'в глаза', unknown: 'путь не указан' };
 const ORD_COUNTED = ['iv', 'lipid'];  // пути, объём которых входит в в/в жидкость ПП
 const ORD_ION_OF = { kcl: 'k', cagl: 'ca', mg: 'mg' };
 const ORD_BLOCK = ['weight', 'patient', 'stale', 'pending', 'partial', 'conflict', 'dup', 'limit'];  // состояния, при которых запись не учтена и печать заблокирована
@@ -85,7 +85,7 @@ function ordNazPrep(x) {
 // Инотропы: шприц как во вкладке (препарат + растворитель до конечного объёма) и скорость.
 function ordInoPrep(item, prep, rate, dose) {
   if (!item || !prep || prep.blocked || !ordPos(prep.drugMl) || !(prep.solventMl >= 0) || !ordPos(prep.finalMl) || !ordPos(rate)) return undefined;
-  return `${ordF(prep.drugMl)} мл + ${item.solvent} ${ordF(prep.solventMl)} мл = ${ordF(prep.finalMl, 1)} мл; ${ordF(rate)} мл/ч` + (ordPos(dose) ? ` = ${ordF(dose)} мкг/кг/мин` : '');
+  return `${ordF(prep.drugMl, 3)} мл + ${item.solvent} ${ordF(prep.solventMl, 3)} мл` + (ordPos(dose) ? ` · ${ordF(dose, 4)} мкг/кг/мин` : '');
 }
 
 // Антибиотики: в/в (приготовление считается только для в/в). Кратность — из интервала варианта; нагрузочная доза и интервал по ТЛМ — решает врач.
@@ -204,6 +204,8 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
   const isG = (x) => x.key === 'abx:genta' || x.key === 'naz:genta', isA = (x) => x.key === 'abx:amik' || x.key === 'naz:amik';
   if (list.some(isG) && list.some(isA))
     swap((x) => isG(x) || isA(x), 'conflict', (x) => `${x.name}: гентамицин и амикацин одновременно — риск суммарной нефро- и ототоксичности (АМГ-2); оставьте один препарат — назначение не учтено.`);
+  if(list.some(x=>x.key==='naz:caf') && list.some(x=>x.module==='manual' && /кофеин/i.test(x.name)))
+    swap(x=>x.key==='naz:caf'||(x.module==='manual' && /кофеин/i.test(x.name)), 'conflict', 'Проверьте дублирование кофеина. Оставьте одну форму.');
   // один препарат записан дважды
   const cnt = {}; for (const x of list) { const k = ordNorm(x.name); if (k) cnt[k] = (cnt[k] || 0) + 1; }
   swap((x) => x.state === 'ok' && cnt[ordNorm(x.name)] > 1, 'dup', (x) => `${x.name}: этот препарат назначен в листе дважды — двойной учёт; оставьте одну запись.`);
@@ -231,10 +233,11 @@ function ordApply(o, orders, docTimes = {}, env = {}) {
 // Строка для печатного листа: учтённые и не в/в назначения (неучтённые блокируют печать и в строку не попадают).
 function ordPrintLine(list) {
   const items = (list || []).filter((x) => x.state === 'ok' || x.state === 'info').map((x) => {
-    let t = `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
+    let t = (ordClock(x.clock) ? x.clock + ' ' : '') + `${x.name} ${x.dose} ${ORD_ROUTE_RU[x.route] || ''}`.trim();
     if (x.kind === 'infusion') t += `, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.kind === 'cont') t += ` ${ordF(x.rateMlH)} мл/ч, 24 ч — ${ordF(x.dayMl, 1)} мл/сут`;
     else if (x.times !== undefined) t += ` ×${x.times}/сут` + (x.state === 'ok' ? ` — ${ordF(x.dayMl, 1)} мл/сут` : '');
+    if (x.prep) t += ' · ' + x.prep;
     if (x.state === 'info') t += ' — в объём ПП не входит';
     return t;
   });
@@ -243,34 +246,25 @@ function ordPrintLine(list) {
 
 // Строки таблиц печатного листа (решение врача 11.12.2026): все назначения вкладок, кроме непрерывных инфузий (инотропы, растворы — они в блоке инфузий ПП).
 // par — парентеральный путь (таблица «Парентеральные введения»), иначе «Текущие назначения». Интервал из текста дозы переносится в «Часы».
-// Решение врача 13.12.2026: в «Часы» печатается конкретное время, как в бланке Excel. Первое назначение каждой таблицы в 12:00,
-// следующее на час позже (13:00, 14:00 …). t1 идёт в первую клетку «Часов», t2 во вторую: при введении раз в 12 ч время второго
-// введения (12:00 | 0:00); раз в сутки только t1; чаще двух раз в сутки и реже раза в сутки t2 = «ч/з N ч», чтобы интервал не терялся.
-const ORD_PAR = ['iv', 'lipid', 'im'], ORD_T0 = 12;
-function ordClock(h) { return (((h % 24) + 24) % 24) + ':00'; }
-function ordTimesCells(every, x, start) {
-  const t1 = ordClock(start);
-  if (every === '2 раза в неделю') return [t1, '2 р/нед'];
-  let h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : undefined;
-  if (h === undefined) {
-    if (x.kind === 'cont') return [t1, '24 ч'];
-    if (x.times === undefined || !(x.times >= 1)) return ['', ''];
-    if (x.times === 1) return [t1, ''];
-    if (24 % x.times !== 0) return [t1, x.times + ' р/сут'];
-    h = 24 / x.times;
-  }
-  if (!(h > 0)) return ['', ''];
-  if (h === 24) return [t1, ''];
-  if (h === 12) return [t1, ordClock(start + 12)];
-  return [t1, 'ч/з ' + ordF(h, 1) + ' ч'];
+// Часы заполняет врач. Кратность и междозовые интервалы сохраняются и без времени.
+const ORD_PAR = ['iv', 'lipid', 'im'];
+function ordClock(value) {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '';
+}
+function ordTimesCells(every, x) {
+  const start = ordClock(x.clock);
+  if (every === '2 раза в неделю') return [start, '2 р/нед'];
+  const h = every ? Number(every.replace(/^каждые /, '').replace(/ ч$/, '').replace(',', '.')) : null;
+  if (x.kind === 'cont') return [start, '24 ч'];
+  if (h > 0) return [start, h === 24 ? '1 р/сут' : 'ч/з ' + ordF(h, 1) + ' ч'];
+  return [start, x.times > 1 ? x.times + ' р/сут' : ''];
 }
 function ordPrintRows(list) {
-  const n = { par: 0, cur: 0 };
   return (list || []).filter((x) => (x.state === 'ok' || x.state === 'info') && x.kind !== 'infusion').map((x) => {
     let dose = String(x.dose || ''), every;
     const m = dose.match(/\s+(каждые [\d,]+ ч|2 раза в неделю)$/);
     if (m) { every = m[1]; dose = dose.slice(0, m.index); }
-    const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x, ORD_T0 + n[par ? 'par' : 'cur']++);
+    const par = ORD_PAR.includes(x.route), [t1, t2] = ordTimesCells(every, x);
     const dil = x.prep ? x.prep : x.kind === 'cont' ? (ordPos(x.rateMlH) ? ordF(x.rateMlH) + ' мл/ч' : '') : ordPos(x.perDoseMl) ? ordF(x.perDoseMl) + ' мл на введение' : '';
     return { par, t1, t2, route: ORD_ROUTE_RU[x.route] || '', name: x.name, dose, dil, key: x.key };
   });
@@ -287,18 +281,17 @@ function ordFeedCells(slots, entMl) {
   return c;
 }
 
-// Разведение инотропа на бланке: строка под его слотом «Инфузии» (II → 34, III → 36) пустая в бланке; туда печатается шприц.
-// Слоты — как в print-fill.js (33, 35, 38); у слота 38 строки ниже нет, там рецепт не печатается.
-const ORD_INF_PREP_ROW = { 0: 34, 1: 36 };
+// Разведение и доза в одной ячейке. Скорость остаётся в отдельной колонке.
 function ordInfCells(infusions, list) {
-  const c = {};
-  (infusions || []).forEach((r, i) => {
-    const row = ORD_INF_PREP_ROW[i];
-    if (!row || !r) return;
-    const x = (list || []).find((y) => (y.state === 'ok' || y.state === 'info') && y.kind === 'infusion' && y.prep && y.name === r.name);
-    if (x) c['AI' + row] = x.prep;
+  const cells = {};
+  const rows = [33, 34, 35, 36, 38];
+  (infusions || []).forEach((r,i) => {
+    const x = (list || []).find(y => y.state === 'ok' && y.kind === 'infusion' && y.prep && y.name === r.name);
+    if (!x || !rows[i]) return;
+    const row = rows[i];
+    cells['AI'+row] = (ordClock(x.clock) ? x.clock+' · ' : '') + x.name + '\n' + x.prep;
+    for (const col of ['AN','AQ','AW']) cells[col+row] = '';
   });
-  return Object.keys(c).length ? c : null;
+  return Object.keys(cells).length ? cells : null;
 }
-
 if (typeof module !== 'undefined') module.exports = { ordInfCells, ordAbxPrep, ordNazPrep, ordInoPrep, ordFeedCells, ORD_W_TOL_G, ORD_BLOCK, ORD_ROUTE_RU, ordNum, ordTimes, ordMaxTimes, ordRoute, ordAbx, ordNaz, ordS3, ordEly, ordS5, ordIno, ordEval, ordApply, ordPrintLine, ordPrintRows, ordF };

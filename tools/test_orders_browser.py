@@ -30,7 +30,7 @@ def states(pg):
 
 
 def print_ok(pg):
-    return pg.evaluate("!document.getElementById('print').disabled")
+    return pg.evaluate("printOk")
 
 
 def genta(pg, dose='6,885'):
@@ -69,7 +69,7 @@ def inject(pg, key, expr):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
     errs = []
 
     # п.1: очистка дозы, схемы; устаревший расчёт

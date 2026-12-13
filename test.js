@@ -358,10 +358,11 @@ test('лист назначений: «Получено» = назначенны
   assert.equal(c.AI24, 'центральная линия'); assert.equal(c.AG18, '9:00'); assert.equal(c.AM19, '0:00'); close(num(c.AI18), 46 / 8, 0.006);
   close(num(c.AW37), r.ml.fat, 0.06); close(num(c.BJ25), r.mainMl, 0.06);
 });
-test('лист назначений: больше трёх инфузий не помещаются — overflow', () => {
+test('лист назначений: больше пяти инфузий не помещаются — overflow', () => {
   const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5, na: 0, k: 0, ca: 0, mg: 0 };
   assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one] })).overflow, false);
-  assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one] })).overflow, true);
+  assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one, one] })).overflow, false);
+  assert.equal(printCells(demo, calculate({ ...demo, infusions: [one, one, one, one, one, one] })).overflow, true);
 });
 test('доп.: старт и дробная длительность инфузии переносятся в лист', () => {
   const x = { ...demo, infusions: [{ name: 'Тест', rate: 0.5, hours: 2.5, start: 3.5, glucose: 0, ...Z }] }, { cells: c } = printCells(x, calculate(x));
@@ -379,9 +380,9 @@ test('доп.: округление объёмов при ЭНМТ 513 г — м
   assert.ok(Math.abs(sum - r.mainMl) <= 0.05, sum + ' vs ' + r.mainMl);
 });
 test('печать разрешена только без блокировок и без переполнения бланка', () => {
-  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5, na: 0, k: 0, ca: 0, mg: 0 }, ok = calculate(demo), four = calculate({ ...demo, infusions: [one, one, one, one] });
+  const one = { name: 'Тест', rate: 0.5, hours: 2, glucose: 5, na: 0, k: 0, ca: 0, mg: 0 }, ok = calculate(demo), six = calculate({ ...demo, infusions: [one, one, one, one, one, one] });
   assert.equal(printAllowed(ok, printCells(demo, ok)), true);
-  assert.equal(printAllowed(four, printCells(demo, four)), false);
+  assert.equal(printAllowed(six, printCells(demo, six)), false);
   const blk = calculate({ ...demo, access: 'unknown' }); assert.equal(printAllowed(blk, printCells(demo, blk)), false);
   assert.equal(printAllowed(calculate({}), null), false);
 });

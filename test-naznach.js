@@ -209,7 +209,7 @@ function run(test) {
     assert.match(ui, /day:bedView\|\|today\(\)/); assert.match(ui, /\$\('date'\)\.value=past\?x\.day:today\(\)/);
     assert.match(ui, /const KEEP_SEL=\[[^\]]*'bedday'\]/); assert.match(ui, /localStorage\.removeItem\(daysKey\(b\)\)/);   // «Новый пациент» стирает и дни
     // инотропы и ручные мл возвращаются только в свой день, на следующий день не переносятся
-    assert.match(ui, /if\(!old\)\{if\(x\.ino&&/);
+    assert.match(ui, /if\(!old\)\{[^]*?if\(x\.ino&&/);
   });
 
   test('телефон: вкладки ПП, Лекарства и Сводка смены; бланков и печати нет; итог расчёта сверху берёт скорости из ячеек бланка', () => {

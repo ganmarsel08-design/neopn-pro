@@ -23,8 +23,8 @@
 | rules.js | a3e37e28af9a594dbe6645d3105d5ba1cdb05b6c4eb8fda58149ce3137fea485 |
 | core.js | 1e82158970b5d99c96814e64f68a2816a2355248f4a69c13884639a7e427767e |
 | gir-timeline.js | d78757c33ca9e8fc8382899dd7b21015f2953f59aaf55a34da275a9fc8ba9f64 |
-| print-fill.js | 3b902bfbd7f039d203d17ad003eedf4357eae80d11eea079627c8567f9faa543 |
+| print-fill.js | 2d1b6f2dee04c9143bdb393f75e44df55a83771601a8ff1e842b2474735209fc |
 | monitor-grid.js | 92c04ac3a4f302db6217b20af691e3574a60c7e1ce43080875f0e56dd386fc14 |
 | print-grid.js | 7076682e6b136d5e3d2c810d5eaf2f3fd3b1ca2a73a0ced52d8819ada2785bff |
 
-Проверка: `git diff ef8cd4d HEAD --stat -- rules.js core.js gir-timeline.js print-fill.js monitor-grid.js print-grid.js` показывает только `core.js`, а `git diff 984e043 HEAD` по тем же файлам пуст. Тот же результат даёт сверка с `core-pn/` в пакете.
+13.12.2026. В print-fill.js добавлены две строки для инфузий, всего пять. Расчёт объёмов ПП прежний.

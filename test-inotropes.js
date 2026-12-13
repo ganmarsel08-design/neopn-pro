@@ -22,10 +22,10 @@ function run(test, close) {
     assert.match(get('nor').n, /Карденор/); assert.equal(get('nor').stock, 1000); assert.ok(!/2000/.test(get('nor').formula));
     assert.equal(INO.filter((x) => /Карденор/.test(x.n)).length, 1);
   });
-  test('ино: формулы отделения, ручной расчёт для 1 кг (адреналин 0,4 мл, допамин 0,18, добутамин 0,576, Карденор 0,72) и для 2,5 кг', () => {
+  test('ино: формулы отделения, ручной расчёт для 1 кг (адреналин 0,72 мл, допамин 0,18, добутамин 0,576, Карденор 0,72) и для 2,5 кг', () => {
     const v = (id, kg) => inoFormula(get(id), kg);
-    close(v('adr', 1).drugMl, 0.4, 1e-9); close(v('dopa', 1).drugMl, 0.18, 1e-9); close(v('dobu', 1).drugMl, 0.576, 1e-9); close(v('nor', 1).drugMl, 0.72, 1e-9);
-    close(v('adr', 2.5).drugMl, 1, 1e-9); close(v('dopa', 2.5).drugMl, 0.45, 1e-9); close(v('dobu', 2.5).drugMl, 1.44, 1e-9); close(v('nor', 2.5).drugMl, 1.8, 1e-9);
+    close(v('adr', 1).drugMl, 0.72, 1e-9); close(v('dopa', 1).drugMl, 0.18, 1e-9); close(v('dobu', 1).drugMl, 0.576, 1e-9); close(v('nor', 1).drugMl, 0.72, 1e-9);
+    close(v('adr', 2.5).drugMl, 1.8, 1e-9); close(v('dopa', 2.5).drugMl, 0.45, 1e-9); close(v('dobu', 2.5).drugMl, 1.44, 1e-9); close(v('nor', 2.5).drugMl, 1.8, 1e-9);
   });
   test('ино: конечный объём всегда 12 мл; растворитель = 12 − объём препарата; растворители: NaCl 0,9% (адреналин, допамин, добутамин), глюкоза 5% (Карденор)', () => {
     for (const x of INO) for (const kg of [0.5, 1, 1.8, 3, 4.2]) { const r = inoFormula(x, kg); assert.equal(r.finalMl, 12); close(r.drugMl + r.solventMl, 12, 1e-9); }
@@ -75,25 +75,28 @@ function run(test, close) {
     assert.equal(inoTotals([bad]).any, false); assert.equal(inoTotals(null).any, false); assert.equal(inoTotals([]).ml, 0);
     for (const v of Object.values(t)) if (typeof v === 'number') assert.ok(Number.isFinite(v));
   });
-  test('FINAL-02: адреналин — приготовление и скорости заблокированы до подтверждения ампулы; Карденор (инструкция РК), допамин и добутамин считаются', () => {
-    for (const id of ['adr']) {
-      const x = get(id), st = inoStock(x); assert.equal(st.confirmed, false); assert.ok(st.reason.length > 20);
-      for (const kg of [0.5, 1, 2.5, 4]) { const r = inoPrep(x, kg); assert.match(r.blocked, /заблокировано/); assert.equal(r.drugMl, undefined); assert.equal(r.solventMl, undefined); assert.equal(r.concUgMl, undefined); assert.ok(inoRun(x, kg, 0.5).blocked); assert.ok(inoRateForDose(x, kg, 0.5).blocked); }
+  test('Адреналин 0,18% в пересчёте на основание. Другая концентрация не проходит', () => {
+    const adr = get('adr');
+    for (const kg of [0.5, 1, 2.5, 4]) {
+      const p = inoPrep(adr, kg);
+      assert.ok(p.referenceOnly && /основания/.test(p.referenceNote));
+      close(p.drugMl * 1000 / 12 * 0.5 / 60 / kg, 0.5, 1e-9);
+      close(inoRateForDose(adr, kg, 0.5).rateMlH, 0.5, 1e-9);
+      for (const stock of [1800, 100, 1820]) assert.ok(inoPrep({...adr, stock}, kg).blocked);
     }
-    assert.match(inoStock(get('adr')).reason, /F1/);
     { const p = inoPrep(get('nor'), 1); assert.ok(!p.blocked); close(p.drugMl, 0.72, 1e-9); close(inoDoseFromRate(get('nor'), 1, 0.5), 0.5, 1e-9); }   // 1 кг: 0,72 мл Карденора в 12 мл, 0,5 мл/ч = 0,5 мкг/кг/мин основания
     for (const id of ['dopa', 'dobu', 'nor']) { assert.equal(inoStock(get(id)).confirmed, true); assert.ok(!inoPrep(get(id), 1).blocked); }
-    // локальные формулы и растворители не изменены
-    assert.equal(get('adr').formula, 'масса × 0,5 × 1440 / 1800'); assert.equal(get('nor').formula, 'масса × 0,5 × 1440 / 1000');
+    // Дозы в единицах основания
+    assert.equal(get('adr').formula, 'масса × 0,5 × 1440 / 1000'); assert.equal(get('nor').formula, 'масса × 0,5 × 1440 / 1000');
     assert.deepEqual(INO.map((x) => x.solventKey), ['nacl', 'nacl', 'nacl', 'glu5']);
-    close(inoFormula(get('adr'), 1).drugMl, 0.4, 1e-9); assert.equal(inoFormula(get('adr'), 1).formulaOnly, true);
+    close(inoFormula(get('adr'), 1).drugMl, 0.72, 1e-9); assert.equal(inoFormula(get('adr'), 1).formulaOnly, true);
     assert.equal(inoBackCheck(get('adr'), 2).ok, true);
   });
   test('ФИНАЛ: суммарный объём — при заблокированной активной позиции «неполный», с перечнем не вошедших; для остатка жидкости и ПП не используется', () => {
     const E = (id, kg, rate) => ({ item: get(id), active: rate !== undefined, run: rate === undefined ? undefined : inoRun(get(id), kg, rate) });
-    // допамин и добутамин считаются, адреналин заблокирован (ампула не подтверждена) — сумма неполная
-    const s = inoSummary([E('adr', 2, 0.5), E('dopa', 2, 0.5), E('dobu', 2, 0.5), E('nor', 2, undefined)]);
-    assert.equal(s.incomplete, true); assert.deepEqual(s.excluded.map((x) => x.id), ['adr']); assert.match(s.excluded[0].reason, /заблокировано/);
+    // Превышение диапазона не должно давать полную сумму
+    const s = inoSummary([E('adr', 2, 2), E('dopa', 2, 0.5), E('dobu', 2, 0.5), E('nor', 2, undefined)]);
+    assert.equal(s.incomplete, true); assert.deepEqual(s.excluded.map((x) => x.id), ['adr']); assert.match(s.excluded[0].reason, /вне схемы/);
     assert.match(s.warning, /Суммарный объём неполный/); assert.match(s.warning, /Адреналин/);
     close(s.ml, inoRun(get('dopa'), 2, 0.5).dayMl + inoRun(get('dobu'), 2, 0.5).dayMl, 1e-9);
     assert.equal(s.usableForFluidBalance, false); assert.equal(inoFluidForBalance(s), null);
@@ -103,7 +106,7 @@ function run(test, close) {
     // скорость вне схемы и неверная масса — тоже исключение
     assert.equal(inoSummary([E('dopa', 2, 50)]).incomplete, true); assert.equal(inoSummary([E('dopa', 0, 0.5)]).incomplete, true);
     // только заблокированные: итога нет, сумма неполная
-    const only = inoSummary([E('adr', 2, 0.5)]); assert.equal(only.any, false); assert.equal(only.incomplete, true); assert.equal(inoFluidForBalance(only), null);
+    const only = inoSummary([E('adr', 2, 2)]); assert.equal(only.any, false); assert.equal(only.incomplete, true); assert.equal(inoFluidForBalance(only), null);
     assert.equal(inoSummary([]).incomplete, false); assert.equal(inoSummary(null).any, false);
     for (const v of Object.values(s)) if (typeof v === 'number') assert.ok(Number.isFinite(v));
   });
@@ -120,8 +123,8 @@ function run(test, close) {
   });
   test('ино: суточный объём, длительность шприца, Na и Cl из NaCl 0,9% (154 ммоль/л) — адреналин 1 кг, 0,5 мл/ч', () => {
     const r = inoRunFormula(get('adr'), 1, 0.5);
-    close(r.dayMl, 12, 1e-9); close(r.dayMlKg, 12, 1e-9); close(r.hours, 24, 1e-9); close(r.solventDayMl, 11.6, 1e-9);
-    close(r.naMmol, 11.6 * 0.154, 1e-9); close(r.clMmol, 11.6 * 0.154, 1e-9); close(r.naMmolKg, 11.6 * 0.154, 1e-9); assert.equal(r.glucoseMg, 0);
+    close(r.dayMl, 12, 1e-9); close(r.dayMlKg, 12, 1e-9); close(r.hours, 24, 1e-9); close(r.solventDayMl, 11.28, 1e-9);
+    close(r.naMmol, 11.28 * 0.154, 1e-9); close(r.clMmol, 11.28 * 0.154, 1e-9); close(r.naMmolKg, 11.28 * 0.154, 1e-9); assert.equal(r.glucoseMg, 0);
     close(inoRun(get('dopa'), 2, 1).hours, 12, 1e-9);
   });
   test('ино: глюкоза из 5% растворителя Карденора — 1 кг, 0,5 мл/ч: 564 мг/сут, СУГ 0,392 мг/кг/мин; натрия нет', () => {
@@ -146,8 +149,8 @@ function run(test, close) {
   test('ино: расхождения для врача — соль и основание, делитель Карденора, режим 0,5 мл/ч, сравнение с ANMF; схема не изменена', () => {
     const f = inoFindings(); assert.ok(f.length >= 4 && f.every((x) => x.id && x.text.length > 20));
     const adr = f.find((x) => x.id === 'F1'), nor = f.find((x) => x.id === 'F2');
-    close(adr.factor, 1000 / 1800, 1e-9); close(nor.factor, 1, 1e-9); assert.match(nor.text, /1 мг\/мл основания/);
-    assert.equal(get('adr').stock, 1800); assert.equal(get('nor').stock, 1000);
+    close(adr.factor, 1, 1e-9); close(nor.factor, 1, 1e-9); assert.match(nor.text, /1 мг\/мл основания/);
+    assert.equal(get('adr').stock, 1000); assert.equal(get('nor').stock, 1000);
     const v = Object.fromEntries(INO.map((x) => [x.id, inoVsIntl(x)])); close(v.dopa.ratio, 1, 1e-9); close(v.dobu.ratio, 1, 1e-9); close(v.adr.ratio, 20, 1e-9); close(v.nor.ratio, 10, 1e-9);
   });
   test('ино: интерфейс — раздел, подстановка массы из расчёта ПП, статус, три колонки в карточке, разведение на 50 мл не по умолчанию; inotropes.js в сборке', () => {
