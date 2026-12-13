@@ -415,8 +415,12 @@ function calculate(o) {
   const kg = weightG / 1000, dol = day(dol0), perDay = total * kg, ivMl = Math.max(0, perDay - ent), q = ent / 100;
   const warn = [], notes = [], blocks = [], ml = { g10: 0, g40: 0, w: 0, aa: 0, ca: 0, na: 0, k: 0, mg: 0, fat: 0 };
   const entShare = perDay > 0 ? ent / perDay : 0, entPct = Math.round(entShare * 100), entOver = entShare >= ENT_NO_IV.share - EPS, manualAny = Object.keys(mlIn).length > 0;
-  const noIv = entOver && !manualAny && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG;
-  if (noIv) notes.push(`Инфузия не нужна: энтерально ${entPct}% потребности (${f1(ent)} из ${f1(perDay)} мл). Правило отделения: масса при рождении от ${ENT_NO_IV.minBirthWeightG} г и энтерально от ${Math.round(ENT_NO_IV.share * 100)}% — растворы ПП не рассчитываются.`);
+  const noIvRule = entOver && !manualAny && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG;
+  // Решение врача 13.12.2026: если энтерально не меньше всей потребности (в/в объёма нет), инфузия не нужна при любой массе при рождении.
+  const noIvZero = !noIvRule && !manualAny && perDay > 0 && ivMl <= EPS;
+  const noIv = noIvRule || noIvZero;
+  if (noIvZero) notes.push(`Инфузия не нужна: энтерально ${f1(ent)} мл, это не меньше всей потребности ${f1(perDay)} мл — в/в объёма не остаётся, растворы ПП не рассчитываются.`);
+  else if (noIv) notes.push(`Инфузия не нужна: энтерально ${entPct}% потребности (${f1(ent)} из ${f1(perDay)} мл). Правило отделения: масса при рождении от ${ENT_NO_IV.minBirthWeightG} г и энтерально от ${Math.round(ENT_NO_IV.share * 100)}% — растворы ПП не рассчитываются.`);
   else if (entOver && !manualAny && bw === undefined) notes.push(`Энтерально ${entPct}% потребности. Если масса при рождении от ${ENT_NO_IV.minBirthWeightG} г, инфузия по правилу отделения не нужна: укажите массу при рождении.`);
   else if (entOver && manualAny && bw >= ENT_NO_IV.minBirthWeightG) notes.push(`Энтерально ${entPct}% потребности: правило «инфузия не нужна» не применено, потому что объёмы растворов заданы врачом вручную.`);
   const inf = infRows.map((r) => ({ ...r, volume: r.rate * r.hours, grams: r.rate * r.hours * r.glucose / 100, girActive: r.rate * r.glucose * 10 / (kg * 60) }));

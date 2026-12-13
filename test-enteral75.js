@@ -25,11 +25,26 @@ function run(test) {
     assert.deepEqual(pc.problems, []); assert.deepEqual(pc.lost, []); assert.ok(printAllowed(r, pc));
   });
 
-  test('75%: масса при рождении < 1000 г (экстремалы) — расчёт прежний', () => {
-    const r = calculate(ex({ birthWeightG: 950 }));
-    assert.equal(r.noIv, undefined);
-    assert.match(r.error, /Компоненты не помещаются/);
-    assert.ok(r.ml.aa > 0 && r.ml.ca > 0);
+  test('75%: масса при рождении < 1000 г (экстремалы), энтерально 80% — расчёт прежний', () => {
+    const r = calculate(ex({ birthWeightG: 950, enteralMl: 0.8 * 110 * 1.392 }));
+    assert.equal(r.noIv, null); assert.equal(r.error, undefined);
+    assert.ok(r.ml.aa > 0 && r.ml.ca > 0 && r.mainMl > 0);
+  });
+
+  // Решение врача 13.12.2026 («Почему инфузия назначается? Убери блокировку»): энтерально не меньше всей потребности —
+  // в/в объёма нет, инфузия не нужна при любой массе при рождении, печать не блокируется.
+  test('в/в объёма нет (энтерально ≥ потребности): инфузия не нужна и у экстремалов, и без массы при рождении', () => {
+    for (const bw of [950, 600, undefined]) {
+      const o = ex({ birthWeightG: bw }), r = calculate(o);
+      assert.equal(r.error, undefined, String(bw)); assert.equal(r.errors, undefined, String(bw));
+      assert.ok(r.noIv, String(bw)); for (const k of PN) assert.equal(r.ml[k], 0, k + ' ' + bw);
+      assert.match(r.notes[0], /^Инфузия не нужна: энтерально 180 мл, это не меньше всей потребности 153,1 мл/);
+      assert.ok(r.ready && r.researchPrintReady, String(bw)); assert.ok(finiteDeep(r));
+      const pc = printCells(o, r); assert.deepEqual(pc.problems, []); assert.ok(printAllowed(r, pc), String(bw));
+    }
+    // ровно столько же, сколько потребность, — тоже без инфузии; ручные объёмы — прежнее поведение (ошибка остаётся)
+    assert.ok(calculate(ex({ birthWeightG: 950, enteralMl: 110 * 1.392 })).noIv);
+    assert.match(calculate(ex({ birthWeightG: 950, mlCa: 2 })).error, /Компоненты не помещаются/);
   });
 
   test('75%: граница — ровно 75% правило применяется, ниже 75% расчёт не зависит от правила', () => {
@@ -42,8 +57,8 @@ function run(test) {
   });
 
   test('75%: масса при рождении не указана — расчёт прежний и подсказка указать её', () => {
-    const r = calculate(ex({ birthWeightG: undefined }));
-    assert.equal(r.noIv, undefined);
+    const r = calculate(ex({ birthWeightG: undefined, enteralMl: 0.8 * 110 * 1.392 }));
+    assert.equal(r.noIv, null);
     assert.ok(r.notes.some((s) => /укажите массу при рождении/.test(s)), JSON.stringify(r.notes));
   });
 
