@@ -111,6 +111,7 @@ main button:not([class]):hover{background:#CDE5E3}
 #side nav button[hidden],#drugstrip button[hidden]{display:none!important}
 .infs{width:100%;font-size:12.5px;border-collapse:collapse}.infs td{padding:4px;vertical-align:top}.infs input{width:70px}.infs td:first-child input{width:120px}.inf-add{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.inf-c{color:#4A5A5F}.inf-u{color:#8a5a00;font-size:11.5px}.inf-g{display:flex;flex-wrap:wrap;gap:6px}.inf-g label{display:flex;flex-direction:column;font-size:11px}
 .ino-row .ino-b{display:none;margin-top:8px}.ino-row.on .ino-b{display:block}.ino-fd{margin:10px 0;font-size:13px}.ino-fd summary{cursor:pointer;color:#4A5A5F}.ino-d .ino-t{margin-top:6px}
+#inputs.pastday{border-color:#d9a43a;box-shadow:inset 4px 0 0 #d9a43a}#inputs.pastday #bedinfo{color:#7a4f00;font-weight:600}
 .bed-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}.bed-bar label{display:flex;align-items:center;gap:8px;font-weight:600}.bed-bar select{font:inherit;font-size:15px;padding:4px 8px}
 .pn-sum{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:8px 0 4px;font-size:14.5px}.pn-dev{color:#8a5a00}.pn-more{margin:2px 0 6px;font-size:13px}.pn-more summary{cursor:pointer;color:#4A5A5F}
 .naz-pt{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px}.naz-pt.miss{border-color:#e0b04a;background:#fff8e6}
@@ -182,7 +183,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <main>
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
-<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option></select></label><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
+<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" type="button" hidden>Удалить этот день</button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
 <div class="grid" id="g1"></div>
 <div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><button id="demo" type="button">Пример (выдуманный)</button></div>
 <div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span></span> <button id="reset" type="button">Сбросить правки</button>
@@ -669,10 +670,10 @@ document.addEventListener('input',()=>setTimeout(ordSync,0));document.addEventLi
 $('ords').addEventListener('change',e=>{const k=e.target.dataset?e.target.dataset.ordc:undefined;if(k===undefined)return;const tok=k==='manual'?(ordLast.dup&&ordLast.dup.manual?ordLast.dup.manual.token:undefined):(ORD.get(k)||{}).sig;if(e.target.checked&&tok!==undefined)ORD_C[k]=tok;else delete ORD_C[k];render()});
 $('ords').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ordx]');if(!b)return;const k=b.dataset.ordx,x=ORD.get(k);if(x)ORD_OFF[k]=x.sig;ORD.delete(k);delete ORD_T[k];if(k.startsWith('ino:')){const i=$('ir-'+k.slice(4));if(i)i.value='';delete ORD_OFF[k];inoRender()}render()});
 // аудит AUD-18/24: «Новый пациент» очищает поля всех разделов; при закрытии вкладки с введёнными данными — предупреждение браузера
-const KEEP_SEL=['ab-d','s3-d','ely-d','s5-d','bed'];
+const KEEP_SEL=['ab-d','s3-d','ely-d','s5-d','bed','bedday'];
 function hasPatientData(){return ORD.size>0||[...document.querySelectorAll('main input,main select')].some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.id==='date'||e.id==='dq'||KEEP_SEL.includes(e.id)||e.tagName==='SELECT'?false:String(e.value).trim()!=='')||Object.keys(s3Vals).concat(Object.keys(elyuVals),Object.keys(s5Vals)).some(k=>String((s3Vals[k]??elyuVals[k]??s5Vals[k])||'').trim()!=='')}
 function newPatient(){const b=$('bed').value;if((hasPatientData()||b&&bedGet(b))&&!confirm(b?`Очистить все поля и стереть сохранённое для койки ${b}? Это для нового пациента на этой койке.`:'Очистить все поля всех разделов для нового пациента? Введённые данные не сохраняются.'))return;
- bedDel(b);clearAll();
+ bedDel(b);bedView='';clearAll();dayOpts();
  const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800);bedInfo()}
 function clearAll(){
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
@@ -684,32 +685,58 @@ function clearAll(){
 $('newpt').onclick=newPatient;
 
 // ── Койка (11.12.2026): ввод хранится только на этом устройстве (localStorage), по номеру койки.
-// На следующий день масса, ФПЖ и энтерально очищаются, день жизни пересчитывается; ручные правки мл, подтверждения и инотропы не хранятся.
-const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=false,bedT=0;
+// На следующий день масса, ФПЖ и энтерально очищаются, день жизни пересчитывается; подтверждения не хранятся.
+// Инотропы и ручные правки мл хранятся только внутри своего дня (решение врача 13.12.2026: назначения сохраняются по дням) и на следующий день не переносятся.
+const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=false,bedT=0,bedView='';const DAYS_MAX=60,daysKey=b=>'neopn.days.'+b;
 const bedKey=b=>'neopn.bed.'+b;
 function bedGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(bedKey(b))||'null')}catch(e){return null}}
-function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b))}catch(e){}}
+function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
 function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);const naz={};nazInit();for(const d of NAZ){const s=nazState(d),k=document.querySelector(`[data-nazk="${d.id}"]`);if(s.on||k&&k.value)naz[d.id]={on:s.on,k:k?k.value:''}}
  const inf=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v={p:tr.dataset.preset||''};tr.querySelectorAll('[data-f]').forEach(e=>v[e.dataset.f]=e.value);return v});
- return {v:1,day:today(),at:Date.now(),f,access:$('access').value,men:$('nz-men').checked,naz,inf}}
-function bedEmpty(x){return !Object.values(x.f).some(v=>String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length}
-function bedSave(){if(bedBusy||!bedCur)return;const x=bedCollect();try{if(bedEmpty(x))localStorage.removeItem(bedKey(bedCur));else localStorage.setItem(bedKey(bedCur),JSON.stringify(x))}catch(e){$('bedinfo').textContent='Этот браузер не даёт сохранять — данные не запомнятся.'}histRec(bedCur,x);histRender()}
+ const ino={};if(typeof INO!=='undefined')for(const q of INO){const r=$('ir-'+q.id),d=$('id-'+q.id);if(r&&d&&(r.value.trim()||d.value.trim()))ino[q.id]={r:r.value,d:d.value}}
+ const stp={};STEPS.forEach(([id])=>{if($(id).value.trim()!=='')stp[id]=$(id).value});
+ return {v:1,day:bedView||today(),at:Date.now(),f,access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+function bedEmpty(x){return !Object.values(x.f).some(v=>String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
+function bedSave(){if(bedBusy||!bedCur)return;const x=bedCollect(),e=bedEmpty(x);try{if(!bedView){if(e)localStorage.removeItem(bedKey(bedCur));else localStorage.setItem(bedKey(bedCur),JSON.stringify(x))}daysRec(bedCur,x,x.day,e)}catch(er){$('bedinfo').textContent='Этот браузер не даёт сохранять — данные не запомнятся.'}histRec(bedCur,x,x.day);histRender();dayOpts()}
 const bedDays=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
-function bedApply(x){const old=x.day!==today();
- BED_KEEP.forEach(k=>{if(x.f[k]!==undefined)$(k).value=x.f[k]});$('access').value=x.access||'unknown';$('date').value=today();
+function bedApply(x,past){const old=!past&&x.day!==today();
+ BED_KEEP.forEach(k=>{if(x.f[k]!==undefined)$(k).value=x.f[k]});$('access').value=x.access||'unknown';$('date').value=past?x.day:today();
  if(old){for(const k of ['weight','total','enteral'])$(k).value='';if($('bd').value)autoDol();else if(n(x.f.dol)>0){const d=bedDays(x.day,today());$('dol').value=d>0?String(n(x.f.dol)+d):x.f.dol}}
  nazInit();$('nz-men').checked=!!x.men;for(const [id,v] of Object.entries(x.naz||{})){const c=document.querySelector(`[data-naz="${id}"]`),k=document.querySelector(`[data-nazk="${id}"]`);if(c)c.checked=!!v.on;if(k&&v.k)k.value=v.k}
  for(const v of x.inf||[]){if(v.p&&!INF_PRESETS[v.p])continue;infAdd(v.p||null,v)}
+ if(!old){if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(r&&d){r.value=v.r||'';d.value=v.d||''}}
+  for(const [id,v] of Object.entries(x.stp||{}))if(STEPS.some(q=>q[0]===id))$(id).value=v}
  return old}
 function bedInfo(msg){const b=$('bed').value;$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом телефоне.`:'Выберите койку — ввод запомнится на этом телефоне.')}
-function bedOpen(b,first){const prev=bedCur;if(!first&&prev)bedSave();clearTimeout(bedT);const x=bedGet(b);bedBusy=true;let msg='';
+function bedOpen(b,first){const prev=bedCur;if(!first&&prev)bedSave();clearTimeout(bedT);bedView='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
  try{if(x){clearAll();const old=bedApply(x);const d=x.day.split('-').reverse().slice(0,2).join('.');msg=old?`Койка ${b}: данные от ${d}. Введите сегодняшние массу, ФПЖ и энтерально; остальное проверьте.`:`Койка ${b}: продолжаете сегодняшний ввод.`}
   else if(prev&&!first)clearAll()}finally{bedBusy=false}
- bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();inoRender();bedInfo(msg);histRender()}
+ bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts()}
 $('bed').addEventListener('change',e=>{e.stopPropagation();bedOpen($('bed').value)});
 const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(bedSave,300)};
 document.addEventListener('input',bedQ);document.addEventListener('change',bedQ);document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
 window.addEventListener('pagehide',()=>{if(bedCur){clearTimeout(bedT);bedSave()}});
+// ── Дни койки (13.12.2026, просьба врача): каждый день хранится отдельно, до DAYS_MAX дней. Можно открыть прошлый день, исправить, дополнить или удалить его;
+// правки прошлого дня пишутся только в этот день, сегодняшний ввод и сводка смены не меняются. Новый № карты начинает архив заново (как история массы).
+function daysGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(daysKey(b))||'null')}catch(e){return null}}
+function daysNext(a,x,day,empty){const card=String((x&&x.f||{}).card||'').trim();if(a&&a.card&&card&&a.card!==card)a=null;a=a||{v:1,card,days:{}};if(card)a.card=card;
+ if(empty)delete a.days[day];else a.days[day]=x;const ks=Object.keys(a.days).sort();for(const k of ks.slice(0,Math.max(0,ks.length-DAYS_MAX)))delete a.days[k];return a}
+function daysPut(b,a){if(a&&Object.keys(a.days).length)localStorage.setItem(daysKey(b),JSON.stringify(a));else localStorage.removeItem(daysKey(b))}
+function daysRec(b,x,day,empty){daysPut(b,daysNext(daysGet(b),x,day,empty))}
+const dayDm=s=>s.split('-').reverse().slice(0,2).join('.');
+function dayOpts(){const s=$('bedday'),btn=$('daydel');if(!s||!btn)return;const a=bedCur?daysGet(bedCur):null,td=today();
+ const ks=[...new Set((a?Object.keys(a.days):[]).concat(bedView?[bedView]:[]))].filter(k=>k!==td).sort().reverse(),want=[td,...ks].join('|');
+ if(s.dataset.k!==want){s.innerHTML=`<option value="">сегодня, ${dayDm(td)}</option>`+ks.map(k=>`<option value="${k}">${dayDm(k)}</option>`).join('');s.dataset.k=want}
+ s.value=bedView;s.disabled=!bedCur;btn.hidden=!bedCur;$('inputs').classList.toggle('pastday',!!bedView)}
+function dayLoad(day){const b=bedCur;bedBusy=true;let msg='';
+ try{clearAll();if(!day){bedView='';const x=bedGet(b);if(x){const old=bedApply(x);msg=old?`Койка ${b}: данные от ${dayDm(x.day)}. Введите сегодняшние массу, ФПЖ и энтерально; остальное проверьте.`:`Койка ${b}: сегодняшний ввод.`}else msg=`Койка ${b}: за сегодня данных пока нет.`}
+  else{bedView=day;const a=daysGet(b),x=a&&a.days[day];if(x)bedApply(x,true);msg=`Койка ${b}: открыт день ${dayDm(day)}. Правки сохраняются в этот день, сегодняшний ввод не меняется.`}}finally{bedBusy=false}
+ render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();window.scrollTo(0,0)}
+$('bedday').addEventListener('change',e=>{e.stopPropagation();if(!bedCur)return;clearTimeout(bedT);bedSave();dayLoad($('bedday').value)});
+$('daydel').onclick=()=>{const b=bedCur;if(!b)return;const day=bedView||today(),a0=daysGet(b),c0=bedGet(b);if(!(a0&&a0.days[day])&&!(c0&&c0.day===day)){bedInfo(`Койка ${b}: за ${dayDm(day)} сохранённых данных нет.`);return}if(!confirm(`Удалить все данные койки ${b} за ${day.split('-').reverse().join('.')}? Отменить нельзя.`))return;clearTimeout(bedT);
+ try{const a=daysGet(b);if(a){delete a.days[day];daysPut(b,a)}const h=histGet(b);if(h&&h.days&&h.days[day]){delete h.days[day];if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}
+  const cur=bedGet(b);if(cur&&cur.day===day){const a2=daysGet(b),ks=a2?Object.keys(a2.days).sort():[];if(ks.length)localStorage.setItem(bedKey(b),JSON.stringify(a2.days[ks[ks.length-1]]));else localStorage.removeItem(bedKey(b))}}catch(e){}
+ dayLoad('');bedInfo(`Койка ${b}: день ${dayDm(day)} удалён.`)};
 // ── История массы и ФПЖ по дням (12.12.2026): для койки хранится одна запись в день; новый № карты начинает историю заново.
 // График рисуется, только когда у ребёнка есть данные за HIST_MIN разных дней (квартирантам на сутки график не нужен).
 const HIST_MIN=3,HIST_MAX=60,histKey=b=>'neopn.hist.'+b;
@@ -717,7 +744,7 @@ function histGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem
 function histNext(h,x,day){const f=x.f||{},w=n(f.weight),t=n(f.total),card=String(f.card||'').trim();
  if(h&&h.card&&card&&h.card!==card)h=null;h=h||{v:1,card,days:{}};if(card)h.card=card;if(!(w>0||t>0))return h;
  h.days[day]={w:w>0?w:null,t:t>0?t:null};const ks=Object.keys(h.days).sort();for(const k of ks.slice(0,Math.max(0,ks.length-HIST_MAX)))delete h.days[k];return h}
-function histRec(b,x){if(!b)return;try{const h=histNext(histGet(b),x,today());if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
+function histRec(b,x,day){if(!b)return;try{const h=histNext(histGet(b),x,day||today());if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
 function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[0].d,d1=pts[pts.length-1].d,span=Math.max(1,d1-d0);
  let lo=Math.min(...pts.map(p=>p.v),ref>0?ref:Infinity),hi=Math.max(...pts.map(p=>p.v),ref>0?ref:-Infinity);const pad=(hi-lo)*0.12||Math.max(1,hi*0.05);lo-=pad;hi+=pad;
  const X=d=>L+(d-d0)/span*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),fv=v=>(Math.round(v*10**dec)/10**dec).toString().replace('.',','),dm=s=>s.split('-').reverse().slice(0,2).join('.');

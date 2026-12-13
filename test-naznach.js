@@ -182,6 +182,36 @@ function run(test) {
     assert.match(ui, /pumpCells\(pc\.cells,r,r\.kg\)/);
   });
 
+  test('дни койки: каждый день хранится отдельно, прошлый день правится и удаляется, новый № карты начинает архив заново', () => {
+    const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), vm = require('node:vm');
+    const src = ['daysGet', 'daysNext', 'daysPut', 'daysRec'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |const |\\$\\()'))[0]).join('\n');
+    const mem = {}, cx = { DAYS_MAX: 3, daysKey: (b) => 'neopn.days.' + b, localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v) }, removeItem: (k) => { delete mem[k] } } };
+    vm.runInNewContext(src + ';this.daysGet=daysGet;this.daysRec=daysRec;this.daysNext=daysNext', cx);
+    const x = (day, w, card = '77', naz = {}) => ({ day, f: { card, weight: w }, naz, inf: [] });
+    cx.daysRec('3', x('2026-12-11', '1500', '77', { genta: { on: true, k: '' } }), '2026-12-11', false);
+    cx.daysRec('3', x('2026-12-12', '1520'), '2026-12-12', false);
+    assert.deepEqual(Object.keys(cx.daysGet('3').days).sort(), ['2026-12-11', '2026-12-12']);
+    // правка прошлого дня меняет только его
+    cx.daysRec('3', x('2026-12-11', '1490', '77', { genta: { on: true, k: '' }, amika: { on: true, k: '' } }), '2026-12-11', false);
+    const a = cx.daysGet('3');
+    assert.equal(a.days['2026-12-11'].f.weight, '1490'); assert.deepEqual(Object.keys(a.days['2026-12-11'].naz), ['genta', 'amika']); assert.equal(a.days['2026-12-12'].f.weight, '1520');
+    // пустой день удаляется; последний день удаляет и сам архив
+    cx.daysRec('3', x('2026-12-12', ''), '2026-12-12', true); assert.deepEqual(Object.keys(cx.daysGet('3').days), ['2026-12-11']);
+    cx.daysRec('3', x('2026-12-11', ''), '2026-12-11', true); assert.equal(cx.daysGet('3'), null);
+    // предел дней: старые уходят первыми
+    for (const d of ['01', '02', '03', '04']) cx.daysRec('5', x('2026-12-' + d, '1000'), '2026-12-' + d, false);
+    assert.deepEqual(Object.keys(cx.daysGet('5').days).sort(), ['2026-12-02', '2026-12-03', '2026-12-04']);
+    // другой ребёнок на койке (новый № карты): архив заново
+    cx.daysRec('5', x('2026-12-05', '2100', '99'), '2026-12-05', false); assert.deepEqual(Object.keys(cx.daysGet('5').days), ['2026-12-05']); assert.equal(cx.daysGet('5').card, '99');
+    // интерфейс: выбор дня, удаление, правки прошлого дня не трогают сегодняшнюю запись и сводку смены
+    assert.match(ui, /<label>День <select id="bedday"/); assert.match(ui, /<button id="daydel" type="button" hidden>Удалить этот день<\/button>/);
+    assert.match(ui, /if\(!bedView\)\{if\(e\)localStorage\.removeItem\(bedKey\(bedCur\)\);else localStorage\.setItem\(bedKey\(bedCur\),JSON\.stringify\(x\)\)\}daysRec\(bedCur,x,x\.day,e\)/);
+    assert.match(ui, /day:bedView\|\|today\(\)/); assert.match(ui, /\$\('date'\)\.value=past\?x\.day:today\(\)/);
+    assert.match(ui, /const KEEP_SEL=\[[^\]]*'bedday'\]/); assert.match(ui, /localStorage\.removeItem\(daysKey\(b\)\)/);   // «Новый пациент» стирает и дни
+    // инотропы и ручные мл возвращаются только в свой день, на следующий день не переносятся
+    assert.match(ui, /if\(!old\)\{if\(x\.ino&&/);
+  });
+
   test('телефон: вкладки ПП, Лекарства и Сводка смены; бланков и печати нет; итог расчёта сверху берёт скорости из ячеек бланка', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const tb = ui.match(/<nav id="tabbar"[^]*?<\/nav>/)[0];
