@@ -47,4 +47,14 @@ function nextWardBundle(parts, today, now) {
   for (const key of Object.keys(history.days).sort().slice(0,-60)) delete history.days[key];
   return [JSON.stringify(next), JSON.stringify(history), parts[2]];
 }
-if (typeof module !== 'undefined') module.exports = {nextWardBundle};
+// Ревью 14.12.2026: поступление 00:00–08:59 и полный лист с 09:00 приходятся на одну календарную дату.
+// Когда врач переходит на полные сутки, ночной лист не затирается, а остаётся в архиве койки отдельно (a.nights[day]).
+function keepNightSheet(a, day, x) {
+  const prev = a?.days?.[day];
+  if (!prev || !x || x.admitTime || !prev.admitTime || prev.admitTime >= '09:00') return a;
+  if (!['card','name','bd'].every(k => String(prev.f?.[k] ?? '').trim() === String(x.f?.[k] ?? '').trim())) return a;
+  a.nights = {...(a.nights || {}), [day]: prev};
+  for (const key of Object.keys(a.nights).sort().slice(0,-60)) delete a.nights[key];
+  return a;
+}
+if (typeof module !== 'undefined') module.exports = {nextWardBundle, keepNightSheet};

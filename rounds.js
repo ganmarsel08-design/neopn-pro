@@ -110,7 +110,18 @@ function startRounds(){
   $('date').value=d;autoDol();
   $('fh').classList.toggle('on',!!time);
  };
- $('full-day').onclick=()=>{$('admit').value='';$('admit').dispatchEvent(new Event('input',{bubbles:true}))};
+ $('full-day').onclick=()=>{
+  const t=$('admit').value;
+  if(t&&t<'09:00'&&bedCur&&!nightView){
+   if(!confirm('Лист с '+t+' до 09:00 сохранится отдельно, его можно открыть кнопкой «Ночной лист». Перейти на полные сутки с 09:00?'))return;
+   clearTimeout(bedT);if(!bedSave())return;
+  }
+  $('admit').value='';$('admit').dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ $('night-own').onclick=()=>{
+  if(nightView){const d=nightView;nightView='';dayLoad(d===today()?'':d);return}
+  nightOpen(bedView||today());
+ };
  document.addEventListener('change',e=>{
   if(e.target.hasAttribute('data-period-count')){
    periodCounts[e.target.dataset.periodCount]=e.target.value;render();bedQ()
@@ -124,6 +135,16 @@ function startRounds(){
  setInterval(checkDay,1000);window.addEventListener('focus',checkDay);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
  initKos();
+}
+// Ночной лист (00:00–08:59) той же даты: открывается для просмотра и печати, правки не сохраняются.
+function nightOpen(day){
+ const b=bedCur,x=daysGet(b)?.nights?.[day];
+ if(!x||!bedSave())return;
+ clearTimeout(bedT);bedBusy=true;
+ try{clearAll();bedView=day;calendarDay=day===today()?'':day;bedApply(x,true);nightView=day}finally{bedBusy=false}
+ render();syncInoW();inoRender();
+ bedInfo('Койка '+b+': ночной лист '+dayDm(day)+' с '+x.admitTime+' до 09:00. Только просмотр и печать, правки не сохраняются.');
+ histRender();dayOpts();bedRemember();window.scrollTo(0,0);
 }
 function periodData(o){
  const d=windowMinutes(o.admitTime),short=d<1440;
@@ -176,7 +197,10 @@ function roundStatus(o,r){
  $('from-archive').hidden=!bedView||bedView>=today();
  const min=windowMinutes(o.admitTime),short=min<1440;
  $('span-info').textContent=short?Math.floor(min/60)+' ч '+min%60+' мин · '+f(min/14.4,2)+'% суток'+(r.perDay?' · '+f(r.perDay,2)+' мл':''):'24 ч';
- $('span-end').hidden=$('span-note').hidden=$('full-day').hidden=!short;
+ $('span-end').hidden=$('span-note').hidden=!short;$('full-day').hidden=!short||!!nightView;
+ const nd=bedCur&&(nightView||!o.admitTime)&&daysGet(bedCur)?.nights?.[nightView||bedView||today()];
+ $('night-own').hidden=!nd;
+ if(nd)$('night-own').textContent=nightView?'Закрыть ночной лист':'Ночной лист с '+nd.admitTime+' до 09:00';
  $('enteral').parentNode.firstChild.nodeValue=short?'Энтерально до 09:00, мл':'Энтерально, мл/сут';
  $('fatHours').parentNode.firstChild.nodeValue=short?'Жиры, ч (пусто = до 09:00)':'Часов инфузии жиров (пусто = 24)';
  $('ward-plan').previousElementSibling.textContent=short?'Потребность до 09:00':'Потребность за сутки';

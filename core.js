@@ -96,12 +96,15 @@ function calculate(o) {
   const kg = weightG / 1000, dol = day(dol0), perDay = total * kg * part, ivMl = Math.max(0, perDay - ent), q = ent / 100;
   const warn = [], notes = [], blocks = [], ml = { g10: 0, g40: 0, w: 0, aa: 0, ca: 0, na: 0, k: 0, mg: 0, fat: 0 };
   const entShare = perDay > 0 ? ent / perDay : 0, entPct = Math.round(entShare * 100), entOver = entShare >= ENT_NO_IV.share - EPS, manualAny = Object.keys(mlIn).length > 0 || g10Input !== undefined;
-  if (pnMode === 'off' && (manualAny || !entOver)) return { errors: [manualAny ? 'Выбрано «Без ПП», но заполнены объёмы ПП вручную. Сверьте решение и ручные правки.' : 'Энтерально меньше 75%. Пересмотрите решение по ПП.'], ready:false, clinicalReady:false };
-  const noIvRule = entOver && !manualAny && (pnMode === 'off' || (pnMode === 'auto' && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG));
+  // Нет венозного доступа (14.12.2026, ревью): «Без ПП по решению врача» допустимо и ниже 75%, с предупреждением о недоборе в/в объёма.
+  const offNoAccess = pnMode === 'off' && access === 'none' && !manualAny && !entOver;
+  if (pnMode === 'off' && (manualAny || (!entOver && !offNoAccess))) return { errors: [manualAny ? 'Выбрано «Без ПП», но заполнены объёмы ПП вручную. Сверьте решение и ручные правки.' : 'Энтерально меньше 75%. Пересмотрите решение по ПП. Если венозного доступа нет, выберите доступ «Нет».'], ready:false, clinicalReady:false };
+  const noIvRule = !manualAny && ((entOver && (pnMode === 'off' || (pnMode === 'auto' && bw !== undefined && bw >= ENT_NO_IV.minBirthWeightG))) || offNoAccess);
   // Решение врача 13.12.2026: если энтерально не меньше всей потребности (в/в объёма нет), инфузия не нужна при любой массе при рождении.
   const noIvZero = !noIvRule && !manualAny && perDay > 0 && ivMl <= EPS;
   const noIv = noIvRule || noIvZero;
-  if (pnMode === 'off') notes.push(`Без ПП по решению врача. Энтерально ${entPct}% потребности. Внутривенные препараты учитываются отдельно.`);
+  if (offNoAccess) { const gap = `Нет венозного доступа, ПП не назначено по решению врача. Энтерально ${entPct}% потребности (${f1(ent)} из ${f1(perDay)} мл), в/в не восполняется ${f1(ivMl)} мл.`; notes.push(gap); warn.push(gap + ' Обеспечьте доступ и пересмотрите ПП.'); }
+  else if (pnMode === 'off') notes.push(`Без ПП по решению врача. Энтерально ${entPct}% потребности. Внутривенные препараты учитываются отдельно.`);
   else if (noIvZero) notes.push(`Инфузия не нужна: энтерально ${f1(ent)} мл, это не меньше всей потребности ${f1(perDay)} мл — в/в объёма не остаётся, растворы ПП не рассчитываются.`);
   else if (noIv) notes.push(`Инфузия не нужна: энтерально ${entPct}% потребности (${f1(ent)} из ${f1(perDay)} мл). Правило отделения: масса при рождении от ${ENT_NO_IV.minBirthWeightG} г и энтерально от ${Math.round(ENT_NO_IV.share * 100)}% — растворы ПП не рассчитываются.`);
   else if (entOver && !manualAny && bw === undefined && pnMode === 'auto') notes.push(`Энтерально ${entPct}% потребности. Если масса при рождении от ${ENT_NO_IV.minBirthWeightG} г, инфузия по правилу отделения не нужна: укажите массу при рождении.`);
@@ -188,7 +191,7 @@ function calculate(o) {
   // R26: чувствительность к осмолярности Mg. Рабочее значение (расчётное) может снять порог периферического доступа, который сняло бы не любое значение: доступ не считать подтверждённым.
   const peripheralUncertain = access === 'peripheral' && ml.mg > 0 && !needsCentral({ conc, osm }) && needsCentral({ conc, osm: osmHigh });
   if (peripheralUncertain) notes.push(`Периферический доступ не подтверждён: при осмолярности MgSO₄ ${S.osmMgTheory} (рабочее значение) раствор ${f1(osm)} мОсм/л ниже порога ${RULES.peripheral.osmMax}, но при значении Excel (${S.osmMgExcel}) было бы ${f1(osmHigh)} мОсм/л — центральный доступ. Осмолярность MgSO₄ листком не подтверждена; решение о доступе за врачом.`);
-  const printWarnings = [];
+  const printWarnings = offNoAccess ? [`Нет венозного доступа: ПП не назначено по решению врача, энтерально ${entPct}% потребности, в/в не восполняется ${f1(ivMl)} мл.`] : [];
   if (ml.mg > 0) printWarnings.push(`${peripheralUncertain ? 'Периферический доступ не подтверждён. ' : ''}Осмолярность основного раствора: ${f1(osm)} мОсм/л при MgSO₄ ${S.osmMgTheory} (рабочее, расчётное) и ${f1(osmHigh)} мОсм/л при ${S.osmMgExcel} (Excel); листком не подтверждена.`);
   const kcal = gG * S.kcal.glu + aaG * S.kcal.aa + ml.fat * S.kcal.fatMl + medG * S.kcal.glu;
   const intake = { prot: (aaG + entN.prot) / kg, fat: (ml.fat * S.fat + entN.fat) / kg, carb: (gG + medG + entN.carb) / kg, kcal: (kcal + entN.kcal) / kg };
@@ -237,7 +240,8 @@ function calculate(o) {
   // Клинические блокировки: рецепт показан, но не готов к печати.
   if (!noIv && ml.ca <= 0) blocks.push('Кальций не назначен: по локальной практике требуется решение врача.');
   if (pIn > 0) { blocks.push('Фосфат: концентрация препарата не подтверждена, объём не рассчитан.'); if (ml.ca > 0) blocks.push('Ca + P: физико-химическая совместимость не подтверждена.'); }
-  if (access === 'none' && (!noIv || drugs > 0)) blocks.push('Выбрано «Нет доступа», но указано в/в введение. Проверьте доступ, ПП и путь введения препаратов.');
+  if (access === 'none' && !noIv && drugs <= 0 && !manualAny && pnMode !== 'continue') blocks.push(`Нет венозного доступа, а энтерально ${entPct}% потребности: ПП вводить некуда. Выберите «Без ПП по решению врача» или укажите доступ.`);
+  else if (access === 'none' && (!noIv || drugs > 0)) blocks.push('Выбрано «Нет доступа», но указано в/в введение. Проверьте доступ, ПП и путь введения препаратов.');
   else if (access === 'unknown') { if (!noIv || drugs > 0) blocks.push('Тип венозного доступа не указан.'); }
   else if (access === 'peripheral' && needsCentral({ conc, osm })) blocks.push('Нужен центральный катетер: глюкоза в растворе или осмолярность выше допустимых для периферического доступа.');
   // R08: фактическая СУГ (основной раствор + носители) должна совпадать с целевой, иначе нужно подтверждение врача.
