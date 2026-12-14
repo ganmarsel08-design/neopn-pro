@@ -9,7 +9,13 @@ with sync_playwright() as pw:
  p.set_default_timeout(5000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(e.stack))
- p.on('dialog',lambda d:d.dismiss())
+ allow_full_day = False
+ def handle_prompt(d):
+  if allow_full_day and d.type=='confirm' and 'Перейти на полные сутки' in d.message:
+   d.accept()
+  else:
+   d.dismiss()
+ p.on('dialog',handle_prompt)
  p.clock.install(time='2026-12-14T02:00:00Z')
  p.goto((Path(__file__).resolve().parents[1]/'NeoPN_Pro.html').as_uri())
  ev=p.evaluate
@@ -60,7 +66,13 @@ with sync_playwright() as pw:
  p.fill('#admit','06:30')
  assert ev("$('date').value===today()&&last.r.periodMin===150")
  p.tap('#full-day')
+ assert ev("last.r.periodMin===150 && $('admit').value==='06:30'")
+ allow_full_day = True
+ p.tap('#full-day')
+ allow_full_day = False
  assert ev("last.r.periodMin===1440")
+ p.clock.fast_forward(500)
+ assert ev("daysGet(bedCur).nights[today()].admitTime==='06:30'")
  p.tap('[data-jump="add-meds"]')
  assert p.is_visible('#extra-search')
  p.fill('#extra-search','Ампициллин')

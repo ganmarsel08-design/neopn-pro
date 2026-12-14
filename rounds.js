@@ -284,6 +284,7 @@ function showKos(r){
  const d=bedView||today(),history=daysGet(bedCur)?.days||{};
  const prev=Object.entries(history).filter(([key,x])=>key<d&&x.f?.card===$('card').value&&x.f?.name===$('name').value&&x.f?.bd===$('bd').value).flatMap(([,x])=>x.samples||[]);
  const all=[...samples,...prev].sort((a,b)=>b.dt.localeCompare(a.dt));
+ deskKos();
  $('gas-num').textContent=samples.length?' · проб за смену '+samples.length:'';
  $('gas-log').innerHTML=all.map((s,i)=>{
   const before=all.slice(i+1).find(a=>a.kind===s.kind),index=samples.indexOf(s);

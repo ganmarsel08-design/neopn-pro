@@ -1,0 +1,144 @@
+#ward-tabs .desk,.desk{display:none}
+#desk-grid,#desk-info,#desk-left{display:contents}
+@media screen and (min-width:1120px){
+ :root{--side:252px;--pri:#056f69;--pri2:#e5f5f1;--line:#d9e4e9}
+
+ #ward-tabs .desk,.desk:not([hidden]){display:block}
+ #ward-tabs button{padding:10px 0}
+ #ward-tabs #desk-time[aria-pressed=true]{color:var(--pri);box-shadow:inset 0 -3px var(--pri);font-weight:bold}
+ #ward-tabs:has(#desk-time[aria-pressed=true]) #ward-now{box-shadow:none;color:var(--ink)}
+ #topbar{padding-block:14px}
+ #ward-data{padding:12px 18px}
+ #ward-tabs{margin:4px 0 12px}
+ #inputs{padding:14px 18px}
+ #desk-grid:not(.d-empty){display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,21vw,294px);gap:18px;margin-top:10px}
+ #desk-grid:not(.d-empty) #desk-info{display:block;grid-area:1/2;border-left:1px solid var(--line);padding-left:17px}
+ #desk-left{display:block;min-width:0}
+ #desk-grid:has(#desk-hours:not([hidden])) :is(#order-head,#ords){display:none}
+ #desk-grid #ward-fluid:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px 6px;margin:0;padding:0 0 14px}
+ #ward-fluid>:is(div:first-child,button,#ward-bar){grid-column:1/-1}
+ #ward-fluid>div:first-child b{font-size:23px}
+ #ward-fluid #ward-bar{max-width:100%;height:9px;background:#7a97c3}
+ #ward-fluid #ward-fill{background:#088676}
+ #ward-fluid span{margin-bottom:3px}
+ #ward-fluid button{padding:6px;background:#edf7f6;border:none;color:var(--pri)}
+ #desk-extra button{margin:15px 0 7px}
+ #desk-grid .ords-h{display:none}
+ #desk-grid .ward-orders .ord-index,#desk-grid .ward-orders thead th:first-child{width:0;padding:0;font-size:0}
+ #desk-grid .ward-orders .ord-t{padding-left:8px}
+ #desk-grid .ward-orders .ord-i:not(.st-ok,.st-info) .ord-t{box-shadow:inset 3px 0 #b75b1e}
+ #ward-calendar{display:grid;grid-template-columns:28px 1fr 28px}
+ #ward-calendar input{width:100%;padding:3px}
+ #ward-calendar button[data-step="0"]{grid-column:1/-1;height:25px}
+ body[data-pane="shift"] :is(#ward-tabs,#newpt,#sec-sub),body:not([data-pane="calc"]) #ward-tabs .desk{display:none}
+ #view-shift .shift-bar{display:flex;align-items:center;gap:7px;justify-content:flex-end;flex-wrap:wrap;background:transparent;border:0;margin:0;padding:0}
+ #shift-calendar{float:left;margin:0 8px 8px 0}
+ #desk-list{clear:both}
+ #desk-list .d-beds td{padding-block:7px}
+ #desk-list .d-beds button,#desk-extra button{background:transparent;border:0;padding:3px 0;text-decoration:none}
+ #desk-list .d-beds button{color:var(--ink)}
+ #desk-list .d-filters button[aria-pressed=true]{color:#065b52;background:var(--pri2);border-color:transparent}
+ #desk-list .d-filters button{font-size:13px;padding:7px 9px}
+ #desk-list .d-open{color:white;background:var(--pri)}
+ #span-card{padding:5px 10px}
+ #desk-extra #desk-sample b{white-space:nowrap}
+ #desk-grid .d-scroll td b{white-space:normal;overflow-wrap:anywhere}
+ #desk-grid .d-scroll td{min-width:85px}
+ #desk-grid .d-scroll th:first-child{z-index:1}
+ #desk-grid .ward-orders th{background:#eff5f8}
+ #desk-grid .ward-orders :is(td,th){font-size:13px}
+ #desk-grid .ward-orders th:nth-child(3){width:10%}
+ #desk-grid .ward-orders th:nth-child(4){width:29%;min-width:147px}
+ #desk-grid .ward-orders th:nth-child(5){width:15%}
+ #desk-grid .ward-orders .ord-n input:not([type=checkbox]){max-width:100%}
+ #desk-grid .ward-orders tfoot td{background:#f2f8f8}
+ #desk-grid .time-item{gap:2px}
+ #desk-grid .time-item input{width:108px;font-size:13px}
+ #desk-grid .ord-clock button{font-size:12px;padding:5px}
+ #desk-grid #order-head h3{font-size:16px}
+ #desk-grid #order-head button{padding:6px 9px}
+ .desk{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+ .desk button{font:600 13px Inter,Arial,sans-serif;color:var(--pri);border:none;border-radius:6px;padding:5px 0;background:none;cursor:pointer}
+ .desk button:hover{text-decoration:underline}
+ .desk small{display:block;font-size:12px;color:var(--mut);font-weight:400}
+ .desk .d-warn{color:#874d09}
+ .desk .hist{display:block;margin:8px 0}
+ .desk .hist svg{width:100%;height:auto;max-height:134px}
+ #desk-sample div,.d-feeds,.d-head,.d-filters,.d-pair{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ #desk-sample div{margin-top:8px;font-size:13px;gap:6px 12px}
+ .d-head,.d-pair{justify-content:space-between}
+ .d-head strong{font-size:18px}
+ .d-scroll{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px}
+ .desk table{border-collapse:collapse;width:100%;font:13px/1.45 Inter,Arial,sans-serif;color:var(--ink);text-align:left}
+ .desk :is(th,td){background:white;padding:10px 9px;border:none;border-bottom:1px solid var(--line);text-align:left}
+ .desk thead th{font-weight:500;color:#506675;background:#eff5f8}
+ .d-scroll :is(th,td):not(:first-child){min-width:86px;max-width:180px;border-left:1px solid var(--line);text-align:center}
+ .d-scroll th:first-child{min-width:165px;position:sticky;left:0;box-shadow:1px 0 var(--line)}
+ .d-scroll td b{background:var(--pri2);color:#05544e;padding:5px;display:inline-block;border-radius:5px}
+ .d-feeds,.d-pair{padding:14px 0}
+ .d-feeds div{padding:5px 9px;background:#f2f7fa;border-radius:6px;font-size:13px}
+ #desk-list:not(:empty){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start;gap:16px;margin:14px 0}
+ #desk-list section{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+ .d-filters{gap:2px;padding:10px}
+ .d-filters button{padding:8px;font-weight:500;color:var(--mut)}
+ .d-filters button[aria-pressed=true]{color:#065b52;background:var(--pri2);font-weight:600}
+ .d-filters button:last-child{margin-left:auto}
+ .d-beds tr[data-pick]{cursor:pointer}
+ .d-beds tr:hover td{background:#f2f8f8}
+ .d-beds tr.d-on td{background:#e0f3ef}
+ .d-beds tr.d-on td:first-child{box-shadow:inset 3px 0 var(--pri)}
+ .d-beds button{color:var(--ink);padding:2px 0;text-align:left}
+ .d-beds td:first-child,.d-beds th:first-child{padding-left:16px}
+ .d-beds td:last-child{white-space:nowrap}
+ .d-preview{padding:17px;position:sticky;top:86px}
+ .d-preview .d-open{background:var(--pri);color:white;width:100%;padding:11px}
+ .d-preview h4{margin:16px 0 8px}
+ .d-preview table{table-layout:fixed}
+ .d-preview :is(th,td){padding:8px 4px}
+ #desk-list>small{grid-column:1/-1}
+ #desk-list p{padding:0 15px}
+ #view-shift .shift-bar p,#bedinfo.routine{display:none}
+
+ #view-shift #shift-detail{scroll-margin-top:95px}
+ @media(max-width:1270px){
+  #desk-grid .ward-orders th:nth-child(4){width:147px}
+  #desk-grid .ward-orders th:nth-child(5){width:74px}
+  #desk-grid .ward-orders th:last-child{width:76px}
+  #desk-grid #order-head h3{width:100%}
+  #desk-grid:not(.d-empty){gap:10px;grid-template-columns:minmax(0,1fr) 205px}
+  .desk :is(th,td){padding:8px 4px}
+ }
+}
+@media screen and (min-width:1120px){
+ #shift-calendar input{width:138px}
+ #desk-list .d-preview{max-height:calc(100vh - 105px);overflow:auto}
+ #desk-list .d-beds button{padding:5px 0}
+ #desk-list .d-beds th:first-child{width:74px;white-space:nowrap}
+ #desk-list .d-beds tbody td:nth-child(2){overflow-wrap:anywhere}
+ #desk-list .d-beds tbody td:nth-child(2) button{overflow-wrap:anywhere;max-width:100%}
+ #desk-list .d-beds tr td{padding-block:6px}
+ #desk-list .d-filters button{border-radius:6px}
+ #desk-grid .ward-orders .ord-clock input{max-width:100%}
+}
+
+@media screen and (min-width:980px){
+ #side .cot{max-width:226px;margin:auto;pointer-events:none}
+ #side .cot svg{height:auto;max-height:clamp(94px,calc(100vh - 680px),154px)}
+}
+@media screen and (min-width:980px) and (max-height:805px){
+ #side{padding-block:12px 5px;gap:6px}
+ #side .ward-hall{margin:5px 0 3px}
+ #side nav button{padding-block:7px}
+ #side .side-note{padding:5px 0 0}
+ #side .cot svg{max-height:clamp(96px,calc(100vh - 608px),145px)}
+}
+@media screen and (min-width:980px) and (max-height:700px){
+ #side{padding-block:8px 3px;gap:4px}
+ #side .ward-row button{height:31px}
+ #side .ward-hall{margin:3px 0 2px}
+ #side .ward-key{margin-top:2px}
+ #side .side-note{margin-inline:0;line-height:1.2}
+ #side .brand{padding-bottom:0}
+ #side .round-date{margin-block:4px}
+ #side .cot svg{max-height:clamp(85px,calc(100vh - 546px),125px)}
+}

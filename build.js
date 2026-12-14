@@ -7,7 +7,7 @@ const strip = (s) => s.replace(/^'use strict';\n/, '').replace(/^const \{ RULES,
 const bundle = ['rules.js', 'core.js', 'gir-timeline.js', 'print-fill.js', 'monitor-grid.js', 'print-grid.js', 'pn-checks.js', 'orders.js', 'naznach.js', 'drugs.js', 'inotropes.js', 'antibiotics.js', 'stage3.js', 'electrolytes.js', 'stage5.js'].map((f) => strip(fs.readFileSync(f, 'utf8'))).join('\n');
 const ui = fs.readFileSync('ui.html', 'utf8');
 if (ui.split('/*CORE*/').length !== 2) { console.error('В ui.html должен быть ровно один маркер /*CORE*/'); process.exit(1); }
-const out = ui.replace('/*ROUNDS*/', () => strip(fs.readFileSync('network/rollover.cjs','utf8'))+'\n'+fs.readFileSync('rounds.js','utf8')).replace('/*CORE*/', () => bundle).replace('/*DEVICES*/', () => fs.readFileSync('devices.js','utf8'));
+const out = ui.replace('/*DESK_STYLE*/',()=>fs.readFileSync('desktop.css','utf8')).replace('/*DESK_SCRIPT*/',()=>fs.readFileSync('desktop.js','utf8')).replace('/*ROUNDS*/', () => strip(fs.readFileSync('network/rollover.cjs','utf8'))+'\n'+fs.readFileSync('rounds.js','utf8')).replace('/*CORE*/', () => bundle).replace('/*DEVICES*/', () => fs.readFileSync('devices.js','utf8'));
 const target = 'NeoPN_Pro.html';
 if (process.argv.includes('--check')) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== out) { console.error(target + ' не совпадает с исходниками: запустите node build.js'); process.exit(1); } console.log('сборка совпадает'); }
 else { fs.writeFileSync(target, out); console.log('записан ' + target + ', ' + out.length + ' байт'); }
