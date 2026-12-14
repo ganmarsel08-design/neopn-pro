@@ -43,6 +43,11 @@ with sync_playwright() as pw:
     p.click('.d-open')
     assert p.evaluate("bedCur==='8'")
     before=p.evaluate("[JSON.stringify(last.r),$('sheet').innerHTML,JSON.stringify(bedGet('8'))]")
+    assert p.is_visible('#np-card') and p.locator('.np-metric').count()==5
+    assert '14:00' in p.inner_text('#np-card .np-times')
+    p.click('#np-card .np-dose')
+    assert p.is_visible('dialog[open]')
+    p.keyboard.press('Escape')
     p.click('.cot')
     assert not p.is_visible('.neo-head') and not p.is_visible('.neo-chart')
     assert p.is_visible('.cot .breath') and p.is_visible('.cot .signal')
@@ -52,11 +57,23 @@ with sync_playwright() as pw:
     p.click('#desk-time')
     assert p.locator('.d-scroll thead th').all_text_contents()==['Препарат','10:00','14:00']
     assert p.evaluate("[JSON.stringify(last.r),$('sheet').innerHTML,JSON.stringify(bedGet('8'))]")==before
+    assert p.is_visible('#np-when') and not p.is_visible('#np-card')
+    p.locator('.np-slot').last.click()
+    assert p.evaluate("document.activeElement.hasAttribute('data-clock')&&document.activeElement.value==='14:00'")
     p.click('[data-desk="orders"]')
     p.locator('#ords [data-clock]').last.fill('15:10')
+    assert '15:10' in p.inner_text('#np-card .np-times')
     p.click('#desk-time')
     assert '15:10' in p.inner_text('#desk-hours') and '14:00' not in p.inner_text('#desk-hours')
-    for w in [1120,1280,1440,1920,390]:
+    assert not p.is_visible('#np-card')
+    p.click('[data-cot="22"]')
+    assert p.is_visible('#desk-hours') and 'Без времени' in p.inner_text('#desk-hours')
+    p.click('[data-cot="8"]')
+    assert p.is_visible('#desk-hours') and '15:10' in p.inner_text('#desk-hours')
+    p.emulate_media(media='print')
+    assert not p.is_visible('#desk-hours') and not p.is_visible('#np-card')
+    p.emulate_media(media='screen')
+    for w in [980,1120,1280,1440,1920,390]:
         p.set_viewport_size({'width':w,'height':800})
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),w
     assert not p.is_visible('#desk-time') and p.is_visible('#mobile-cards')
@@ -66,6 +83,8 @@ with sync_playwright() as pw:
     p.click('#tab-shift')
     p.click('#shift-calendar [data-step="-1"]')
     assert not p.is_visible('.d-preview')
+    assert p.is_disabled('#np-when')
+    p.click('#tab-calc')
     p.locator('.cot').press('Space')
     p.reload()
     assert p.locator('.cot').get_attribute('aria-pressed')=='false'

@@ -34,7 +34,8 @@ with sync_playwright() as pw:
  })"""),errors
  assert p.inner_text('#ward-count')=='22 / 22'
  assert p.inner_text('#shift').count('Черновик')==22
- p.click('[data-cot="22"]')
+ p.click('[data-pick="22"]')
+ p.click('.d-open')
  assert ev("!printOk&&last.r.entMl===56&&$('mlNa').value==='1.2'&&ordLast.list[0].clock==='11:00'")
  assert 'Было' in p.inner_text('#ords')
  p.fill('#total','158')

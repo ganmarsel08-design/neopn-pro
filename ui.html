@@ -670,7 +670,7 @@ main button:not([class]):hover{background:var(--pri2)}
  </svg>
 </button>
 <p class="side-note">Каждое назначение проверяет и подтверждает врач.<small id="ver"></small></p></aside>
-<div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
+<div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><div class="np" id="np-id"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
 <nav id="mobile-cards" class="noprint" aria-label="Карты детей">
  <button type="button" id="card-prev" aria-label="Предыдущий ребёнок" disabled>‹</button>
  <label><span id="card-caption" aria-live="polite">Выберите койку</span>
@@ -703,6 +703,8 @@ main button:not([class]):hover{background:var(--pri2)}
 </nav>
 <div id="ward-panel" class="noprint card" hidden></div>
 
+<div id="np-card" class="np noprint"></div>
+<section id="desk-hours" class="np noprint" hidden></section>
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
 <div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
@@ -718,10 +720,10 @@ main button:not([class]):hover{background:var(--pri2)}
  <div><span>В/в по расчёту</span><b id="ward-iv"></b></div>
  <button type="button" data-jump="steps">Расчёт питания ↓</button>
 </div>
-<div id="desk-extra" class="desk"></div></div>
+</div>
 <div id="desk-left">
 <button type="button" id="ward-alert" class="ward-issue" hidden data-jump="msgs"></button>
-<section id="desk-hours" class="desk" hidden></section>
+
 <div id="order-head"><h3>Препараты и инфузии</h3>
  <button type="button" data-jump="view-ino">Инотропы</button>
  <button type="button" data-jump="add-meds">Поиск</button>
@@ -791,7 +793,7 @@ main button:not([class]):hover{background:var(--pri2)}
  </div>
 </div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
-<div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="desk noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
+<div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="np noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
 <div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом. Готовый расчёт приготовления попадает в лист назначений на вкладке «Расчёт ПП» и входит в расчёт ПП после проверок (масса, пациент, число введений); заблокированный расчёт не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
@@ -927,7 +929,7 @@ function syncHours(box){
    }
    prnRefresh();
  }
- if($('admit').value)render();
+ if($('admit').value)render();else deskUpdate();
  bedQ();
 }
 for(const type of ['input','change'])document.addEventListener(type,changeClock,true);
@@ -1944,7 +1946,7 @@ function moveBed(from,to){if(calendarDay||bedView)return;
    localStorage.setItem('neopn.bedSel',bedCur);
    // Открытый пациент остаётся тем же, включая день истории и правки бланка.
    if(prnWho!==null)prnWho=prnWhoNow();
-   wardClose();wardSummary(last.o,last.r);bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
+   wardClose();wardSummary(last.o,last.r);deskUpdate();bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
   }
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}

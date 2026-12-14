@@ -595,129 +595,212 @@ main button:not([class]):hover{background:var(--pri2)}
  #shift .shift-t td.n{white-space:normal}
  #view-naz,#view-ino,#add-meds,#msgs{scroll-margin-top:58px}
 }
-#ward-tabs .desk,.desk{display:none}
+.np,.np-only,#ward-tabs .desk,#side nav .np-only,#ward-tabs .np-only{display:none}
 #desk-grid,#desk-info,#desk-left{display:contents}
-@media screen and (min-width:1120px){
- :root{--side:252px;--pri:#056f69;--pri2:#e5f5f1;--line:#d9e4e9}
-
- #ward-tabs .desk,.desk:not([hidden]){display:block}
- #ward-tabs button{padding:10px 0}
- #ward-tabs #desk-time[aria-pressed=true]{color:var(--pri);box-shadow:inset 0 -3px var(--pri);font-weight:bold}
- #ward-tabs:has(#desk-time[aria-pressed=true]) #ward-now{box-shadow:none;color:var(--ink)}
- #topbar{padding-block:14px}
- #ward-data{padding:12px 18px}
- #ward-tabs{margin:4px 0 12px}
- #inputs{padding:14px 18px}
- #desk-grid:not(.d-empty){display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,21vw,294px);gap:18px;margin-top:10px}
- #desk-grid:not(.d-empty) #desk-info{display:block;grid-area:1/2;border-left:1px solid var(--line);padding-left:17px}
- #desk-left{display:block;min-width:0}
- #desk-grid:has(#desk-hours:not([hidden])) :is(#order-head,#ords){display:none}
- #desk-grid #ward-fluid:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px 6px;margin:0;padding:0 0 14px}
- #ward-fluid>:is(div:first-child,button,#ward-bar){grid-column:1/-1}
- #ward-fluid>div:first-child b{font-size:23px}
- #ward-fluid #ward-bar{max-width:100%;height:9px;background:#7a97c3}
- #ward-fluid #ward-fill{background:#088676}
- #ward-fluid span{margin-bottom:3px}
- #ward-fluid button{padding:6px;background:#edf7f6;border:none;color:var(--pri)}
- #desk-extra button{margin:15px 0 7px}
- #desk-grid .ords-h{display:none}
- #desk-grid .ward-orders .ord-index,#desk-grid .ward-orders thead th:first-child{width:0;padding:0;font-size:0}
- #desk-grid .ward-orders .ord-t{padding-left:8px}
- #desk-grid .ward-orders .ord-i:not(.st-ok,.st-info) .ord-t{box-shadow:inset 3px 0 #b75b1e}
- #ward-calendar{display:grid;grid-template-columns:28px 1fr 28px}
+@media screen and (min-width:980px){
+ :root{--side:252px;--pri:#047972;--pri2:#e3f5f1;--line:#dce5ec;--bg:#f2f6f9;--ink:#172f42;--mut:#536b7f;--soft:#f5f8fb;--blue:#427aa7}
+ body{font-variant-numeric:tabular-nums}
+ body.np-schedule{--ink:#202e53;--mut:#566b89;--pri:#325dcc;--pri2:#e9efff;--line:#dce3f2;--bg:#f3f6fc;--blue:#7c63bf;background:var(--bg)}
+ body[data-pane=shift]{--ink:#183b35;--mut:#506d62;--pri:#14644e;--pri2:#e1f1e6;--line:#dce5dd;--bg:#f4f6f0;--blue:#b67922;--soft:#f4f7f3;background:var(--bg)}
+ #side{background:#102d40}
+ #side>.brand{order:-2}
+ #side>.brand>b{display:block;font-size:14px;color:#d1e1eb;font-weight:400;line-height:1.45}
+ #side nav{order:-1;gap:2px}
+ #side nav button{font-size:14px;font-weight:600;gap:10px}
+ #side nav button.on{color:#85eee2}
+ #side nav button svg{display:block}
+ #side .ward-label{font-size:16px}
+ #side .np-logo{display:block;margin-bottom:12px}
+ #side .np-logo .brand{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.7px;font-weight:700;margin:0;padding:0;color:white;white-space:nowrap}
+ #side .np-logo .brand span{color:#72e1cb}
+ #side .np-logo .logo{display:grid;place-items:center;background:#64d9c5;width:38px;height:38px;color:#123848;border-radius:12px}
+ #side nav .np-only{display:flex}
+ #ward-calendar{display:grid;grid-template-columns:28px minmax(0,1fr) 28px}
  #ward-calendar input{width:100%;padding:3px}
  #ward-calendar button[data-step="0"]{grid-column:1/-1;height:25px}
- body[data-pane="shift"] :is(#ward-tabs,#newpt,#sec-sub),body:not([data-pane="calc"]) #ward-tabs .desk{display:none}
- #view-shift .shift-bar{display:flex;align-items:center;gap:7px;justify-content:flex-end;flex-wrap:wrap;background:transparent;border:0;margin:0;padding:0}
- #shift-calendar{float:left;margin:0 8px 8px 0}
+ #side .ward-key{font-size:11px}
+ main,#topbar{max-width:1440px;margin-inline:auto;padding-inline:clamp(16px,1.85vw,30px)}
+ #topbar{padding-block:16px 10px;background:var(--bg)}
+ #topbar .tb-act{gap:10px}
+ #topbar #print{background:var(--pri);font-size:15px}
+ #ward-date{font-weight:600}
+ body[data-pane=calc] :is(#np-id,#np-card),#desk-list,body.np-schedule #desk-hours:not([hidden]){display:block}
+ body[data-pane=calc] #ward-title,body[data-pane=calc] #ward-data,body.np-schedule #np-card,body.np-schedule #ward-tabs,body[data-pane=shift] :is(#ward-tabs,#topbar),#desk-info,#ward-fluid:not([hidden]){display:none}
+ #ward-tabs{align-items:stretch;gap:clamp(10px,1.3vw,23px);margin:0 0 16px;flex-wrap:wrap;row-gap:0}
+ #ward-tabs button,#ward-tabs .np-only{padding:10px 0 12px;font-weight:600;color:var(--mut);gap:6px;font-size:14px}
+ body[data-pane=calc] #ward-tabs .desk,body[data-pane=calc] #ward-tabs .np-only,body[data-pane=calc] #ward-tabs button svg{display:flex;color:inherit}
+ #ward-tabs button.on,#ward-tabs button:hover{color:var(--pri)}
+ #ward-tabs #desk-time{order:2}
+ #ward-tabs button:not(.on) svg{color:var(--mut)}
+ #ward-tabs #ward-history,#ward-tabs #tab-mon,#ward-tabs #tab-prn{order:3}
+ #inputs{padding:16px 20px;margin-top:22px}
+ #inputs #order-head,#inputs #kos,#inputs #carry-box,#inputs #span-card,#shift{scroll-margin-top:130px}
+ #inputs #bedinfo.routine{display:none}
+ #inputs #span-card{padding:6px 12px}
+ #order-head h3{font-size:17px}
+ #desk-grid .ords-h{display:none}
+ #np-card{margin-bottom:16px}
+ .np{color:var(--ink);font:15px/1.42 Inter,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+ .np :is(h1,h2,h3,small,p){font-family:inherit;margin:0;line-height:1.35}
+ .np small{font-size:13px;color:var(--mut);font-weight:400}
+ .np svg{vertical-align:middle;flex:none}
+ .np button{font:inherit;color:inherit;background:none;border:none;padding:0;margin:0;cursor:pointer;border-radius:7px}
+ .np button:focus-visible{outline:3px solid #dba43a;outline-offset:1px}
+ .np button:hover{color:var(--pri);background:var(--pri2)}
+ .np h1,.np h2,#topbar .np h2{font:700 clamp(23px,2vw,29px)/1.18 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-1px}
+ .np h3{font-size:19px;letter-spacing:-.55px;color:var(--ink)}
+ .np-line,.np-between,.np-head,.np-identity,.np-head h3,.np-flow,.np-tag,.np-filters,.np-track,.np-free{display:flex;align-items:center;gap:11px}
+ .np-line,.np-free{flex-wrap:wrap;gap:6px 12px}
+ .np-between,.np-head{justify-content:space-between}
+ .np-identity>div:last-child{min-width:0}
+ .np-identity small{display:block;margin-top:5px}
+ .np-bed{border-radius:12px;padding:7px 14px;line-height:1.2;background:var(--pri2);color:var(--pri);font-weight:700;text-align:center;font-size:24px;flex:none;border:1px solid #267b741c}
+ .np .np-bed small{color:inherit;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.6px;margin:0}
+ .np-tag{display:inline-flex;background:var(--pri2);color:var(--pri);padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap;border-radius:20px}
+ .np-warm{color:#89500a;background:#fff2d8}
+ .np-panel{border-radius:14px;border:1px solid var(--line);min-width:0;background:white;overflow:hidden}
+ .np-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:14px 4px;margin-bottom:16px}
+ .np .np-metric{padding:1px 17px;text-align:left;border-radius:0}
+ .np-metric+.np-metric{border-left:1px solid var(--line)}
+ .np-metric strong{font-size:clamp(18px,1.65vw,25px);letter-spacing:-.7px;line-height:1.3}
+ .np-metric small{display:block;font-size:14px;margin-bottom:5px}
+ .np-unit{font-size:14px;color:var(--mut);font-weight:400;letter-spacing:0}
+ .np-two,.np-split,.np-ward{display:grid;gap:18px;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);align-items:start}
+ .np-stack{display:grid;gap:17px;min-width:0;grid-template-columns:minmax(0,1fr)}
+ .np-head{padding:11px 18px;min-height:54px}
+ .np-head svg{color:var(--pri)}
+ .np .np-link{color:var(--pri);font-weight:650;font-size:14px;padding:5px}
+ .np-pad{padding:0 19px 18px}
+ .np .np-empty{display:block;padding:18px 20px;color:var(--mut)}
+ .np-blank,.np .np-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 15px;background:var(--pri2);color:var(--pri);border-radius:10px}
+ .np .np-note{display:inline-flex;background:#fff7e7;color:#74480d;border:1px solid #f0ddb8;font-size:14px;margin:0 8px 14px 0;max-width:100%}
+ .np .np-warning{display:block;color:#874d09;font-size:12px;font-weight:500;margin:4px 0}
+ .np table{width:100%;border-collapse:collapse;text-align:left;font:14px/1.42 Inter,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+ .np :is(td,th){padding:10px 14px;border:0;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+ .np tr:last-child td{border-bottom:0}
+ .np th{font-size:13px;color:var(--mut);font-weight:500;background:var(--soft);padding-block:8px}
+ .np-meds td{height:50px}
+ .np-meds :is(th,td):first-child{padding-left:18px}
+ .np-meds :is(th,td):last-child{padding-right:16px;min-width:82px}
+ .np .np-dose,.np .np-times{text-align:left;min-height:28px}
+ .np .np-times{color:var(--pri);font-weight:600;font-size:13px}
+ .np-time{display:inline-block;font-size:13px;font-weight:650;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 7px;margin:2px 3px 2px 0}
+ .np-total{margin:1px 0 16px}
+ .np-total strong{font-size:23px;letter-spacing:-.5px}
+ .np-bar{display:flex;gap:3px;height:12px;overflow:hidden;margin:12px 0}
+ .np-bar i{background:var(--pri);border-radius:4px}
+ .np-bar i+i{flex:1;background:var(--blue)}
+ .np-legend{font-size:13px;margin:7px 0 16px}
+ .np-legend span:before{content:"";display:inline-block;margin-right:6px;border-radius:50%;width:9px;height:9px;background:var(--pri)}
+ .np-legend span+span:before{background:var(--blue)}
+ .np-flow{border-top:1px solid var(--line);padding:13px 0}
+ .np-flow:last-child{padding-bottom:0}
+ .np-flow span{color:var(--pri);background:var(--pri2);width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
+ .np-flow small{display:block;margin-top:3px}
+ .np-flow strong{margin-left:auto}
+ #desk-sample .np-line{margin-top:8px}
+ .np-plot{padding:0 18px 15px;color:var(--pri)}
+ .np-plot svg{width:100%;height:82px}
+ .np-plot small{font-size:12px}
+ body:is([data-pane=shift],.np-schedule){padding-left:0}
+ body:is([data-pane=shift],.np-schedule) #side{position:static;background:white;color:var(--ink);width:100%;height:auto;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 30px;padding:0 26px;border-bottom:1px solid var(--line);overflow:visible}
+ body:is([data-pane=shift],.np-schedule) #side>div:not(.brand),body:is([data-pane=shift],.np-schedule) #side :is(.cot,.side-note,.brand>b){display:none}
+ body:is([data-pane=shift],.np-schedule) #side .np-logo .brand{color:inherit}
+ body:is([data-pane=shift],.np-schedule) #side :is(.brand,.np-logo){margin:0;padding:0}
+ body:is([data-pane=shift],.np-schedule) #side nav{flex-direction:row;gap:22px;height:64px}
+ body:is([data-pane=shift],.np-schedule) #side nav button{height:100%;width:auto;border-radius:0;padding:0;color:inherit;white-space:nowrap}
+ body:is([data-pane=shift],.np-schedule) #side nav button svg{display:none}
+ body:is([data-pane=shift],.np-schedule) #side nav button.on{background:none;box-shadow:inset 0 -3px var(--pri)}
+ body[data-pane=shift] #side{background:#103d35;color:white;--pri:#a5e9bd}
+ body[data-pane=shift] #side .logo{background:#d1f2cc;color:#194936}
+ body[data-pane=shift] #side .brand span{color:#a5e9bd}
+ body.np-schedule #side .logo{background:var(--pri);color:white}
+ body.np-schedule #side .brand span{color:var(--pri)}
+ body.np-schedule #side #tab-calc{box-shadow:none}
+ body.np-schedule #side #np-when{box-shadow:inset 0 -3px var(--pri);color:var(--pri)}
+ body.np-schedule #side>div:has(#ward-beds){display:block;width:100%;border-top:1px solid var(--line)}
+ body.np-schedule #side :is(.ward-key,.ward-label,#ward-calendar){display:none}
+ body.np-schedule #ward-beds{display:flex;align-items:center;gap:6px;min-height:61px}
+ body.np-schedule #side .ward-hall{margin:0 4px 0 0;color:var(--mut);white-space:nowrap;font-size:12px;letter-spacing:0;text-transform:none}
+ body.np-schedule #side .ward-row{flex:7}
+ body.np-schedule #side .ward-row:not(:last-child){margin-right:12px}
+ body.np-schedule #side .ward-row:last-child{flex:1}
+ body.np-schedule #side .ward-row button{color:var(--mut);border-color:var(--line)}
+ body.np-schedule #side .ward-row button.filled{color:var(--pri);background:var(--pri2);border-color:transparent}
+ body.np-schedule #side .ward-row button[aria-pressed=true]{color:white;background:var(--pri)}
+ .np-split{grid-template-columns:minmax(0,1fr) minmax(300px,29%);margin:12px 0}
+ .d-scroll{overflow:auto}
+ .d-scroll :is(th,td){min-width:68px;font-size:13px;text-align:center;border-right:1px solid var(--line);padding:6px 3px}
+ .d-scroll :is(th,td):first-child{position:sticky;left:0;text-align:left;min-width:152px;max-width:210px;padding-left:16px;font-weight:650}
+ .d-scroll tbody th{background:white;color:var(--ink);height:56px}
+ .d-scroll th small{display:block}
+ .np-slot{display:inline-block;padding:5px 7px;background:var(--pri2);color:var(--pri);border-radius:7px}
+ .np-stripe{background:repeating-linear-gradient(125deg,#e8eafa,#e8eafa 7px,#f0f2fd 7px,#f0f2fd 14px);padding:7px;border-radius:5px;color:#485596;font-weight:650}
+ .np-feeds td{height:68px}
+ #view-shift{padding-top:12px}
+ #shift-calendar{float:left;margin:0 10px 9px 0}
+ #shift-calendar input{width:142px}
+ #view-shift .shift-bar{background:none;border:0;margin:0;padding:0;display:flex;justify-content:flex-end;gap:7px}
+ #view-shift .shift-bar p{display:none}
  #desk-list{clear:both}
- #desk-list .d-beds td{padding-block:7px}
- #desk-list .d-beds button,#desk-extra button{background:transparent;border:0;padding:3px 0;text-decoration:none}
- #desk-list .d-beds button{color:var(--ink)}
- #desk-list .d-filters button[aria-pressed=true]{color:#065b52;background:var(--pri2);border-color:transparent}
- #desk-list .d-filters button{font-size:13px;padding:7px 9px}
- #desk-list .d-open{color:white;background:var(--pri)}
- #span-card{padding:5px 10px}
- #desk-extra #desk-sample b{white-space:nowrap}
- #desk-grid .d-scroll td b{white-space:normal;overflow-wrap:anywhere}
- #desk-grid .d-scroll td{min-width:85px}
- #desk-grid .d-scroll th:first-child{z-index:1}
- #desk-grid .ward-orders th{background:#eff5f8}
- #desk-grid .ward-orders :is(td,th){font-size:13px}
- #desk-grid .ward-orders th:nth-child(3){width:10%}
- #desk-grid .ward-orders th:nth-child(4){width:29%;min-width:147px}
- #desk-grid .ward-orders th:nth-child(5){width:15%}
- #desk-grid .ward-orders .ord-n input:not([type=checkbox]){max-width:100%}
- #desk-grid .ward-orders tfoot td{background:#f2f8f8}
- #desk-grid .time-item{gap:2px}
- #desk-grid .time-item input{width:108px;font-size:13px}
- #desk-grid .ord-clock button{font-size:12px;padding:5px}
- #desk-grid #order-head h3{font-size:16px}
- #desk-grid #order-head button{padding:6px 9px}
- .desk{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
- .desk button{font:600 13px Inter,Arial,sans-serif;color:var(--pri);border:none;border-radius:6px;padding:5px 0;background:none;cursor:pointer}
- .desk button:hover{text-decoration:underline}
- .desk small{display:block;font-size:12px;color:var(--mut);font-weight:400}
- .desk .d-warn{color:#874d09}
- .desk .hist{display:block;margin:8px 0}
- .desk .hist svg{width:100%;height:auto;max-height:134px}
- #desk-sample div,.d-feeds,.d-head,.d-filters,.d-pair{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
- #desk-sample div{margin-top:8px;font-size:13px;gap:6px 12px}
- .d-head,.d-pair{justify-content:space-between}
- .d-head strong{font-size:18px}
- .d-scroll{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px}
- .desk table{border-collapse:collapse;width:100%;font:13px/1.45 Inter,Arial,sans-serif;color:var(--ink);text-align:left}
- .desk :is(th,td){background:white;padding:10px 9px;border:none;border-bottom:1px solid var(--line);text-align:left}
- .desk thead th{font-weight:500;color:#506675;background:#eff5f8}
- .d-scroll :is(th,td):not(:first-child){min-width:86px;max-width:180px;border-left:1px solid var(--line);text-align:center}
- .d-scroll th:first-child{min-width:165px;position:sticky;left:0;box-shadow:1px 0 var(--line)}
- .d-scroll td b{background:var(--pri2);color:#05544e;padding:5px;display:inline-block;border-radius:5px}
- .d-feeds,.d-pair{padding:14px 0}
- .d-feeds div{padding:5px 9px;background:#f2f7fa;border-radius:6px;font-size:13px}
- #desk-list:not(:empty){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start;gap:16px;margin:14px 0}
- #desk-list section{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
- .d-filters{gap:2px;padding:10px}
- .d-filters button{padding:8px;font-weight:500;color:var(--mut)}
- .d-filters button[aria-pressed=true]{color:#065b52;background:var(--pri2);font-weight:600}
- .d-filters button:last-child{margin-left:auto}
- .d-beds tr[data-pick]{cursor:pointer}
- .d-beds tr:hover td{background:#f2f8f8}
- .d-beds tr.d-on td{background:#e0f3ef}
- .d-beds tr.d-on td:first-child{box-shadow:inset 3px 0 var(--pri)}
- .d-beds button{color:var(--ink);padding:2px 0;text-align:left}
- .d-beds td:first-child,.d-beds th:first-child{padding-left:16px}
- .d-beds td:last-child{white-space:nowrap}
- .d-preview{padding:17px;position:sticky;top:86px}
- .d-preview .d-open{background:var(--pri);color:white;width:100%;padding:11px}
- .d-preview h4{margin:16px 0 8px}
- .d-preview table{table-layout:fixed}
- .d-preview :is(th,td){padding:8px 4px}
- #desk-list>small{grid-column:1/-1}
- #desk-list p{padding:0 15px}
- #view-shift .shift-bar p,#bedinfo.routine{display:none}
-
- #view-shift #shift-detail{scroll-margin-top:95px}
- @media(max-width:1270px){
-  #desk-grid .ward-orders th:nth-child(4){width:147px}
-  #desk-grid .ward-orders th:nth-child(5){width:74px}
-  #desk-grid .ward-orders th:last-child{width:76px}
-  #desk-grid #order-head h3{width:100%}
-  #desk-grid:not(.d-empty){gap:10px;grid-template-columns:minmax(0,1fr) 205px}
-  .desk :is(th,td){padding:8px 4px}
- }
+ .np-title{padding:10px 0 14px}
+ .np-ward{grid-template-columns:minmax(0,1.66fr) minmax(353px,1fr);gap:19px;margin-bottom:14px}
+ .np-roombar{padding:13px 16px}
+ .np-filters{padding:4px;gap:2px;background:#e4eae1;border-radius:10px}
+ .np-roombar .np-filters{background:var(--soft)}
+ .np .np-filter{padding:7px 14px;font-size:14px}
+ .np-filter[aria-pressed=true]{background:white;font-weight:650;box-shadow:0 1px 4px #16325922;color:var(--pri)}
+ .np .d-beds :is(td,th){padding:7px 10px}
+ .np .d-beds td{height:44px}
+ .np .d-beds td:first-child{font-weight:650}
+ .np .d-beds :is(td,th):first-child{padding-left:16px}
+ .d-beds .np-tag{font-size:12px;padding:4px 9px}
+ .d-beds tbody tr{cursor:pointer}
+ .d-beds tr:hover td{background:var(--soft)}
+ .d-beds tr.d-on td{background:var(--pri2)}
+ .d-beds tr.d-on td:first-child{box-shadow:inset 4px 0 var(--pri)}
+ .np .np-name{text-align:left;font-weight:650;max-width:100%;overflow-wrap:anywhere}
+ .np-track span{width:clamp(30px,4.5vw,70px);height:6px;background:#e8eeea;border-radius:6px}
+ .np-track i{background:#59947a;border-radius:6px;display:block;height:100%}
+ .np-free{gap:6px;padding:12px 16px;border-top:1px solid var(--line)}
+ .np .np-freebed{font-size:13px;color:var(--pri);padding:4px}
+ .d-preview{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+ .d-preview .np-identity{padding:16px 18px;border-bottom:1px solid var(--line)}
+ .d-preview .np-identity h2{font-size:24px}
+ .np-trio{display:flex;justify-content:space-between;padding:12px 18px 3px}
+ .np-trio b{display:block;font-size:18px}
+ .np-preview-food{padding:12px 18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+ .np-preview-food .np-between+.np-between{font-size:14px;margin-top:10px}
+ .np-preview-food .np-bar{height:10px}
+ .d-preview .np-meds :is(td,th){padding:7px 8px;font-size:13px;height:36px}
+ .d-preview .np-meds :is(td,th):first-child{padding-left:17px}
+ .d-preview .np-time{background:none;border:0;padding:0 2px;margin:0;font-size:12px}
+ .np-open{padding:14px 18px}
+ .np button.d-open{background:var(--pri);color:white;font-weight:650;padding:10px;width:100%}
+ #shift{margin-top:10px;overflow:auto}
+ #view-shift #shift-detail{scroll-margin-top:90px}
 }
-@media screen and (min-width:1120px){
- #shift-calendar input{width:138px}
- #desk-list .d-preview{max-height:calc(100vh - 105px);overflow:auto}
- #desk-list .d-beds button{padding:5px 0}
- #desk-list .d-beds th:first-child{width:74px;white-space:nowrap}
- #desk-list .d-beds tbody td:nth-child(2){overflow-wrap:anywhere}
- #desk-list .d-beds tbody td:nth-child(2) button{overflow-wrap:anywhere;max-width:100%}
- #desk-list .d-beds tr td{padding-block:6px}
- #desk-list .d-filters button{border-radius:6px}
- #desk-grid .ward-orders .ord-clock input{max-width:100%}
+@media screen and (min-width:980px) and (max-width:1220px){
+ :root{--side:228px}
+ main,#topbar{padding-inline:14px}
+ #side{padding-inline:12px}
+ #ward-tabs{gap:0 12px}
+ #ward-tabs button{font-size:13px}
+ .np-two,.np-split,.np-ward{gap:12px}
+ .np-two{grid-template-columns:minmax(0,1.18fr) minmax(0,.92fr)}
+ .np .np-metric{padding-inline:9px}
+ .np .np-metric small{font-size:12px}
+ .np :is(td,th),.np .d-beds :is(td,th){padding:8px 4px;font-size:13px}
+ .np .np-meds :is(td,th):first-child{padding-left:10px}
+ .np-head{padding-inline:11px}
+ .np .np-link,.np .np-filter{font-size:13px;padding:5px}
+ .np-track span{display:none}
+ .np h3{font-size:16px}
+ .np-plot small{font-size:10px}
+ .np .np-plot .np-between{gap:2px}
+ .np .np-flow,.np-pad{font-size:13px;gap:6px}
+ .np .np-flow span{display:none}
 }
-
 @media screen and (min-width:980px){
  #side .cot{display:block;max-width:226px;margin:auto;cursor:pointer;background:none;border:0;border-radius:10px;padding:0}
  #side .cot:focus-visible{outline:2px solid #71dfd4;outline-offset:2px}
@@ -740,6 +823,39 @@ main button:not([class]):hover{background:var(--pri2)}
  #side .brand{padding-bottom:0}
  #side .round-date{margin-block:4px}
  #side .cot svg{max-height:clamp(85px,calc(100vh - 546px),125px)}
+}
+@media screen and (min-width:980px){
+ body[data-pane=shift] #side .np-logo .brand{color:white}
+ #ward-tabs button svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+ #ward-tabs button{white-space:nowrap;font-size:clamp(12px,1vw,14px)}
+ #ward-tabs{gap:0 clamp(9px,1.1vw,20px)}
+ .np-blank{margin-bottom:14px}
+ .np-facts{display:none}
+ .np-schedule #np-id{display:flex!important;align-items:center;gap:5px 30px;flex-wrap:wrap}
+ .np-schedule #np-id .np-facts{display:block;font-size:14px;color:var(--mut);font-weight:500}
+ .np-schedule #desk-hours{min-height:calc(100vh - 235px)}
+ .np button.np-slot{display:inline-block;padding:6px;background:var(--pri2);color:var(--pri);font-weight:650;border-radius:7px;overflow-wrap:normal}
+ .np button.np-slot:hover{background:var(--pri);color:white}
+ .np button.np-rx{text-align:left;font-weight:650}
+ .np button.np-rx:hover{text-decoration:underline}
+ #patient-fields,#msgs,#steps{scroll-margin-top:125px}
+ body.np-schedule #side #tab-calc{background:none}
+ #np-card .np-blank+.np-metrics{margin-top:12px}
+}
+@media screen and (min-width:980px){
+ .np-meds td:nth-child(3){overflow-wrap:normal}
+ .np-meds td:first-child{word-break:normal;hyphens:auto}
+ #ward-tabs .np-only{font-size:clamp(12px,1vw,14px)}
+}
+@media screen and (min-width:980px) and (max-width:1340px){
+ body[data-pane=calc] #ward-tabs button svg{display:none}
+ #ward-tabs{justify-content:space-between;gap:0 6px}
+}
+@media screen and (min-width:980px) and (max-width:1110px){
+ body.np-schedule #side .ward-row{gap:3px}
+ body.np-schedule #side .ward-hall{font-size:11px}
+ body.np-schedule #side .ward-row:not(:last-child){margin-right:3px}
+ body.np-schedule #side .ward-row button{padding:0}
 }
 
 </style></head><body>
@@ -816,7 +932,7 @@ main button:not([class]):hover{background:var(--pri2)}
  </svg>
 </button>
 <p class="side-note">Каждое назначение проверяет и подтверждает врач.<small id="ver"></small></p></aside>
-<div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
+<div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><div class="np" id="np-id"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
 <nav id="mobile-cards" class="noprint" aria-label="Карты детей">
  <button type="button" id="card-prev" aria-label="Предыдущий ребёнок" disabled>‹</button>
  <label><span id="card-caption" aria-live="polite">Выберите койку</span>
@@ -849,6 +965,8 @@ main button:not([class]):hover{background:var(--pri2)}
 </nav>
 <div id="ward-panel" class="noprint card" hidden></div>
 
+<div id="np-card" class="np noprint"></div>
+<section id="desk-hours" class="np noprint" hidden></section>
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
 <div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
@@ -864,10 +982,10 @@ main button:not([class]):hover{background:var(--pri2)}
  <div><span>В/в по расчёту</span><b id="ward-iv"></b></div>
  <button type="button" data-jump="steps">Расчёт питания ↓</button>
 </div>
-<div id="desk-extra" class="desk"></div></div>
+</div>
 <div id="desk-left">
 <button type="button" id="ward-alert" class="ward-issue" hidden data-jump="msgs"></button>
-<section id="desk-hours" class="desk" hidden></section>
+
 <div id="order-head"><h3>Препараты и инфузии</h3>
  <button type="button" data-jump="view-ino">Инотропы</button>
  <button type="button" data-jump="add-meds">Поиск</button>
@@ -937,7 +1055,7 @@ main button:not([class]):hover{background:var(--pri2)}
  </div>
 </div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
-<div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="desk noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
+<div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="np noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
 <div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом. Готовый расчёт приготовления попадает в лист назначений на вкладке «Расчёт ПП» и входит в расчёт ПП после проверок (масса, пациент, число введений); заблокированный расчёт не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
@@ -5423,8 +5541,32 @@ function initMobileCards(){
  $('card-jump').onchange=e=>open(e.target.value);
 }
 
+// Desktop presentation reads the same form values, calculated totals and order rows as the editor.
+const neoUI=(()=>{
+const paths={
+ heart:'M20 6C17 2 13 4 12 7C10 3 6 3 4 6Q0 11 12 21Q24 11 20 6 M4 12h4l2-3 3 6 2-3h5',
+ drop:'M12 2Q5 11 5 14a7 7 0 0 0 14 0Q19 11 12 2ZM9 15q0 2 2 2',
+ chart:'M3 3v18h18M6 15l4-5 4 3 6-8',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ cal:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
+ clock:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2',
+ med:'M4 13l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7ZM8 9l7 7',
+ file:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6',
+ arr:'M4 12h16m-6-6 6 6-6 6',
+ close:'M6 6l12 12M6 18 18 6',warn:'M12 3 2 21h20ZM12 10v4m0 3v.1',
+ tick:'M4 12l5 5L20 6',
+ bed:'M3 6v14m18 0v-6a3 3 0 0 0-3-3H9v6m-6 0h18M6 11a1 1 0 1 0 0 .1',
+ flask:'M9 3h6m-5 0v7l-6 9q0 2 2 2h12q2 0 2-2l-6-9V3M8 14h8',
+ pump:'M6 3h12v15H6zM9 6h6v5H9zM9 14h.1M13 14h2M12 18v4',
+ person:'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9M4 21q0-6 8-6t8 6',
+ list:'M4 4h16v16H4zM9 4v16M4 9h16M4 14h16'
+}
+const icon=(n,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'
+const brand='<div class="brand"><div class="logo">'+icon('heart',29)+'</div><div>NeoPN <span>Pro</span></div></div>'
+return {icon,brand};
+})();
 // Presenter only. The calculator, the editable rows and the printed sheet remain authoritative.
-const deskWide=matchMedia('(min-width:1120px)');
+const deskWide=matchMedia('(min-width:980px)');
 function deskInit(){
  const cot=document.querySelector('#side .cot'),scene=cot.querySelector('svg');
  const wide=scene.getAttribute('viewBox'),pref='neopn.ui.cotDoctor';
@@ -5439,17 +5581,67 @@ function deskInit(){
   setDoctor(visible);
   try{localStorage.setItem(pref,visible?'on':'off')}catch{}
  };
+ const {icon,brand}=neoUI;
+ document.querySelector('#side>.brand').insertAdjacentHTML('afterbegin','<div class="np np-logo">'+brand+'</div>');
+ $('tab-calc').innerHTML=icon('person')+'Карта ребёнка';
+ $('tab-shift').innerHTML=icon('grid')+'Сводка смены';
+ $('tab-shift').insertAdjacentHTML('afterend','<button class="np-only" id="np-when" type="button">'+icon('clock')+'Расписание</button>');
+ $('np-when').onclick=()=>{
+  if(!$('view-shift').hidden){
+   const target=$('desk-list').querySelector('.d-open');
+   if(!target)return;
+   target.click();
+  }else if($('inputs').hidden)show('calc');
+  if(!$('inputs').hidden)deskMode(true);
+ };
+ const tabs=$('ward-tabs');
+ const jump=tabs.querySelector('[data-jump]');
+ jump.insertAdjacentHTML('afterend','<button class="np-only" type="button" data-np="orders">'+icon('med')+'Препараты</button>');
+ for(const [b,key] of [[jump,'drop'],[$('ward-now'),'grid'],[$('desk-gas'),'flask'],[$('ward-trend'),'chart'],[$('desk-time'),'clock']]){
+  b.insertAdjacentHTML('afterbegin',icon(key,17));
+ }
+ $('ward-now').onclick=()=>{
+  if(bedView||calendarDay||activeShift()!==today())chooseDate(activeShift());
+  show('calc');
+ };
  $('desk-time').onclick=()=>{wardClose();deskMode($('desk-hours').hidden)};
  $('desk-gas').onclick=()=>{$('kos').open=true;$('kos').scrollIntoView({block:'center'})};
- $('desk-grid').addEventListener('click',e=>{
-  const a=e.target.closest('[data-desk]');
-  if(!a)return;
-  switch(a.dataset.desk){
-   case 'orders':deskMode(false);break;
-   case 'gas':$('desk-gas').click();break;
-   case 'trend':$('ward-trend').click();break;
-   case 'feed':$('enteral').focus();break;
+ // Keep the timeline open while using its own horizontal bed selector.
+ for(const button of $('ward-beds').querySelectorAll('[data-cot]')){
+  const select=button.onclick;
+  button.onclick=event=>{
+   const keep=document.body.classList.contains('np-schedule');
+   select.call(button,event);
+   if(keep&&!$('inputs').hidden)deskMode(true);
+  };
+ }
+ document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-np],button[data-desk]');
+  if(!button)return;
+  const key=button.dataset.np||button.dataset.desk;
+  if(key==='trend'&&document.body.classList.contains('np-schedule'))deskMode(false);
+  if(key==='schedule'){wardClose();deskMode(true);return}
+  if(key==='orders'&&button.dataset.desk){deskMode(false);window.scrollTo(0,0);return}
+  if(key==='summary'){show('shift');return}
+  if(key==='openSchedule'){$('np-when').click();return}
+  if(key==='card'){show('calc');return}
+  if(key==='openCalc'){document.querySelector('#side [data-cot="'+button.dataset.bednum+'"]')?.click();return}
+  if(key==='list'){$('shift').scrollIntoView({block:'start'});return}
+  if(key==='edit'){editOrder(button.dataset.key);return}
+  if(key==='clock'){
+   const target=[...$('ords').querySelectorAll('[data-hours]')].find(node=>node.dataset.hours===button.dataset.key);
+   if(target){
+    const field=[...target.querySelectorAll('input')].find(i=>button.dataset.at&&i.value===button.dataset.at)||target.querySelector('input');
+    target.scrollIntoView({block:'center'});field?.focus({preventScroll:true});
+   }
+   return;
   }
+  if(key==='trend'){$('ward-trend').click();if(!$('ward-panel').hidden)$('ward-panel').scrollIntoView({block:'center'});return}
+  if(key==='add'){document.querySelector('#order-head [data-jump="add-meds"]').click();return}
+  if(key==='gas'){$('desk-gas').click();return}
+  if(key==='feed'){$('enteral').scrollIntoView({block:'center'});$('enteral').focus({preventScroll:true});return}
+  const dest={orders:'order-head',food:'steps',patient:'patient-fields',alerts:'msgs',carry:'carry-box',period:'span-card'}[key];
+  if(dest)$(dest).scrollIntoView({block:'start'});
  });
  deskWide.addEventListener('change',()=>{
   deskMode(false);
@@ -5460,100 +5652,196 @@ function deskInit(){
  });
 }
 function deskMode(active){
- $('desk-time').setAttribute('aria-pressed',String(active));
- $('desk-hours').hidden=!active;
- if(active)deskSchedule();
+ const on=active&&deskWide.matches;
+ document.body.classList.toggle('np-schedule',on);
+ $('desk-time').setAttribute('aria-pressed',String(on));
+ $('desk-hours').hidden=!on;
+ $('np-when').setAttribute('aria-pressed',String(on));
+ if(!on&&$('view-shift').hidden)$('np-when').disabled=false;
+ if(on){deskUpdate();window.scrollTo(0,0)}
 }
-function deskSchedule(){
- const list=ordLast.list,slots=list.map(ordSchedule);
- const times=[...new Set(slots.flat())].sort();
- const span=$('admit').value;
- const origin=span||'00:00';
- times.sort((a,b)=>Number(a<origin)-Number(b<origin)||a.localeCompare(b));
- const noTime=slots.some(t=>!t.length);
- const cols=[...times,...(noTime?['']:[])];
- const rows=list.map((x,i)=>{
-  const warn=[timeWarning(x),!['info','ok'].includes(x.state)?x.reason:''].filter(Boolean).join(' ');
-  return '<tr><th scope="row">'+esc(x.name)+'<small>'+esc(ORD_ROUTE_RU[x.route]||'')+(x.kind==='cont'?' · начало инфузии':'')+'</small>'+
-   (warn?'<small class="d-warn">'+esc(warn)+'</small>':'')+'</th>'+
-   cols.map(t=>{
-    const count=t?slots[i].filter(h=>h===t).length:Number(!slots[i].length);
-    return '<td>'+(count?'<b>'+esc(x.dose||'Доза не указана')+'</b>'+(count>1?'<small class="d-warn">Повтор времени</small>':''):'')+'</td>';
-   }).join('')+'</tr>';
+function npButton(key,text,cls='np-link',attrs=''){
+ return '<button type="button" class="'+cls+'" data-np="'+key+'" '+attrs+'>'+text+'</button>';
+}
+function npHead(symbol,label,action=''){
+ return '<div class="np-head"><h3>'+neoUI.icon(symbol,20)+label+'</h3>'+action+'</div>';
+}
+function npNumber(value,unit){
+ return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
+}
+function npIdentity(b,name,card,ga,tag){
+ const room=b==='22'?'Отдельная палата':b?'Зал '+Math.ceil(+b/7):'';
+ return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед'].filter(Boolean).join('　·　'))+'</small></div></div>';
+}
+function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
+function npGraph(b,card,day,weight){
+ const h=histGet(b),points=[];
+ if(card&&h?.card===card&&Number.isFinite(Date.parse(day+'T00:00Z'))){
+  for(let i=6;i>=0;i--){
+   const s=addDate(day,-i),v=n(i?h.days?.[s]?.w:weight);
+   if(v>0)points.push({s,i:6-i,v});
+  }
+ }
+ const first=points.find(t=>t.i===5),now=points.find(t=>t.i===6);
+ const delta=first&&now?now.v-first.v:null;
+ const change=delta===null?'—':(delta>0?'+':'')+f(delta)+' г';
+ const none='<small class="np-empty">Для графика нужны измерения за два дня</small>';
+ if(points.length<2)return {change,chart:none};
+ const values=points.map(t=>t.v),lo=Math.min(...values),range=Math.max(...values)-lo;
+ const coords=points.map(t=>[10+400*(t.i-points[0].i)/(points.at(-1).i-points[0].i),range?62-48*(t.v-lo)/range:38]);
+ const line=coords.join(' ');
+ return {change,chart:'<div class="np-plot"><svg role="img" aria-label="Масса в граммах" viewBox="0 0 420 78" preserveAspectRatio="none">'+
+  '<path d="M10 14H410M10 38H410M10 62H410" stroke="var(--line)" stroke-dasharray="4 4"/>'+
+  '<polygon points="10,76 '+line+' 410,76" fill="currentColor" opacity=".08"/><polyline points="'+line+'" stroke="currentColor" fill="none" stroke-width="2.6"/>'+
+  coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===coords.length-1?5:3.3)+'" stroke="currentColor" stroke-width="2" fill="'+(i===coords.length-1?'currentColor':'white')+'"><title>'+esc(dayDm(points[i].s))+' · '+f(points[i].v)+' г</title></circle>').join('')+
+  '</svg><div class="np-between">'+points.map(p=>'<small>'+esc(dayDm(p.s))+'</small>').join('')+'</div></div>'};
+}
+function npMeds(list,live){
+ const rows=list.map(x=>{
+  const times=live?ordSchedule(x):Array.isArray(x.schedule)&&x.schedule.length?x.schedule:x.clock?[x.clock]:[];
+  const warning=[live?timeWarning(x):'',x.state&&!['ok','info'].includes(x.state)?x.reason||'Проверить':''].filter(Boolean).join(' ');
+  const name=esc(x.name),dose=esc(x.dose||'—'),key='data-key="'+esc(x.key)+'"';
+  const hours=times.map(t=>'<span class="np-time">'+esc(t)+'</span>').join('')||(live?'+ Время':'—');
+  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+'</td><td>'+
+   (live?npButton('edit',dose,'np-dose',key+' aria-label="Изменить дозу '+name+'"'):dose)+'</td><td>'+esc((live?ORD_ROUTE_RU[x.route]:x.route)||'—')+'</td><td>'+
+   (live?npButton('clock',hours,'np-times',key+' aria-label="Время '+name+'"'):hours)+'</td></tr>';
  }).join('');
- const feed=[...document.querySelectorAll('[data-fh]')].filter(el=>el.value.trim()).map(el=>
-  '<div><small>'+esc(el.closest('label').textContent.trim())+'</small><b>'+esc(el.value)+' мл</b></div>').join('');
- const nutrition=$('ords').querySelector('tfoot')?.innerHTML;
- $('desk-hours').innerHTML='<div class="d-head"><strong>Расписание'+(span?' · '+esc(span)+' – 09:00':'')+'</strong><button class="d-action" type="button" data-desk="orders">К назначениям</button></div>'+
-  (rows?'<div class="d-scroll" tabindex="0"><table><thead><tr><th>Препарат</th>'+cols.map(t=>'<th scope="col">'+(esc(t)||'Без времени')+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>Препаратов пока нет</p>')+
-  (nutrition?'<table class="d-nutr"><tbody>'+nutrition+'</tbody></table>':'')+
-  '<div class="d-feeds"><button class="d-action" type="button" data-desk="feed">Кормления</button>'+(feed||'<small>Часы не заполнены</small>')+'</div>'+
-  '<small>По расчёту и полям карты. Ручные правки печатного бланка здесь не показаны.</small>';
+ return rows?'<table class="np-meds"><thead><tr><th>Препарат</th><th>Доза</th><th>Путь</th><th>Время</th></tr></thead><tbody>'+rows+'</tbody></table>':'<small class="np-empty">Нет назначений</small>';
+}
+function npBar(share){
+ return '<div class="np-bar"><i style="width:'+Math.min(100,Math.max(0,share))+'%"></i><i></i></div>';
+}
+function npFood(r,flows){
+ const ok=!$('ward-fluid').hidden;
+ const pct=ok&&r.perDay>0?100*r.entMl/r.perDay:null;
+ const iv=ok?$('ward-iv').textContent:'—';
+ const span=$('admit').value;
+ const header=npHead('drop','Питание',npButton('food','Состав →'));
+ return '<section class="np-panel">'+header+'<div class="np-pad">'+(ok?
+  '<div class="np-between np-total"><small>'+(span?'С '+esc(span)+' до 09:00':'Объём за сутки')+'</small><strong>'+esc($('ward-plan').textContent)+'</strong></div>'+
+  '<div class="np-between"><b>Энтерально '+(pct===null?'':f(pct)+'%')+'</b><b>В/в по расчёту</b></div>'+
+  (pct===null||r.noIv?'':npBar(pct))+
+  '<div class="np-between np-legend"><span>'+esc($('ward-enteral').textContent)+'</span><span>'+esc(iv)+'</span></div>':
+  '<small>Для расчёта проверьте данные ребёнка и питание.</small>')+
+  flows.map(({name,rate,amount},i)=>'<div class="np-flow"><span>'+neoUI.icon(i?'pump':'drop')+'</span><div><b>'+esc(name)+'</b><small>'+f(amount,2)+' мл</small></div><strong>'+esc(rate)+' мл/ч</strong></div>').join('')+
+  '</div></section>';
 }
 function deskKos(){
  const box=$('desk-sample');
  if(!box)return;
  const s=samples.slice().sort((a,b)=>b.dt.localeCompare(a.dt))[0];
- box.innerHTML=s?'<small>'+esc(s.dt.replace('T',' '))+' · '+esc(s.kind)+'</small>'+
-  (s.hem?'<small class="d-warn">Возможен гемолиз</small>':'')+
-  '<div>'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<b>'+kosLabels[k]+' '+esc(String(s.vals[k]).replace('.',','))+(k==='ph'?'':' ммоль/л')+'</b>').join('')+'</div>':'<small>За смену нет проб</small>';
-}
-function deskGraph(b,card,day,weight){
- const h=histGet(b);
- if(!card||h?.card!==card||!Number.isFinite(Date.parse(day+'T00:00Z')))return '';
- const points=[];
- for(let i=6;i>=0;i--){
-  const s=addDate(day,-i),v=n(i?h.days?.[s]?.w:weight);
-  if(v>0)points.push({s,d:6-i,v});
- }
- return points.length>=2?'<div class="hist">'+histSvg(points,0,'г',0)+'</div>':'';
+ box.innerHTML=s?'<small>'+esc(s.dt.slice(0,10).split('-').reverse().join('.')+' '+s.dt.slice(11,16))+' · '+esc(s.kind)+'</small>'+
+  (s.hem?'<b class="np-warning">Возможен гемолиз</b>':'')+
+  '<div class="np-line">'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<span>'+kosLabels[k]+' <b>'+esc(String(s.vals[k]).replace('.',','))+'</b>'+(k==='ph'?'':' ммоль/л')+'</span>').join('')+'</div>':'<small>За смену нет проб</small>';
 }
 function deskUpdate(){
- if(!deskWide.matches)return;
- const box=$('desk-extra'),exists=!!($('weight').value||ordLast.list.length||samples.length);
- $('desk-grid').classList.toggle('d-empty',!exists);
- if(!exists)box.replaceChildren();
- else{
-  const graph=deskGraph(bedCur,$('card').value.trim(),bedView||today(),$('weight').value);
-  box.innerHTML=(graph?'<button class="d-action" type="button" data-desk="trend">Масса за 7 дней, г →</button>'+graph:'')+
-   '<button class="d-action" type="button" data-desk="gas">КОС и электролиты →</button><div id="desk-sample"></div>';
-  deskKos();
- }
- if(!$('desk-hours').hidden)deskSchedule();
+ if(!deskWide.matches||!last)return;
+ const {o,r}=last,b=$('bed').value,span=$('admit').value;
+ const list=ordLast.list,ok=!$('ward-fluid').hidden;
+ const warn=!$('ward-alert').hidden;
+ const flows=[...$('ords').querySelectorAll('tfoot tr')].map(row=>{
+  const name=row.cells[0].textContent;
+  return {name,amount:name==='Основной раствор'?r.mainMl:r.ml?.fat,rate:row.querySelector('td:last-child b').textContent.replace(/ мл.ч$/,'')};
+ });
+ const graph=npGraph(b,o.card?.trim(),bedView||today(),o.weight);
+ const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
+ const info=[['Масса'+(bedView?'':' сегодня'),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
+ const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
+ $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag)+
+  '<div class="np-facts">'+[o.weight&&o.weight+' г',o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
+ const metrics='<div class="np-metrics np-panel">'+info.map(([l,v,u])=>npButton('patient','<small>'+l+'</small><strong>'+npNumber(v,u)+'</strong>','np-metric')).join('')+'</div>';
+ const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Проверить перенос</b> Назначения от '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
+ warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
+ span&&npButton('period','Период '+esc(span)+' – 09:00','np-note')].filter(Boolean).join('');
+ const food=npFood(r,flows);
+ const mass='<section class="np-panel">'+npHead('chart','Масса за 7 дней',npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+graph.chart+'</section>';
+ const meds='<section class="np-panel">'+npHead('med','Препараты','<div class="np-line">'+npButton('add','+ Добавить')+npButton('schedule','По часам →')+'</div>')+npMeds(list,true)+'</section>';
+ const kos='<section class="np-panel">'+npHead('flask','КОС',npButton('gas','Все пробы →'))+'<div class="np-pad" id="desk-sample"></div></section>';
+ const meaningful=o.weight||list.length||samples.length||o.name||o.card||carryFrom;
+ const intro=meaningful?'':'<div class="np-blank"><b>'+(b?'Койка '+esc(b)+' · Новая карта':'Выберите койку слева для сохранения карты')+'</b>'+npButton('patient','Ввести данные →')+'</div>';
+ $('np-card').innerHTML=intro+metrics+notice+'<div class="np-two"><div class="np-stack">'+meds+mass+'</div><div class="np-stack">'+food+kos+'</div></div>';
+ deskKos();
+ if(!$('desk-hours').hidden)deskSchedule(list,flows,notice,food,mass,info);
+}
+function deskSchedule(list,flows,notice,food,mass,info){
+ const feed=[...document.querySelectorAll('[data-fh]')].filter(el=>el.value.trim()).map(el=>[el.closest('label').textContent.trim(),el.value]);
+ const origin=$('admit').value||'00:00';
+ const byTime=(a,b)=>Number(a<origin)-Number(b<origin)||a.localeCompare(b);
+ const first=x=>ordSchedule(x).sort(byTime)[0];
+ list=list.slice().sort((a,b)=>first(a)&&first(b)?byTime(first(a),first(b)):Number(!first(a))-Number(!first(b)));
+ const slots=list.map(x=>ordSchedule(x));
+ const cols=[...new Set([...slots.flat(),...feed.map(x=>x[0])])].sort(byTime);
+ if(!cols.length||slots.some(t=>!t.length))cols.push('');
+ const rows=list.map((x,i)=>{
+  const warn=[timeWarning(x),!['info','ok'].includes(x.state)?x.reason:''].filter(Boolean).join(' ');
+  return '<tr><th scope="row">'+npButton('edit',esc(x.name),'np-rx','data-key="'+esc(x.key)+'" title="Изменить назначение"')+'<small>'+esc(ORD_ROUTE_RU[x.route]||'')+(x.kind==='cont'?' · начало инфузии':'')+'</small>'+
+   (warn?'<small class="np-warning">'+esc(warn)+'</small>':'')+'</th>'+
+   cols.map(t=>{
+    const count=t?slots[i].filter(h=>h===t).length:Number(!slots[i].length);
+    return '<td>'+(count?npButton('clock',esc(x.dose||'Доза не указана'),'np-slot','data-key="'+esc(x.key)+'" data-at="'+esc(t)+'" title="Изменить время"')+(count>1?'<small class="np-warning">Повтор времени</small>':''):'')+'</td>';
+   }).join('')+'</tr>';
+ }).join('');
+ const span=cols.length;
+ const inf=flows.map(x=>'<tr><th>'+esc(x.name)+'<small>в/в</small></th><td colspan="'+span+'"><div class="np-stripe">'+esc(x.rate)+' мл/ч · '+f(x.amount,2)+' мл</div></td></tr>').join('');
+ const feeds='<tr class="np-feeds"><th>'+npButton('feed','Кормления')+'</th>'+(feed.length?cols.map(t=>{
+  const row=feed.find(a=>a[0]===t);return '<td>'+(row?'<b>'+esc(row[1])+' мл</b>':'')+'</td>';
+ }).join(''):'<td colspan="'+span+'">Часы не заполнены</td>')+'</tr>';
+ $('desk-hours').innerHTML='<div class="np-split"><div class="np-stack"><section class="np-panel">'+
+ npHead('clock','Время введения','<button type="button" class="np-link" data-desk="orders">К назначениям →</button>')+
+ '<div class="d-scroll" tabindex="0"><table><thead><tr><th>Препарат</th>'+cols.map(t=>'<th scope="col">'+(esc(t)||'Без времени')+'</th>').join('')+'</tr></thead><tbody>'+rows+inf+feeds+'</tbody></table></div>'+
+ (!rows&&!inf?'<small class="np-empty">Препаратов пока нет</small>':'')+'</section>'+notice+
+ '<small>По введённым часам. Правки печатного бланка здесь не показаны.</small></div><div class="np-stack">'+food+mass+'</div></div>';
 }
 let deskRoom=0,deskDraft=false,deskSelected='';
 function deskRoster(rows,day){
  const host=$('desk-list');
  host.onclick=null;
- if(!deskWide.matches||!rows.length){host.replaceChildren();return}
+ if(!deskWide.matches){host.replaceChildren();return}
  const draft=r=>!!r.record.carryFrom&&!r.old;
  const visible=rows.filter(r=>(!deskRoom||Math.ceil(+r.b/7)===deskRoom)&&(!deskDraft||draft(r)));
  const current=visible.find(r=>r.b===(deskSelected||bedCur))||visible[0];
- const btn=(i,t,on)=>'<button class="d-action" type="button" data-room="'+i+'" aria-pressed="'+on+'">'+t+'</button>';
- const tag=r=>r.old?'<span class="d-warn">От '+esc(dayDm(r.record.day))+'</span>':draft(r)?'<span class="d-warn">Черновик</span>':'Запись';
- function details(r){
+ const btn=(i,t,on)=>'<button class="np-filter" type="button" data-room="'+i+'" aria-pressed="'+on+'">'+t+'</button>';
+ const tag=r=>r.old?npTag('От '+dayDm(r.record.day),true):draft(r)?npTag('Черновик',true):npTag('Сохранено');
+ const stats=new Map();
+ for(const r of visible){
   const x=r.record,v=x.f;
-  const meds=(x.records||[]).map(q=>'<tr><td>'+esc(q.name)+'<small>'+esc(q.route)+'</small></td><td>'+esc(q.dose)+
-   (!['info','ok'].includes(q.state)?'<small class="d-warn">'+esc(q.reason||'Проверить')+'</small>':'')+'</td><td>'+esc(x.v>=3&&q.schedule?.length?q.schedule.join(' · '):q.clock||'—')+'</td></tr>').join('');
-  return '<section class="d-preview"><div class="d-head"><strong>Койка '+r.b.padStart(2,'0')+' · '+esc(v.name)+'</strong>'+tag(r)+'</div>'+
-   '<small>№ '+esc(v.card||'—')+' · '+esc(x.day.split('-').reverse().join('.'))+'</small>'+
-   '<div class="d-pair"><div><small>Масса</small><b>'+esc(v.weight||'—')+' г</b></div><div><small>Энтерально'+(x.admitTime?' до 09:00':'')+'</small><b>'+esc(v.enteral||'—')+' мл</b></div></div>'+
-   deskGraph(r.b,v.card,x.day,v.weight)+
-   '<button type="button" class="d-open">Открыть карту →</button><h4>Сохранённые препараты</h4>'+
-   (meds?'<table><thead><tr><th>Препарат</th><th>Доза</th><th>Время</th></tr></thead><tbody>'+meds+'</tbody></table>':'<small>Нет сохранённых строк</small>')+'</section>';
+  const graph=npGraph(r.b,String(v.card||'').trim(),x.day,v.weight);
+  const total=n(v.weight)*n(v.total)/1000*windowMinutes(x.admitTime)/1440;
+  const pct=total>0&&String(v.enteral??'').trim()!==''&&n(v.enteral)>=0?100*n(v.enteral)/total:null;
+  const age=v.bd?1+Math.round((Date.parse(x.day)-Date.parse(v.bd))/86400000):n(v.dol);
+  stats.set(r,{graph,pct,total,age:age>0?age:'—'});
  }
- host.innerHTML='<section><div class="d-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Отд. палата'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+
-  btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div>'+
-  (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Масса, г</th><th>Энт., мл</th><th>Лист</th></tr></thead><tbody>'+
-   visible.map(r=>'<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td>'+r.b.padStart(2,'0')+'</td><td><button class="d-action" type="button" aria-pressed="'+(r===current)+'">'+esc(r.record.f.name||'№ '+(r.record.f.card||r.b))+'</button></td><td>'+esc(r.record.f.weight||'—')+'</td><td>'+esc(r.record.f.enteral||'—')+(r.record.admitTime?' до 09:00':'')+'</td><td>'+tag(r)+'</td></tr>').join('')+'</tbody></table>':'<p>Нет записей по фильтру</p>')+
-  '</section>'+(current?details(current):'')+'<small>Полная сводка для печати · все залы, без фильтров ↓</small>';
+ function details(r){
+  const x=r.record,v=x.f,{graph,pct,total,age}=stats.get(r);
+  const ga=v.ga&&v.ga+'+'+(v.gad||0);
+  return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r))+
+   '<div class="np-trio">'+[['Масса, г',v.weight],['За сутки',graph.change],['День жизни',age]].map(([l,z])=>'<div><small>'+l+'</small><b>'+esc(z||'—')+'</b></div>').join('')+'</div>'+
+   graph.chart+'<div class="np-preview-food"><div class="np-between"><b>Питание</b><b>'+(total>0?f(total,2)+' мл':'—')+'</b></div>'+
+   '<div class="np-between"><span>Энтерально '+(pct===null?'':f(pct)+'%')+'</span><span>'+esc(v.enteral||'—')+' мл'+(x.admitTime?' до 09:00':'')+'</span></div>'+
+   (pct===null?'':npBar(pct))+'</div>'+
+   npHead('med','Назначения',npButton('openSchedule','По часам →'))+
+   npMeds(x.records||[],false)+'<div class="np-open"><button type="button" class="d-open">Открыть карту →</button></div></section>';
+ }
+ const free=Array.from({length:22},(_,i)=>String(i+1)).filter(b=>!rows.some(r=>r.b===b));
+ host.innerHTML='<div class="np-between np-title"><div class="np-line"><h1>Сводка смены</h1>'+npTag(rows.length+' из 22 коек')+'</div><div class="np-filters">'+btn(6,'Все дети · '+rows.length,!deskDraft)+btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div></div>'+
+ '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Отд. палата'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><small>Детей · '+visible.length+'</small></div>'+
+ (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
+ visible.map(r=>{
+  const v=r.record.f,{graph,pct,age}=stats.get(r);
+  return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td>'+r.b.padStart(2,'0')+'</td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b></td><td>'+graph.change+'</td><td>'+
+  (pct===null?'—':'<div class="np-track"><span><i style="width:'+Math.min(100,pct)+'%"></i></span>'+f(pct)+'%</div>')+'</td><td>'+tag(r)+'</td></tr>';
+ }).join('')+'</tbody></table>':'<div class="np-empty">'+(rows.length?'Нет записей по фильтру':'За выбранный день записей нет')+'</div>')+
+ '<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div></section>'+
+ (current?details(current):'<section class="np-panel np-empty">Выберите зал или откройте карту ребёнка.</section>')+'</div>'+
+ npButton('list','Полная сводка · все залы, перемещение и история ↓');
+ $('np-when').disabled=!current;
  host.onclick=e=>{
   const room=e.target.closest('[data-room]'),pick=e.target.closest('[data-pick]');
   if(e.target.closest('.d-open')){
    if(day!==(calendarDay||today())||JSON.stringify(current.record)!==JSON.stringify(calRecord(current.b))){shiftRender();return}
    $('shift').querySelector('[data-bed="'+current.b+'"][data-bed-action="open"]').click();return;
   }
-  if(room){const i=+room.dataset.room;if(i===5)deskDraft=!deskDraft;else deskRoom=i}
+  if(room){const i=+room.dataset.room;if(i===5||i===6)deskDraft=i===5;else deskRoom=i}
   else if(pick)deskSelected=pick.dataset.pick;
   else return;
   deskRoster(rows,day);
@@ -5651,7 +5939,7 @@ function syncHours(box){
    }
    prnRefresh();
  }
- if($('admit').value)render();
+ if($('admit').value)render();else deskUpdate();
  bedQ();
 }
 for(const type of ['input','change'])document.addEventListener(type,changeClock,true);
@@ -6668,7 +6956,7 @@ function moveBed(from,to){if(calendarDay||bedView)return;
    localStorage.setItem('neopn.bedSel',bedCur);
    // Открытый пациент остаётся тем же, включая день истории и правки бланка.
    if(prnWho!==null)prnWho=prnWhoNow();
-   wardClose();wardSummary(last.o,last.r);bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
+   wardClose();wardSummary(last.o,last.r);deskUpdate();bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
   }
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}
