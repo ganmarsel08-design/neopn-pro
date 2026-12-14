@@ -22,16 +22,23 @@ function nextWardBundle(parts, today, now) {
   const source = history.days[old.day] || old;
   const f = {...source.f};
   const short = !!source.admitTime && source.admitTime !== '09:00';
+  // До календарного перехода поступления 00:00–08:59 записывались под вчерашней датой.
+  // Сохраняем их фактический период и исходный архив при первом открытии.
+  const early = !source.calendarDate && short && source.admitTime < '09:00';
   const born = Date.parse(f.bd);
   if (Number.isFinite(born)) f.dol = born<=Date.parse(today) ? String(1+(Date.parse(today)-born)/86400000) : '';
-  else if (Number(f.dol)>0) f.dol=String(Number(f.dol)+(short && source.admitTime<'09:00'?0:1));
+  else if (Number(f.dol)>0) f.dol=String(Number(f.dol)+(early?0:1));
   const next = {
-    ...source, f, day:today, at:now, carryFrom:old.day, autoDraft:true, canSign:false,
-    samples:[], ferritin:'', growth:{sex:source.growth?.sex||''}, nutrition:null,
+    ...source, f, calendarDate:true, day:today, at:now, carryFrom:old.day, autoDraft:true, canSign:false,
+    // У прежних версий пробы после полуночи могли попасть во вчерашнюю карту.
+    samples:source.calendarDate?[]:(source.samples||[]).filter(s=>s.dt?.slice(0,10)===today), ferritin:'', growth:{sex:source.growth?.sex||''}, nutrition:null,
     admitTime:'', periodCounts:{}, records:(source.records||[]).map(({periodCount,...record})=>record)
   };
   // Ночные объёмы относятся к укороченному интервалу, а не к следующим 24 часам.
-  if (short) {
+  if (early) {
+    Object.assign(next,{ferritin:source.ferritin||'',growth:source.growth,
+      admitTime:source.admitTime,periodCounts:source.periodCounts||{},records:source.records||[]});
+  } else if (short) {
     Object.assign(f,{enteral:'',feedStart:'',fatHours:'',drugs:''});
     Object.assign(next,{feedInputs:[],mlG10:'',stp:{},drugMl:'',pnMode:'auto'});
   }

@@ -81,7 +81,7 @@ function validate(parts){
   }
  }
 }
-function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Qyzylorda'}).format(new Date(Date.now()-9*3600000))}
+function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Qyzylorda'}).format(new Date(Date.now()))}
 // Перенос выполняет сервер даже при закрытых клиентах. Каждая новая смена
 // получает свою версию без подписи и без отметок об исполнении.
 function advanceBeds(td, ids){

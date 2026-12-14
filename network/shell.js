@@ -140,7 +140,7 @@ async function rounds(){
   shown=sig;root.replaceChildren();if(!beds.length)line(root,'Нет переданных назначений на сегодня.');
   for(const x of beds){
    const box=line(root,'','article');
-   line(box,'Койка '+x.id+' · '+x.name+' · № '+x.card,'h3');line(box,'Врач '+x.signed+' · '+time(x.stamp)+' · смена '+x.day+' · '+(x.admitTime||'09:00')+'–09:00','small');
+   line(box,'Койка '+x.id+' · '+x.name+' · № '+x.card,'h3');line(box,'Врач '+x.signed+' · '+time(x.stamp)+' · смена '+x.day+(x.admitTime?' · '+x.admitTime+'–09:00':''),'small');
    for(const r of x.rows){
     const d=line(box,[r.name,r.dose,r.route,r.prep,r.periodCount?r.periodCount+' введ. до 09:00':r.times?r.times+' раз/сут':''].filter(Boolean).join(' · '));
     for(const slot of r.slots){

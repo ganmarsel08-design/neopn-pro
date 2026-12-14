@@ -376,7 +376,20 @@ main button:not([class]):hover{background:var(--pri2)}
  #ward-data>.metric b{font-weight:650}
  #ward-data>.metric:last-child b{text-transform:capitalize}
 }
+#mobile-cards{display:none}
 @media screen and (max-width:979px){
+ body:not([data-pane="shift"]) #mobile-cards{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:6px;padding:calc(5px + env(safe-area-inset-top)) 10px 5px;background:#123344;color:white}
+ #mobile-cards button,#mobile-cards label{position:relative;display:flex;align-items:center;justify-content:center;background:#21495e;border:0;border-radius:8px;color:inherit;margin:0;height:44px;min-width:0;font:600 16px/1.2 system-ui}
+ #mobile-cards button{font:30px/1 system-ui;padding:0;color:#8bf1dd;touch-action:manipulation}
+ #mobile-cards button:disabled{opacity:.36}
+ #mobile-cards label{gap:10px;padding:0 12px}
+ #mobile-cards label:focus-within{outline:2px solid #8bf1dd}
+ #mobile-cards label::after{content:"";width:7px;height:7px;border:solid #8bf1dd;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);flex:none}
+ #card-caption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #card-jump{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
+ #drugstrip{top:calc(54px + env(safe-area-inset-top));padding-top:6px}
+ #topbar{padding-top:9px}
+ html{scroll-padding-top:calc(62px + env(safe-area-inset-top))}
  #ward-panel,#ward-data{display:none!important}
  #topbar h2{font-size:18px}
  #prnpc{font-size:11px;white-space:normal;max-width:78px}
@@ -459,7 +472,7 @@ main button:not([class]):hover{background:var(--pri2)}
 #carry-box,#kos,#span-card{padding:10px 14px;margin:10px 0;border:1px solid #d5e3e5;border-radius:10px;background:#f4f9f9;line-height:1.5;font-size:14px}
 #span-card label{display:inline-flex;align-items:center;gap:9px;flex-direction:row}
 #span-card input{width:116px}
-#span-info{margin:0 12px}
+#span-info{margin:0 8px}#span-end{white-space:nowrap}
 #carry-box{background:#fffaed;border-color:#ebdab6}
 #carry-prev{white-space:pre-line}
 #carry-error{position:fixed;top:0;right:0;z-index:9999;background:#fff3df;color:#6e3f08;padding:10px;max-width:90vw}
@@ -509,6 +522,13 @@ main button:not([class]):hover{background:var(--pri2)}
 </div>
 <p class="side-note">Каждое назначение проверяет и подтверждает врач.<small id="ver"></small></p></aside>
 <div id="topbar" class="noprint"><div class="tt"><div id="ward-title"></div><h2 id="sec-title">Расчёт ПП</h2><div id="sec-sub"></div></div><div class="tb-act"><span id="ward-date"></span><button id="newpt" type="button" title="Очистить все поля всех разделов перед следующим ребёнком" aria-label="Новый пациент"><span class="nl">Новый пациент</span><span class="ns">Новый</span></button><button id="print" type="button">Печать</button><span id="prnpc">Печать с компьютера</span></div></div>
+<nav id="mobile-cards" class="noprint" aria-label="Карты детей">
+ <button type="button" id="card-prev" aria-label="Предыдущий ребёнок" disabled>‹</button>
+ <label><span id="card-caption" aria-live="polite">Выберите койку</span>
+  <select id="card-jump" aria-label="Перейти к карте ребёнка"></select>
+ </label>
+ <button type="button" id="card-next" aria-label="Следующий ребёнок" disabled>›</button>
+</nav>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
 <nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка смены</span></button></nav>
 <dialog id="med-edit"><form id="ed-save">
@@ -534,8 +554,8 @@ main button:not([class]):hover{background:var(--pri2)}
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
 <div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" type="button" hidden>Удалить этот день</button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
-<button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><div id="carry-box" hidden><b id="carry-label"></b> · Можно править сразу. Сверьте массу, питание, дозы и часы до печати. Автодозы пересчитаны. <button type="button" id="check-carry">Перенос проверен</button><details><summary>Предыдущие назначения</summary><div id="carry-prev"></div></details></div>
-<div id="span-card"><label>С поступления <input type="time" id="admit"></label> до <b>09:00</b><strong id="span-info"></strong><button type="button" id="full-day" hidden>Полные сутки</button>
+<button id="night-sheet" type="button" hidden>Открыть вчерашний лист до 09:00</button><button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><div id="carry-box" hidden><b id="carry-label"></b> · Можно править сразу. Сверьте массу, питание, дозы и часы до печати. Автодозы пересчитаны. <button type="button" id="check-carry">Перенос проверен</button><details><summary>Предыдущие назначения</summary><div id="carry-prev"></div></details></div>
+<div id="span-card"><label>С поступления <input type="time" id="admit" aria-label="Время поступления для расчёта до 09:00"></label> <span id="span-end" hidden>до <b>09:00</b></span><strong id="span-info"></strong><button type="button" id="full-day" hidden>Полные сутки</button>
 <div id="span-note" hidden>ФПЖ и автоматические суточные цели пересчитаны по времени. Кормления и ручные мл вводите за период. Для в/в препаратов проверьте часы или число введений до 09:00. Начало инфузий в часах от поступления.</div></div>
 <div id="ward-fluid"  hidden>
  <div><span>Потребность за сутки</span><b id="ward-plan"></b></div>
@@ -636,7 +656,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div id="view-drugs" class="noprint" hidden><div class="dg-res"><b>Исследовательский справочник.</b> Дозы взяты из источников и ещё не проверены независимо; не для назначения. Масса не подставляется сама, объём в мл не считается, если концентрация ампулы не подтверждена.</div><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
 <div class="foot noprint"><div class="cred"><b>Разработчик</b> Ислам М.И.</div></div>
 </main>
-<div hidden id="carry-error" class="noprint" role="alert"></div><button id="roll-next" type="button" class="noprint" hidden>Наступило 09:00 · Открыть новую смену</button>
+<div hidden id="carry-error" class="noprint" role="alert"></div><button id="roll-next" type="button" class="noprint" hidden>Новый день · Открыть сегодняшний лист</button>
 <script>
 /*CORE*/
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1512,7 +1532,7 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);const naz=
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
  const growth=Object.fromEntries(['sex','length','hc','z'].map(k=>[k,$('growth-'+k).value]));
- return {v:4,glu40:$('glu40').checked,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+ return {v:4,glu40:$('glu40').checked,calendarDate:true,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
 function bedEmpty(x){return !x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.values(x.f).some(v=>String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
 // Открытие карты и переход к сводке сами по себе не должны заменять прошлый день
 // неполным сегодняшним или менять исходную запись из предыдущей версии.
@@ -1532,8 +1552,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  if($('fhT'))$('fhT').textContent='';
  $('admit').value=old?'':x.admitTime||'';
  BED_KEEP.forEach(k=>{if(x.f[k]!==undefined)$(k).value=x.f[k]});$('access').value=x.access||'unknown';$('date').value=past?x.day:today();
- if($('admit').value&&$('admit').value<'09:00')$('date').value=addDate($('date').value,1);
- if(old){for(const k of !next?['weight','total','enteral']:short?['enteral','feedStart','fatHours']:[])$(k).value='';if($('bd').value)autoDol();else if(n(x.f.dol)>0){const d=bedDays(x.admitTime&&x.admitTime<"09:00"?addDate(x.day,1):x.day,today());$('dol').value=d>0?String(n(x.f.dol)+d):x.f.dol}}
+ if(old){for(const k of !next?['weight','total','enteral']:short?['enteral','feedStart','fatHours']:[])$(k).value='';if($('bd').value)autoDol();else if(n(x.f.dol)>0){const d=bedDays(x.day,today());$('dol').value=d>0?String(n(x.f.dol)+d):x.f.dol}}
  nazInit();$('nz-men').checked=!!x.men;for(const [id,v] of Object.entries(x.naz||{})){const c=document.querySelector(`[data-naz="${id}"]`),k=document.querySelector(`[data-nazk="${id}"]`);if(c)c.checked=!!v.on;if(k&&v.k)k.value=v.k}
  for(const v of x.inf||[]){if(v.p&&!INF_PRESETS[v.p])continue;infAdd(v.p||null,v)}
  $('growth-sex').value=x.growth?.sex||'';
@@ -1558,7 +1577,7 @@ function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev&&!bedSav
  loadedBed=null;bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember()}
 $('bed').addEventListener('change',e=>{e.stopPropagation();bedOpen($('bed').value)});
 const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(bedSave,300)};
-for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.closest('dialog,.round-date'))bedQ()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
+for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.closest('dialog,.round-date,#mobile-cards'))bedQ()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
 window.addEventListener('pagehide',()=>{if(bedCur){clearTimeout(bedT);bedSave()}});
 // ── Дни койки (13.12.2026, просьба врача): каждый день хранится отдельно, до DAYS_MAX дней. Можно открыть прошлый день, исправить, дополнить или удалить его;
 // правки прошлого дня пишутся только в этот день, сегодняшний ввод и сводка смены не меняются. Новый № карты начинает архив заново (как история массы).
@@ -1626,7 +1645,7 @@ function labRender(){const e=$('lab-out');if(!e)return;e.innerHTML=labHints({glu
 // ── Сводка смены (12.12.2026): все койки из этого браузера на одном листе для передачи смены. Только чтение сохранённого ввода, без расчёта.
 const SHIFT_ACC={none:'нет',central:'центр.',peripheral:'периф.'};
 function shiftRow(b,x,td,archive=false){const f=x.f||{},old=x.day!==td,dm=x.day?x.day.split('-').reverse().slice(0,2).join('.'):'',v=k=>String(f[k]==null?'':f[k]).trim();
- let dol='';if(v('bd')){const d=Math.floor((new Date(!old&&x.admitTime&&x.admitTime<'09:00'?addDate(td,1):td)-new Date(v('bd')))/864e5)+1;if(d>=1)dol=String(d)}else if(n(v('dol'))>0){const d=x.day?bedDays(x.day,td):0;dol=String(n(v('dol'))+(d>0?d:0))}
+ let dol='';if(v('bd')){const d=Math.floor((new Date(td)-new Date(v('bd')))/864e5)+1;if(d>=1)dol=String(d)}else if(n(v('dol'))>0){const d=x.day?bedDays(x.day,td):0;dol=String(n(v('dol'))+(d>0?d:0))}
  const ga=v('ga')?v('ga')+(n(v('gad'))>0?'+'+v('gad'):'')+' нед':'';
  const naz=Object.entries(x.naz||{}).filter(([,q])=>q&&q.on).map(([id])=>{const d=NAZ.find(z=>z.id===id);return d?d.n:id});
  const inf=(x.inf||[]).filter(q=>q&&(q.name||q.rate)).map(q=>(q.name||'раствор')+(q.rate!==''&&q.rate!=null?' '+String(q.rate).replace('.',',')+' мл/ч':''));
@@ -1771,6 +1790,7 @@ function dragBed(button){
 try{recoverMove()}catch{bedInfo('Не удалось восстановить записи. Не очищайте данные браузера.')}
 
 function wardInit(){
+ initMobileCards();
  const host=$('ward-beds');
  for(let i=0;i<4;i++){
   const label=document.createElement('div');
@@ -1801,9 +1821,11 @@ function wardInit(){
  wardBeds();
 }
 function wardBeds(){
+ const cards=[];
  let count=0;
  for(const btn of document.querySelectorAll('[data-cot]')){
   const b=btn.dataset.cot,x=calRecord(b),has=!!x?.f,old=has&&x.day!==(calendarDay||today());
+  if(has)cards.push([b,x]);
   btn.disabled=!!calendarDay&&!has;btn.draggable=has&&!calendarDay;if(has)count++;
   btn.classList.toggle('filled',has);btn.classList.toggle('earlier',old);
   btn.setAttribute('aria-pressed',String(b===bedCur));
@@ -1811,6 +1833,7 @@ function wardBeds(){
   btn.setAttribute('aria-label',btn.title);
  }
  $('ward-count').textContent=count+' / 22';
+ mobileCards(cards);
 }
 function wardClose(){
  $('ward-panel').hidden=true;$('ward-panel').replaceChildren();
@@ -1844,6 +1867,7 @@ function wardSummary(o,r){
  const y=new Date((bedView||today())+'T00:00Z');y.setUTCDate(y.getUTCDate()-1);
  const w0=Number.isFinite(+y)&&prev?.days?.[y.toISOString().slice(0,10)]?.w;
  const delta=w0>0&&n(o.weight)>0&&(!prev.card||prev.card===card)&&day===(bedView||today())?n(o.weight)-w0:null;
+ mobileCaption(b,o.name);
  $('ward-title').textContent=(b?'Койка '+b.padStart(2,'0'):'Выберите койку')+(card?'  /  № '+card:'')+(o.name?' · '+o.name:'');
  $('ward-date').textContent=(bedView?'Архив · ':'')+day.split('-').reverse().join('.');
  $('ward-now').classList.toggle('on',!bedView&&!$('inputs').hidden);

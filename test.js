@@ -10,6 +10,26 @@ const test = (s, fn) => { try { fn(); count++; console.log('PASS ' + s); } catch
 const close = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const base = { weightG: 1000, dol: 2, ga: 28, birthWeightG: 1000, total: 100, enteralMl: 8, milk: 'Гр.молоко', access: 'central' };
 
+test('Утреннее поступление из прежней версии сохраняет фактическую дату, КОС и короткий период один раз',()=>{
+ const {nextWardBundle}=require('./network/rollover.cjs');
+ const old={day:'2026-12-13',admitTime:'06:30',canSign:true,f:{card:'TEST',dol:'3',enteral:'10'},
+   samples:[{dt:'2026-12-14T06:45'}],periodCounts:{a:'1'},feedInputs:['10']};
+ const parts=nextWardBundle([JSON.stringify(old),null,null],'2026-12-14',1);
+ const x=JSON.parse(parts[0]);
+ assert.equal(x.f.dol,'3');
+ assert.equal(x.f.enteral,'10');
+ assert.equal(x.admitTime,'06:30');
+ assert.equal(x.canSign,false);
+ assert.deepEqual(x.samples,old.samples);
+ assert.deepEqual(JSON.parse(parts[1]).days[old.day],old);
+ assert.equal(nextWardBundle(parts,'2026-12-14',2),null);
+ const y=JSON.parse(nextWardBundle(parts,'2026-12-15',3)[0]);
+ assert.equal(y.f.dol,'4');
+ assert.equal(y.admitTime,'');
+ assert.equal(y.f.enteral,'');
+ assert.deepEqual(y.samples,[]);
+});
+
 test('Неонатальная смена 20:10–09:00. Цели и скорости пропорциональны времени, питание и ручные мл фактические', () => {
  const x = {...base, total:160, dol:5, na:2, k:1, mg:0.1, enteralMl:0};
  const full=calculate(x), night=calculate({...x,admitTime:'20:10'});

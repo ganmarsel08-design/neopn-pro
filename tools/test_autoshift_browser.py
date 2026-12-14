@@ -10,14 +10,14 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e:errors.append(e.stack))
  p.on('dialog',lambda d:d.accept())
- p.clock.install(time='2026-12-31T03:55:00Z')
+ p.clock.install(time='2026-12-30T18:55:00Z')
  p.goto((Path(__file__).resolve().parents[1]/'NeoPN_Pro.html').as_uri())
  ev=p.evaluate
  ev("""()=>{
   for(const b of bedIds){
    const x={v:4,day:today(),f:{card:'TEST-'+b,name:'Тест '+b,bd:'2026-12-24',ga:'31',dol:'7',weight:'1200',total:'145',enteral:'56',milk:'Гр.молоко'},
      naz:{ampi:{on:true}},records:[{name:'Ампициллин',key:'naz:ampi',dose:'Тест',state:'ok',schedule:['11:00','23:00']}],
-     clocks:{'naz:ampi':['11:00','23:00']},stp:{mlNa:'1.2'},access:'central',manual:[],advanced:[],ino:{},inf:[],feedInputs:Array(8).fill('7'),samples:[{dt:'2026-12-31T11:00',kind:'Венозная',vals:{ph:7.31}}],canSign:true};
+     clocks:{'naz:ampi':['11:00','23:00']},stp:{mlNa:'1.2'},access:'central',manual:[],advanced:[],ino:{},inf:[],feedInputs:Array(8).fill('7'),samples:[{dt:'2026-12-30T11:00',kind:'Венозная',vals:{ph:7.31}}],canSign:true};
    localStorage.setItem(bedKey(b),JSON.stringify(x));
    daysRec(b,x,x.day,false)
   }

@@ -8,9 +8,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
  for f in ('rollover.cjs','index.html','ward.html','shell.js','ward.js'):
   shutil.copyfile(f,root/f)
  # Only the disposable server reads the test clock. Production API has no date override.
- (root/'server.cjs').write_text(Path('server.cjs').read_text().replace('new Date(Date.now()-9*3600000)',"new Date(Date.parse(fs.readFileSync('clock','utf8'))-9*3600000)"))
+ (root/'server.cjs').write_text(Path('server.cjs').read_text().replace('new Date(Date.now())',"new Date(Date.parse(fs.readFileSync('clock','utf8')))"))
  clock=root/'clock'
- clock.write_text('2026-12-14T03:55:00Z')
+ clock.write_text('2026-12-13T18:55:00Z')
  tmp=subprocess.check_output(['node','server.cjs','init'],cwd=d,text=True).split()[-1]
  proc=subprocess.Popen(['node','server.cjs'],cwd=d,env={**os.environ,'NEOPN_PORT':'18788'},stdout=subprocess.PIPE)
  try:
@@ -37,14 +37,14 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
    p=browser.new_page(viewport={'width':1450,'height':910})
    p.set_default_timeout(9500)
    p.on('pageerror',lambda e:errors.append(str(e)))
-   p.clock.install(time='2026-12-14T03:55:00Z')
+   p.clock.install(time='2026-12-13T18:55:00Z')
    p.goto(base)
    p.fill('#user','admin');p.fill('#pw',password);p.click('#enter')
    frame=p.frame_locator('#app')
    frame.locator('[data-cot="1"]').click()
    assert frame.locator('#dol').input_value()=='4'
    pages.append((p,frame))
-  clock.write_text('2026-12-14T04:01:00Z')
+  clock.write_text('2026-12-13T19:01:00Z')
   for p,frame in pages:p.clock.fast_forward(360000)
   for p,frame in pages:
    frame.locator('#carry-label').wait_for()

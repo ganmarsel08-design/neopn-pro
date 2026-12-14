@@ -35,6 +35,7 @@ function switchWorkDay(td){
 }
 function checkDay(){
  const td=activeShift();
+ if(!$('night-sheet').hidden&&kzLocal().slice(11)>='09:00')$('night-sheet').hidden=true;
  if(td<=today()||bedBusy)return;
  printOk=false;document.body.classList.add('noprint-all');
  if(serverRounds)return;
@@ -51,11 +52,11 @@ function previousDose(x,previous){
  return '<div class="previous-dose">Было '+esc(dayDm(carryFrom))+' · '+esc([old.dose,old.times?old.times+' р/сут':'',old.prep].filter(Boolean).join(' · '))+'</div>';
 }
 function kzLocal(){return new Date(Date.now()+5*3600000).toISOString().slice(0,16)}
-function activeShift(){return new Date(Date.now()-4*3600000).toISOString().slice(0,10)}
+function activeShift(){return kzLocal().slice(0,10)}
 function addDate(iso,n){return new Date(Date.parse(iso+'T00:00Z')+86400000*n).toISOString().slice(0,10)}
 const today=()=>workDay;
 let workDay=activeShift(), calendarDay='', carryFrom='', samples=[], periodCounts={};
-const calendarMarkup=`<button type="button" data-step="-1" aria-label="Предыдущий день">‹</button><input type="date" aria-label="Дата начала смены"><button type="button" data-step="1" aria-label="Следующий день">›</button><button type="button" data-step="0">Сегодня</button>`;
+const calendarMarkup=`<button type="button" data-step="-1" aria-label="Предыдущий день">‹</button><input type="date" aria-label="Дата назначений"><button type="button" data-step="1" aria-label="Следующий день">›</button><button type="button" data-step="0">Сегодня</button>`;
 function calRecord(b){
  const x=bedGet(b);
  if(!calendarDay)return x;
@@ -96,6 +97,7 @@ function startRounds(){
   el.onclick=e=>{const s=e.target.dataset.step;if(s!==undefined)chooseDate(+s?addDate(calendarDay||today(),+s):activeShift())};
  }
  syncCalendar();
+ $('night-sheet').onclick=()=>chooseDate(addDate(today(),-1));
  $('from-archive').onclick=copyArchivedOrders;
  $('roll-next').onclick=()=>{chooseDate(activeShift());$('roll-next').hidden=true};
  $('check-carry').onclick=()=>{
@@ -105,7 +107,7 @@ function startRounds(){
  };
  $('admit').oninput=()=>{
   const d=bedView||today(),time=$('admit').value;
-  $('date').value=time&&time<'09:00'?addDate(d,1):d;autoDol();
+  $('date').value=d;autoDol();
   $('fh').classList.toggle('on',!!time);
  };
  $('full-day').onclick=()=>{$('admit').value='';$('admit').dispatchEvent(new Event('input',{bubbles:true}))};
@@ -131,7 +133,7 @@ function periodData(o){
   e.closest('label').classList.toggle('outside',short&&i*180<1440-d);
  }
  const errors=[];
- if(o.admitTime&&bedCur&&!bedBusy&&o.date!==(o.admitTime<'09:00'?addDate(bedView||today(),1):bedView||today()))errors.push('Дата поступления не совпадает со сменой. Выберите дату в календаре.');
+ if(o.admitTime&&bedCur&&!bedBusy&&o.date!==(bedView||today()))errors.push('Дата поступления не совпадает со сменой. Выберите дату в календаре.');
  if(cells.some(e=>e.value.trim()&&e.value.split('+').some(v=>!Number.isFinite(numStrict(v)))))errors.push('Проверьте числа в ячейках кормления.');
  const slots=window.fhSlots?.();
  if(slots?.some(v=>v>0)&&!ordFeedCells(slots,n(o.enteral)))errors.push('Сумма кормлений не совпадает с итогом. Уточните объёмы.');
@@ -169,10 +171,12 @@ function periodData(o){
  return errors;
 }
 function roundStatus(o,r){
+ const night=bedCur&&!bedView&&kzLocal().slice(11)<'09:00'&&daysGet(bedCur)?.days?.[addDate(today(),-1)];
+ $('night-sheet').hidden=!(night?.admitTime>'09:00');
  $('from-archive').hidden=!bedView||bedView>=today();
  const min=windowMinutes(o.admitTime),short=min<1440;
  $('span-info').textContent=short?Math.floor(min/60)+' ч '+min%60+' мин · '+f(min/14.4,2)+'% суток'+(r.perDay?' · '+f(r.perDay,2)+' мл':''):'24 ч';
- $('span-note').hidden=$('full-day').hidden=!short;
+ $('span-end').hidden=$('span-note').hidden=$('full-day').hidden=!short;
  $('enteral').parentNode.firstChild.nodeValue=short?'Энтерально до 09:00, мл':'Энтерально, мл/сут';
  $('fatHours').parentNode.firstChild.nodeValue=short?'Жиры, ч (пусто = до 09:00)':'Часов инфузии жиров (пусто = 24)';
  $('ward-plan').previousElementSibling.textContent=short?'Потребность до 09:00':'Потребность за сутки';
@@ -192,7 +196,7 @@ function roundStatus(o,r){
 function roundBlocks(){
  const a=[];
  if(carryFrom)a.push('Новый день. Проверьте перенос назначений вверху карты.');
- if(workDay!==activeShift())a.push('Началась новая смена в 09:00. Откройте новый день.');
+ if(workDay!==activeShift())a.push('Дата изменилась. Откройте сегодняшний лист.');
  return a;
 }
 function periodGrid(sheet,r){
@@ -212,7 +216,7 @@ function initKos(){
   const fail=s=>$('gas-msg').textContent=s;
   if(!bedCur||!$('name').value.trim()&&!$('card').value.trim())return fail('Выберите койку и укажите пациента.');
   const dt=$('gas-time').value,kind=$('gas-kind').value,day=bedView||today();
-  if(!dt||!kind||dt>kzLocal()||dt<day+'T09:00'||dt>=addDate(day,1)+'T09:00'||dt.slice(0,10)<$('bd').value)return fail('Проверьте тип и время пробы. Выберите дату соответствующей смены, с 09:00 до 09:00.');
+  if(!dt||!kind||dt>kzLocal()||dt.slice(0,10)!==day||dt.slice(0,10)<$('bd').value)return fail('Проверьте тип и время пробы. Дата пробы должна совпадать с датой карты.');
   if(samples.some(x=>x.dt===dt&&x.kind===kind))return fail('Проба на это время уже есть. Сверьте запись.');
   const vals={};
   for(const k of Object.keys(kosLabels)){
@@ -287,4 +291,49 @@ function copyArchivedOrders(){
  bedBusy=true;
  try{clearAll();bedApply(merged,true);render();syncInoW();inoRender()}finally{bedBusy=false}
  loadedBed=null;bedSave();dayOpts();show('calc');
+}
+
+// На узком экране стрелки обходят только карты с записями за выбранную дату.
+function mobileCaption(b,name){
+ $('card-caption').textContent=(bedView?'Архив '+dayDm(bedView)+' · ':'')+
+  (b?'Койка '+b.padStart(2,'0')+(name?' · '+name:''):'Выберите койку');
+}
+function mobileCards(cards){
+ const jump=$('card-jump');
+ const options=cards.map(([b,x])=>['Койка '+b.padStart(2,'0')+' · '+(x.f.name||'Без имени')+
+  (x.f.card?' · № '+x.f.card:'')+(x.day!==(calendarDay||today())?' · '+dayDm(x.day):''),b]);
+ if(!cards.some(([b])=>b===bedCur))options.unshift([bedCur?'Койка '+bedCur:'Выберите койку',bedCur||'']);
+ const key=JSON.stringify(options);
+ if(jump.optionKey!==key){
+  jump.replaceChildren(...options.map(([label,id])=>new Option(label,id)));
+  jump.optionKey=key;
+ }
+ jump.value=bedCur||'';
+ const off=!cards.some(([b])=>b!==bedCur);
+ jump.disabled=$('card-prev').disabled=$('card-next').disabled=off;
+ mobileCaption(bedCur,$('name').value);
+}
+function initMobileCards(){
+ function open(b){
+  const pane=document.body.dataset.pane;
+  const button=[...document.querySelectorAll('[data-cot]')].find(e=>e.dataset.cot===b);
+  if(button&&b!==bedCur&&!button.disabled){
+   const pending=[...document.querySelectorAll('#kos-fields input')].some(e=>e.value.trim());
+   if(!pending||confirm('Проба КОС ещё не добавлена. Перейти к другой карте без сохранения этой пробы?')){
+    // Общий с боковой панелью путь сохраняет форму и учитывает архив.
+    button.click();
+    if(bedCur===b&&NAV[pane]?.[2]==='drugs')show(pane);
+   }
+  }
+  wardBeds();
+ }
+ function step(delta){
+  const ids=[...document.querySelectorAll('[data-cot].filled')].map(e=>e.dataset.cot);
+  if(!ids.length)return;
+  const target=delta>0?ids.find(b=>+b>+bedCur)||ids[0]:ids.reverse().find(b=>+b<+bedCur)||ids[0];
+  open(target);
+ }
+ $('card-prev').onclick=()=>step(-1);
+ $('card-next').onclick=()=>step(1);
+ $('card-jump').onchange=e=>open(e.target.value);
 }

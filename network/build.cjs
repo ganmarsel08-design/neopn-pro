@@ -13,7 +13,7 @@ const js=source.slice(start+8,end).replace('const serverRounds=false','const ser
  .replace("window.print();show('calc')","window.print().finally(()=>show('calc'))")
  .replace("const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(bedSave,300)}",
  "const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(()=>{bedT=0;bedSave()},300)}")
- .replace('return {v:4,glu40:',"return {v:4,canSign:!!printOk&&$('date').value===($('admit').value&&$('admit').value<'09:00'?addDate(today(),1):today()),glu40:")
+ .replace('return {v:4,glu40:',"return {v:4,canSign:!!printOk&&$('date').value===today(),glu40:")
  .replace('function bedValues({at,records,nutrition,','function bedValues({at,records,nutrition,canSign,');
 const script="(()=>{\nif(parent===window||!parent.bridge||!parent.seed)return;\n"+read('mirror.js')+'\n'+js+'\n'+read('sync.js')+'\n})();';
 if(script.includes('supabase.co')||script.includes('localStorage')||!script.includes('canSign:'))throw Error('Review network integration');
