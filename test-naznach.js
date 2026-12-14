@@ -204,7 +204,7 @@ function run(test) {
     // другой ребёнок на койке (новый № карты): архив заново
     cx.daysRec('5', x('2026-12-05', '2100', '99'), '2026-12-05', false); assert.deepEqual(Object.keys(cx.daysGet('5').days), ['2026-12-05']); assert.equal(cx.daysGet('5').card, '99');
     // интерфейс: выбор дня, удаление, правки прошлого дня не трогают сегодняшнюю запись и сводку смены
-    assert.match(ui, /<label>День <select id="bedday"/); assert.match(ui, /<button id="daydel" type="button" hidden>Удалить этот день<\/button>/);
+    assert.match(ui, /<label>День <select id="bedday"/); assert.match(ui, /<button id="daydel" aria-label="Удалить этот день"[^>]*type="button" hidden><span class="wide-only">Удалить этот день<\/span><svg class="phone-only"/);
     assert.match(ui, /if\(!bedView\)\{if\(e\)localStorage\.removeItem\(bedKey\(bedCur\)\);else localStorage\.setItem\(bedKey\(bedCur\),JSON\.stringify\(x\)\)\}daysRec\(bedCur,x,x\.day,e\)/);
     assert.match(ui, /day:bedView\|\|today\(\)/); assert.match(ui, /\$\('date'\)\.value=past\?x\.day:today\(\)/);
     assert.match(ui, /const KEEP_SEL=\[[^\]]*'bedday'\]/); assert.match(ui, /localStorage\.removeItem\(daysKey\(b\)\)/);   // «Новый пациент» стирает и дни
@@ -222,7 +222,7 @@ function run(test) {
     // только для экрана: печать с компьютера (ширина листа A4 при печати тоже меньше 980 px) не задета
     const ph = ui.match(/@media screen and \(max-width:979px\)\{\n #print,#sheet,#shift-go\{display:none!important\}[^]*?\n\}/);
     assert.ok(ph, 'правила телефона только для экрана');
-    assert.match(ph[0], /#prnpc\{display:block/); assert.match(ph[0], /#phsum:not\(\[hidden\]\)\{display:block;position:sticky;top:0/);
+    assert.match(ui, /#phsum,#prnpc\{display:none\}/); assert.match(ph[0], /#phsum:not\(\[hidden\]\)\{display:block/);
     assert.match(ui, /<span id="prnpc">Печать с компьютера<\/span>/);
     assert.match(ui, /function show\(k\)\{let jump='';if\(isPhone\(\)&&PHONE_OFF\.includes\(k\)\)k='calc';/);
     assert.match(ui, /PHONE_OFF=\['mon','prn'\]/); assert.match(ui, /\$\('phsum'\)\.hidden=k!=='calc';/);
@@ -231,8 +231,8 @@ function run(test) {
     const el = { innerHTML: '' }, cx = { $: () => el, esc: (x) => String(x), f: (x, k = 1) => (Math.round(x * 10 ** k) / 10 ** k).toString().replace('.', ',') };
     vm.runInNewContext(src + ';this.phSum=phSum', cx);
     cx.phSum({ ivMl: 210.46, entMl: 40, gir: 5.23 }, { AZ24: '8,8', AZ37: '0,6' });
-    assert.match(el.innerHTML, /Основной раствор <b>8,8 мл\/ч<\/b> · Жиры <b>0,6 мл\/ч<\/b>/); assert.match(el.innerHTML, /В\/в 210,5 мл\/сут · энтерально 40 мл\/сут · СУГ 5,2/);
-    cx.phSum({ ivMl: 100, entMl: 0, gir: 4 }, { AZ24: '4,2' }); assert.match(el.innerHTML, /Жиры <b>нет<\/b>/);
+    assert.match(el.innerHTML, /Основной раствор <b>8,8 мл\/ч<\/b><\/span><span>Смофлипид 20% <b>0,6 мл\/ч<\/b>/); assert.match(el.innerHTML, /В\/в 210,5 мл\/сут · Энт. 40 мл\/сут · СУГ 5,2/);
+    cx.phSum({ ivMl: 100, entMl: 0, gir: 4 }, { AZ24: '4,2' }); assert.match(el.innerHTML, /Смофлипид 20% <b>нет<\/b>/);
     cx.phSum({ errors: ['x'], missing: true }); assert.match(el.innerHTML, /Введите массу сегодня, день жизни и ФПЖ/);
     cx.phSum({ error: 'x' }); assert.match(el.innerHTML, /Расчёта нет/);
     cx.phSum({ noIv: {}, entMl: 120 }, {}); assert.match(el.innerHTML, /Инфузия ПП не нужна/);
