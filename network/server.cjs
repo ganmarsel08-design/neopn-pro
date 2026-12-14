@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {nextWardBundle}=require('./rollover.cjs');
 const {DatabaseSync}=require('node:sqlite');
 const {promisify}=require('node:util');
 process.umask(0o077);
@@ -81,6 +82,32 @@ function validate(parts){
  }
 }
 function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Qyzylorda'}).format(new Date(Date.now()-9*3600000))}
+// Перенос выполняет сервер даже при закрытых клиентах. Каждая новая смена
+// получает свою версию без подписи и без отметок об исполнении.
+function advanceBeds(td, ids){
+ const rows=ids?[...ids].map(getBed):query('SELECT * FROM beds').all();
+ for(const b of rows){
+  const parts=read(b);
+  let next;
+  try{
+   next=nextWardBundle(parts,td,Date.now());
+   if(!next)continue;
+   validate(next);
+  }catch(e){
+   if(ids)throw e;
+   audit('system','shift-review',b.id+' / '+td);
+   continue
+  }
+  save(b.id,b.rev+1,next);
+  audit('system','shift-draft',b.id+' / '+td);
+ }
+}
+let advancedDay='';
+function ensureShift(){
+ const td=day();
+ if(advancedDay!==td){atomic(()=>advanceBeds(td));advancedDay=td}
+ return td;
+}
 const snapDir=file('backups');
 function backup(){
  fs.mkdirSync(snapDir,{recursive:true});
@@ -175,6 +202,7 @@ async function api(route,v,req){
  if(route==='sync'){
   check(object(v.known)&&Array.isArray(v.changes)&&v.changes.length<=22);
   if(v.importing){check(!process.env.NEOPN_DEMO,'Перенос недоступен в демо.',403);check(admin,'Только администратор.',403);backup()}
+  const shift=ensureShift();
   return atomic(()=>{
    const ids=new Set();
    for(const {id:b,rev,parts} of v.changes){
@@ -183,12 +211,13 @@ async function api(route,v,req){
     if(v.importing)check(!read(old).some(Boolean),'Койка занята.',409);
     save(b,rev+1,parts);audit(id,v.importing?'import':old?.signed?'edit-unpublish':'edit',b+' / v'+(rev+1));
    }
+   if(v.importing)advanceBeds(shift,ids);
    const rows=[];
    for(const b of query('SELECT id,rev,signed FROM beds').all()){
     if(v.known[b.id]!==b.rev)rows.push({...b,parts:read(getBed(b.id))});
    }
    if(v.first)audit(id,'view');
-   return {rows}
+   return {rows,shift}
   })
  }
  if(route==='sign'||route==='withdraw'){
@@ -197,7 +226,7 @@ async function api(route,v,req){
    const b=getBed(v.id);same(b,v.rev);check(b);
    const x=JSON.parse(read(b)[0]);
    if(route==='sign'){
-    check(x?.day===day()&&x.f.name?.trim()&&x.f.card?.trim()&&x.records?.length&&x.canSign===true,'Нужна актуальная проверенная карта с ФИО и номером.');
+    check(!x?.carryFrom&&!x?.autoDraft&&x?.day===day()&&x.f.name?.trim()&&x.f.card?.trim()&&x.records?.length&&x.canSign===true,'Нужна актуальная проверенная карта с ФИО и номером.');
     check(x.records.every(r=>r.key&&r.name&&r.dose&&r.route&&['ok','info'].includes(r.state)),'Проверьте назначения.');
    }
    save(b.id,b.rev+1,read(b));
@@ -257,6 +286,8 @@ function run(){
  }
  const server=config?require('node:https').createServer({key:fs.readFileSync('server.key'),cert:fs.readFileSync('server.crt'),minVersion:'TLSv1.2'},handler):require('node:http').createServer(handler);
  server.requestTimeout=30000;
+ ensureShift();
+ setInterval(()=>{try{ensureShift()}catch{audit('system','shift-failed')}},1000).unref();
  server.listen(port,host,()=>console.log(origin));
  let last='';
  setInterval(()=>{

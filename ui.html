@@ -462,6 +462,8 @@ main button:not([class]):hover{background:var(--pri2)}
 #span-info{margin:0 12px}
 #carry-box{background:#fffaed;border-color:#ebdab6}
 #carry-prev{white-space:pre-line}
+#carry-error{position:fixed;top:0;right:0;z-index:9999;background:#fff3df;color:#6e3f08;padding:10px;max-width:90vw}
+.previous-dose{font-size:13px;color:#804a15;background:#fff4df;padding:4px 7px;border-radius:5px}
 #roll-next{position:fixed;bottom:14px;right:14px;z-index:999;background:#116481;color:white}
 #kos summary{font-weight:650;cursor:pointer;color:#135767}
 #kos #gas-log details{padding:8px 0;border-top:1px solid #d1dfe2}
@@ -532,7 +534,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
 <div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" type="button" hidden>Удалить этот день</button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
-<button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><div id="carry-box" hidden><b id="carry-label"></b> · Проверьте массу, состав ПП, препараты и время. Автоматические дозы пересчитаны. <button type="button" id="check-carry">Перенос проверен</button><details><summary>Предыдущие назначения</summary><div id="carry-prev"></div></details></div>
+<button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><div id="carry-box" hidden><b id="carry-label"></b> · Можно править сразу. Сверьте массу, питание, дозы и часы до печати. Автодозы пересчитаны. <button type="button" id="check-carry">Перенос проверен</button><details><summary>Предыдущие назначения</summary><div id="carry-prev"></div></details></div>
 <div id="span-card"><label>С поступления <input type="time" id="admit"></label> до <b>09:00</b><strong id="span-info"></strong><button type="button" id="full-day" hidden>Полные сутки</button>
 <div id="span-note" hidden>ФПЖ и автоматические суточные цели пересчитаны по времени. Кормления и ручные мл вводите за период. Для в/в препаратов проверьте часы или число введений до 09:00. Начало инфузий в часах от поступления.</div></div>
 <div id="ward-fluid"  hidden>
@@ -634,7 +636,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div id="view-drugs" class="noprint" hidden><div class="dg-res"><b>Исследовательский справочник.</b> Дозы взяты из источников и ещё не проверены независимо; не для назначения. Масса не подставляется сама, объём в мл не считается, если концентрация ампулы не подтверждена.</div><div class="dg-top"><input id="dq" type="search" placeholder="Поиск: название, торговое имя…" autocomplete="off"><label class="dg-w">Масса, г<input id="dw" inputmode="numeric" autocomplete="off"></label></div><div class="dg-chips" id="dchips"></div><div class="dg-wrap"><div class="dg-list" id="dlist"></div><div class="dg-card" id="dcard"></div></div></div>
 <div class="foot noprint"><div class="cred"><b>Разработчик</b> Ислам М.И.</div></div>
 </main>
-<button id="roll-next" type="button" class="noprint" hidden>Наступило 09:00 · Открыть новую смену</button>
+<div hidden id="carry-error" class="noprint" role="alert"></div><button id="roll-next" type="button" class="noprint" hidden>Наступило 09:00 · Открыть новую смену</button>
 <script>
 /*CORE*/
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -948,11 +950,12 @@ function pumpCells(c,r,kg){const t=pumpF(r.rateMain);if(t!==null&&c.AZ24!==undef
 function ordVol(x){if(x.periodMl!==undefined)return f(x.periodMl,3)+' мл до 09:00';if(x.periodCount!==undefined)return 'Уточните число введений';if(x.kind==='infusion')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → таблица «Инфузии»`;if(x.kind==='cont')return `${f(x.rateMlH,2)} мл/ч × 24 ч = ${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;if(x.state==='ok'&&x.dayMl!==undefined)return `${x.perDoseMl!==undefined&&x.times!==undefined?f(x.perDoseMl,2)+' мл × '+x.times+' = ':''}${f(x.dayMl,1)} мл/сут → «Препараты + растворители»`;return x.perDoseMl!==undefined?`по ${f(x.perDoseMl,2)} мл на введение`:''}
 function ordNeedT(x){const r=ORD.get(x.key);return !!r&&r.kind==='bolus'&&r.dayMl===undefined&&r.perDoseMl!==undefined&&(r.route==='iv'||r.route==='lipid')}
 function orderTable(L){
+ const previous=carryFrom&&bedCur?daysGet(bedCur)?.days?.[carryFrom]?.records:null;
  const rows=L.map((x,i)=>{
   const times=x.kind==='bolus'?(x.times===undefined?'—':'× '+esc(x.times)+'/сут'+(x.timesFrom?' ('+esc(x.timesFrom)+')':'')):'Непрерывно';
   return `<tr class="ord-i st-${x.state}">
    <td class="ord-index">${i+1}</td>
-   <td class="ord-t"><b>${esc(x.name)}</b> · ${esc(x.dose)}${x.note?' · '+esc(x.note):''}
+   <td class="ord-t">${previousDose(x,previous)}<b>${esc(x.name)}</b> · ${esc(x.dose)}${x.note?' · '+esc(x.note):''}
     ${ordVol(x)?`<div class="ord-v">${esc(ordVol(x))}</div>`:''}
     <div class="ord-s">${x.state==='ok'?'✓ '+ORD_ST_OK:esc(x.reason)}</div>
     ${x.needsConfirm&&(x.state==='dup'||x.state==='ok')?`<label class="ord-n"><input type="checkbox" data-ordc="${esc(x.key)}"${ORD_C[x.key]===x.sig?' checked':''}> Объём не входит в шаг «Смофлипид» и не внесён вручную</label>`:''}
@@ -1520,6 +1523,7 @@ function bedSave(){
  if(bedBusy||!bedCur)return false;
  const x=bedCollect(),e=bedEmpty(x);
  if(loadedBed?.b===bedCur&&loadedBed.values===bedValues(x))return true;
+ if(!bedView&&bedGet(bedCur)?.day>x.day){bedInfo('Новая смена уже открыта в другой вкладке. Сверьте ввод.');return false}
  try{if(bedView&&bedGet(bedCur)?.day===bedView&&!e)localStorage.setItem(bedKey(bedCur),JSON.stringify(x));if(!bedView){if(e)localStorage.removeItem(bedKey(bedCur));else localStorage.setItem(bedKey(bedCur),JSON.stringify(x))}daysRec(bedCur,x,x.day,e)}catch(er){$('bedinfo').textContent='Этот браузер не даёт сохранять — данные не запомнятся.';return false}histRec(bedCur,x,x.day);histRender();dayOpts();loadedBed={b:bedCur,values:bedValues(x)};return true}
 const bedDays=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day,1)===today(),short=next&&x.admitTime&&x.admitTime!=='09:00';
@@ -1568,14 +1572,14 @@ function dayOpts(){syncCalendar();wardBeds();const s=$('bedday'),btn=$('daydel')
  const ks=[...new Set((a?Object.keys(a.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)):[]).concat(bedView?[bedView]:[]))].filter(k=>k!==td).sort().reverse(),want=[td,...ks].join('|');
  if(s.dataset.k!==want){s.innerHTML=`<option value="">сегодня, ${dayDm(td)}</option>`+ks.map(k=>`<option value="${k}">${dayDm(k)}</option>`).join('');s.dataset.k=want}
  s.value=bedView;s.disabled=!bedCur;btn.hidden=!bedCur;$('inputs').classList.toggle('pastday',!!bedView)}
-function dayLoad(day){calendarDay=day;wardClose();const b=bedCur;bedBusy=true;let msg='';
+function dayLoad(day){$('roll-next').hidden=true;calendarDay=day;wardClose();const b=bedCur;bedBusy=true;let msg='';
  try{clearAll();if(!day){bedView='';const x=bedGet(b);if(x){if(x.day>today())bedView=x.day;const old=bedApply(x,!!bedView);msg=old?`Койка ${b}: данные от ${dayDm(x.day)}. Проверьте перенос на новую смену.`:`Койка ${b}: сегодняшний ввод.`}else msg=`Койка ${b}: за сегодня данных пока нет.`}
   else{bedView=day;const a=daysGet(b),x=a&&a.days[day];if(x)bedApply(x,true);msg=`Койка ${b}: открыт день ${dayDm(day)}. Правки сохраняются в этот день, сегодняшний ввод не меняется.`}}finally{bedBusy=false}
  render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember();window.scrollTo(0,0)}
 $('bedday').addEventListener('change',e=>{e.stopPropagation();if(!bedCur)return;const day=$('bedday').value;clearTimeout(bedT);if(bedSave())dayLoad(day);else dayOpts()});
 $('daydel').onclick=()=>{const b=bedCur;if(!b)return;const day=bedView||today(),a0=daysGet(b),c0=bedGet(b);if(!(a0&&a0.days[day])&&!(c0&&c0.day===day)){bedInfo(`Койка ${b}: за ${dayDm(day)} сохранённых данных нет.`);return}if(!confirm(`Удалить все данные койки ${b} за ${day.split('-').reverse().join('.')}? Отменить нельзя.`))return;clearTimeout(bedT);
  try{const a=daysGet(b);if(a){delete a.days[day];daysPut(b,a)}const h=histGet(b);if(h&&h.days&&h.days[day]){delete h.days[day];if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}
-  const cur=bedGet(b);if(cur&&cur.day===day){const a2=daysGet(b),ks=a2?Object.keys(a2.days).sort():[];if(ks.length)localStorage.setItem(bedKey(b),JSON.stringify(a2.days[ks[ks.length-1]]));else localStorage.removeItem(bedKey(b))}}catch(e){}
+  const cur=bedGet(b);if(cur&&cur.day===day){const a2=daysGet(b),ks=a2?Object.keys(a2.days).sort():[];if(ks.length)localStorage.setItem(bedKey(b),JSON.stringify({...a2.days[ks[ks.length-1]],closedDay:day}));else localStorage.removeItem(bedKey(b))}}catch(e){}
  dayLoad('');bedInfo(`Койка ${b}: день ${dayDm(day)} удалён.`)};
 // ── История массы и ФПЖ по дням (12.12.2026): для койки хранится одна запись в день; новый № карты начинает историю заново.
 // График рисуется, только когда у ребёнка есть данные за HIST_MIN разных дней (квартирантам на сутки график не нужен).

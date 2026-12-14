@@ -1,5 +1,55 @@
-// Лист относится к дате начала смены в Жамбылской области. Незакрытая вкладка
-// остаётся на своём дне до явного перехода (в том числе при автосохранении).
+// В сетевом режиме создаёт черновики только сервер.
+const serverRounds=false;
+function carryLocal(td){
+ const failed=[];
+ for(const b of bedIds){
+  try{
+   const parts=bedBundle(b);
+   const next=nextWardBundle(parts,td,Date.now());
+   if(next){
+    if(JSON.stringify(bedBundle(b))!==JSON.stringify(parts))throw Error();
+    replaceBundles({[b]:next});
+   }
+  }catch{failed.push(b)}
+ }
+ $('carry-error').hidden=!failed.length;
+ $('carry-error').textContent=failed.length?'Не удалось перенести койки '+failed.join(', ')+'. Проверьте архив и место для хранения.':'';
+}
+function switchWorkDay(td){
+ if(td<=today())return;
+ const before=today(),showingSummary=!$('view-shift').hidden,selected=calendarDay;
+ const preserve=!!bedCur&&!bedView&&(prnEd||document.querySelector('dialog[open]')||
+  [...document.querySelectorAll('#kos-fields input')].some(e=>e.value.trim()));
+ clearTimeout(bedT);bedT=0;
+ workDay=td;
+ if(bedCur&&!bedView){
+  if(preserve){
+   // Оставляем незаконченный ввод на его исходной дате.
+   bedView=before;calendarDay=before;dayOpts();render();
+   bedInfo('Открыта предыдущая смена. Завершите ввод и нажмите «Сегодня».');
+  }else dayLoad('');
+ }else if(!bedCur&&!hasPatientData())$('date').value=td;
+ if(showingSummary){calendarDay=selected;show('shift')}
+ syncCalendar();wardBeds();
+ $('roll-next').hidden=!preserve;
+}
+function checkDay(){
+ const td=activeShift();
+ if(td<=today()||bedBusy)return;
+ printOk=false;document.body.classList.add('noprint-all');
+ if(serverRounds)return;
+ if(bedCur&&!bedSave()){
+  $('carry-error').hidden=false;$('carry-error').textContent='Сначала сохраните изменения предыдущей смены. Переход приостановлен.';return
+ }
+ carryLocal(td);
+ switchWorkDay(td);
+}
+function previousDose(x,previous){
+ if(!carryFrom||!bedCur)return '';
+ const old=previous?.find(r=>r.key===x.key);
+ if(!old||old.dose===x.dose&&old.times===x.times&&old.prep===x.prep)return '';
+ return '<div class="previous-dose">Было '+esc(dayDm(carryFrom))+' · '+esc([old.dose,old.times?old.times+' р/сут':'',old.prep].filter(Boolean).join(' · '))+'</div>';
+}
 function kzLocal(){return new Date(Date.now()+5*3600000).toISOString().slice(0,16)}
 function activeShift(){return new Date(Date.now()-4*3600000).toISOString().slice(0,10)}
 function addDate(iso,n){return new Date(Date.parse(iso+'T00:00Z')+86400000*n).toISOString().slice(0,10)}
@@ -23,7 +73,7 @@ function chooseDate(d){
  if(!d||d>activeShift()){syncCalendar();return}
  if(bedCur&&!bedSave()){syncCalendar();return}
  const summary=!$('view-shift').hidden;
- if(today()!==activeShift()){workDay=activeShift();if(bedCur)dayLoad('')}
+ if(today()!==activeShift()){checkDay();if(today()!==activeShift()){syncCalendar();return}}
  calendarDay=d===today()?'':d;
  syncCalendar();wardBeds();
  if(!summary && bedCur && (!calendarDay||calRecord(bedCur))){
@@ -47,11 +97,11 @@ function startRounds(){
  }
  syncCalendar();
  $('from-archive').onclick=copyArchivedOrders;
- $('roll-next').onclick=()=>chooseDate(activeShift());
+ $('roll-next').onclick=()=>{chooseDate(activeShift());$('roll-next').hidden=true};
  $('check-carry').onclick=()=>{
   if(!$('weight').value||!$('total').value){$('weight').focus();return}
   if(!confirm('Масса, питание, доступ, дозы и время введений проверены для нового дня?'))return;
-  carryFrom='';render();bedQ();
+  carryFrom='';render();if(bedCur&&!bedSave()){carryFrom=bedGet(bedCur)?.carryFrom||'';render()}
  };
  $('admit').oninput=()=>{
   const d=bedView||today(),time=$('admit').value;
@@ -67,12 +117,10 @@ function startRounds(){
  $('ords').addEventListener('focusout',e=>{
   if($('admit').value&&e.target.matches('[data-clock],[data-period-count]'))setTimeout(()=>{if(!$('ords').contains(document.activeElement))render()},0);
  });
- function checkDay(){
-  const expired=activeShift()!==today();
-  $('roll-next').hidden=!expired;
-  if(expired&&printOk){printOk=false;document.body.classList.add('noprint-all')}
- }
- setInterval(checkDay,15000);window.addEventListener('focus',checkDay);
+ if(!serverRounds)carryLocal(today());
+ syncCalendar();wardBeds();
+ setInterval(checkDay,1000);window.addEventListener('focus',checkDay);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
  initKos();
 }
 function periodData(o){
@@ -134,7 +182,7 @@ function roundStatus(o,r){
  $('check-carry').disabled=!!(r.errors||r.error||ordLast.blockers.length);
  if(carryFrom){
   const old=daysGet(bedCur)?.days?.[carryFrom]||bedGet(bedCur);
-  $('carry-label').textContent='Черновик по листу от '+dayDm(carryFrom);
+  $('carry-label').textContent='Перенесено из смены '+dayDm(carryFrom)+' · черновик';
   $('carry-prev').textContent=(old?.admitTime?'Короткий период. Заполните питание и ручные объёмы на полные сутки. ':'')+
    (old?.f?.weight?'Масса '+old.f.weight+' г · ФПЖ '+(old.f.total||'—')+' мл/кг/сут · энтерально '+(old.f.enteral||'0')+' мл\n':'')+
    (old?.records||[]).map(x=>[x.name,x.dose,x.route,x.schedule?.join(', ')].filter(Boolean).join(' · ')).join('\n');

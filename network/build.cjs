@@ -7,7 +7,7 @@ const html=source.slice(0,start).replace(/<button id="open-link".*?<\/button>/,'
  .replace('в этом браузере','на сервере отделения').replace('Все койки этого браузера','Все койки отделения')
  .replace('</style>','@media print{html:not(.verified-print) body{display:none!important}html:not(.verified-print)::before{content:"Используйте кнопку печати в карте."}}</style>')+
  '<script src="/ward.js"></script></body></html>';
-const js=source.slice(start+8,end).replaceAll('localStorage','wardStore')
+const js=source.slice(start+8,end).replace('const serverRounds=false','const serverRounds=true').replaceAll('localStorage','wardStore')
  .replace('на этом устройстве','на сервере отделения').replaceAll('на этом устройстве','на сервере отделения')
  .replace("window.addEventListener('pagehide',()=>{if(bedCur){clearTimeout(bedT);bedSave()}});",'')
  .replace("window.print();show('calc')","window.print().finally(()=>show('calc'))")

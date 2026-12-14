@@ -5,7 +5,7 @@ if(process.platform!=='win32'||path.basename(dest)!=='NeoPN Network')throw Error
 if(fs.existsSync(data))throw Error('Existing data directory. No changes made.');
 const powershell=script=>execFileSync(path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop';"+script],{env:{...process.env,DEST:dest},stdio:'inherit'});
 powershell("if(Get-ScheduledTask -TaskName NeoPN-Network -ErrorAction SilentlyContinue){throw 'Task already exists'}");
-for(const f of ['server.cjs','index.html','shell.js','ward.html','ward.js','README.md','Open.url','Start.cmd','Stop.cmd']){
+for(const f of ['server.cjs','rollover.cjs','index.html','shell.js','ward.html','ward.js','README.md','Open.url','Start.cmd','Stop.cmd']){
  fs.copyFileSync(path.join(__dirname,f),path.join(dest,f))
 }
 fs.mkdirSync(data);

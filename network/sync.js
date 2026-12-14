@@ -18,20 +18,27 @@ function halt(message,canRetry){
  };
  bridge.failure(message,canRetry?()=>runSync():null,review)
 }
-function applyRemote(rows,sent){
+function applyRemote(rows,sent,shift=today()){
+ const rolling=shift>today();
+ if(rolling&&bedCur&&loadedBed?.values!==bedValues(bedCollect())&&!dirty.has(Number(bedCur))){
+  halt('Началась новая смена. Неотправленные изменения остались в этой вкладке. Сверьте их с архивом.',false);
+  return false
+ }
  const local=new Map(sent.map(r=>[r.id,r]));
  for(const row of rows){
   if(local.has(row.id)){
    versions[row.id]=row.rev;signedBy[row.id]=row.signed;
    if(JSON.stringify(bedBundle(row.id))===JSON.stringify(local.get(row.id).parts))dirty.delete(row.id);
   }else{
-   if(dirty.has(row.id)||Number(bedCur)===row.id){
+   const draft=rolling&&row.rev===versions[row.id]+1&&JSON.parse(row.parts[0])?.autoDraft;
+   if(dirty.has(row.id)||Number(bedCur)===row.id&&!draft){
     halt('Койка '+row.id+' изменена на другом устройстве. Автоматическая перезапись остановлена. Сверьте свою копию и войдите заново для загрузки актуальных данных.',false);
     return false
    }
    putRow(row)
   }
  }
+ if(rolling)switchWorkDay(shift);
  if(rows.length){
   wardBeds();
   if(!$('view-shift').hidden)shiftRender();
@@ -43,8 +50,8 @@ async function runSync(){
  syncing=true;
  const changes=[...dirty].map(id=>({id,rev:versions[id]||0,parts:bedBundle(id)}));
  try{
-  const {rows}=await bridge.api('sync',{known:versions,changes});
-  bridge.polled();return applyRemote(rows,changes)
+  const {rows,shift}=await bridge.api('sync',{known:versions,changes});
+  bridge.polled();return applyRemote(rows,changes,shift)
  }catch(e){
   halt(e.message+(e.status===409?' Ничего не перезаписано. Сверьте свою копию перед повторным входом.':''),!e.status||e.status>=500);return false
  }finally{syncing=false}
@@ -57,8 +64,8 @@ async function guarded(fn){
   if(!bridge.unlocked())return;
   flushNow();
   const changes=[...dirty].map(id=>({id,rev:versions[id]||0,parts:bedBundle(id)}));
-  const {rows}=await bridge.api('sync',{known:versions,changes});
-  if(!applyRemote(rows,changes)||dirty.size)return;
+  const {rows,shift}=await bridge.api('sync',{known:versions,changes});
+  if(!applyRemote(rows,changes,shift)||dirty.size)return;
   await fn();
  }catch(e){if(e.status===409||!e.status&&e.message.includes('сервер'))halt(e.message,false);else throw e}
  finally{exclusive=false;document.body.inert=stale}
@@ -91,8 +98,8 @@ async function transfer(data){
   const note=skip.length?' Пропущены занятые или открытые койки '+skip.join(', ')+'.':'';
   if(!changes.length)return alert('Нет свободных коек для переноса.'+note);
   if(!confirm('Перенести в общую базу койки '+changes.map(v=>v.id).join(', ')+'?'+note))return;
-  const {rows}=await bridge.api('sync',{known:versions,changes,importing:true});
-  if(applyRemote(rows,[]))alert('Восстановлено коек · '+changes.length+'.'+note)
+  const {rows,shift}=await bridge.api('sync',{known:versions,changes,importing:true});
+  if(applyRemote(rows,[],shift))alert('Восстановлено коек · '+changes.length+'.'+note)
  })
 }
 window.network={transfer,publish,pending:()=>dirty.size>0||exclusive||!!(bedCur&&bedT&&loadedBed?.values!==bedValues(bedCollect()))};

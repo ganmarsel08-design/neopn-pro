@@ -3,6 +3,7 @@ import tempfile,pathlib,subprocess,os,shutil,ssl,http.client,json,time
 path=pathlib.Path
 with tempfile.TemporaryDirectory() as d:
     fn=path(d)/'server.cjs'
+    shutil.copyfile('rollover.cjs',path(d)/'rollover.cjs')
     fn.write_text(path('server.cjs').read_text().replace('!/^(10','!/^(127\\.|10'))
     subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=ward.test','-addext','subjectAltName=DNS:ward.test','-keyout','server.key','-out','server.crt'],cwd=d,stderr=subprocess.DEVNULL,check=True)
     (path(d)/'lan.json').write_text('{"address":"127.0.0.1","dns":"ward.test"}')

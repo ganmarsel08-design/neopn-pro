@@ -78,7 +78,7 @@
    if(!ids.length)return result('Свободных мест для восстановления нет.'+note);
    if(!confirm('Восстановить записи из доверенной копии отделения на койки '+ids.join(', ')+'?'+note))return;
    if(ids.some(b=>bedBundle(b).some(Boolean)))return result('Данные изменились. Повторите восстановление.');
-   replaceBundles(map);
+   replaceBundles(map);carryLocal(today());
    if(map[bedCur])bedOpen(bedCur,true);
    wardBeds();shiftRender();result('Восстановлено коек — '+ids.length+'.'+note);
   }catch{result('Не удалось восстановить. Проверьте файл, пароль и свободное место.')}
