@@ -1,16 +1,17 @@
 'use strict';
 // Research-only arithmetic. No clinical thresholds or product assumptions.
-// Inputs: kg, mL/h, glucose g/100 mL, hours from start of a 24-hour window.
+// Inputs: kg, mL/h, glucose g/100 mL, hours from start of the selected window.
 // Constant rates, half-open intervals [start, end). Missing data => null.
-function girTimeline(weightKg, infusions) {
+function girTimeline(weightKg, infusions, duration = 24) {
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 24) return null;
   if (!Number.isFinite(weightKg) || weightKg <= 0 || !Array.isArray(infusions)) return null;
-  const points = new Set([0, 24]), rows = [];
+  const points = new Set([0, duration]), rows = [];
   for (const row of infusions) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
     const {rate, glucose, start, hours} = row;
     if (![rate, glucose, start, hours].every(Number.isFinite) ||
         rate < 0 || glucose < 0 || glucose > 100 || start < 0 ||
-        hours < 0 || start + hours > 24 || (rate > 0 && hours === 0)) return null;
+        hours < 0 || start + hours > duration || (rate > 0 && hours === 0)) return null;
     const end = start + hours;
     if (hours > 0 && end <= start) return null;
     const gir = rate * glucose * 10 / (weightKg * 60);
@@ -28,6 +29,6 @@ function girTimeline(weightKg, infusions) {
     segments.push({start,end,gir});
   }
   if (!Number.isFinite(area) || !Number.isFinite(peak)) return null;
-  return {peak, average:area/24, segments};
+  return {peak, average:area/duration, segments};
 }
 module.exports={girTimeline};

@@ -80,7 +80,7 @@ function validate(parts){
   }
  }
 }
-function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Qyzylorda'}).format(new Date())}
+function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Qyzylorda'}).format(new Date(Date.now()-9*3600000))}
 const snapDir=file('backups');
 function backup(){
  fs.mkdirSync(snapDir,{recursive:true});
@@ -120,9 +120,9 @@ function nurseView(b){
    const done=query('SELECT stamp,actor,detail FROM done WHERE id=?').get(hash);
    return {time,hash,done:done&&{stamp:done.stamp,actor:done.actor,previous:JSON.parse(open('done:'+hash,done.detail)).dose}};
   });
-  return {name:q.name,dose:q.dose,prep:q.prep,route:q.route,times:q.times,slots};
+  return {name:q.name,dose:q.dose,prep:q.prep,route:q.route,periodCount:q.periodCount,times:q.times,slots};
  });
- return {id:b.id,rev:b.rev,name:x.f.name,card:x.f.card,day:x.day,stamp:b.stamp,signed:b.signed,rows};
+ return {id:b.id,rev:b.rev,name:x.f.name,card:x.f.card,day:x.day,admitTime:x.admitTime,stamp:b.stamp,signed:b.signed,rows};
 }
 function signed(){return query('SELECT * FROM beds WHERE signed IS NOT NULL').all().map(nurseView).filter(Boolean)}
 let hashCount=0;

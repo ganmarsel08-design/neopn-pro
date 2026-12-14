@@ -10,6 +10,31 @@ const test = (s, fn) => { try { fn(); count++; console.log('PASS ' + s); } catch
 const close = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const base = { weightG: 1000, dol: 2, ga: 28, birthWeightG: 1000, total: 100, enteralMl: 8, milk: 'Гр.молоко', access: 'central' };
 
+test('Неонатальная смена 20:10–09:00. Цели и скорости пропорциональны времени, питание и ручные мл фактические', () => {
+ const x = {...base, total:160, dol:5, na:2, k:1, mg:0.1, enteralMl:0};
+ const full=calculate(x), night=calculate({...x,admitTime:'20:10'});
+ assert.equal(night.periodMin,770);
+ for(const key of ['g10','aa','fat','ca','na','k','mg']) close(night.ml[key],full.ml[key]*770/1440,1e-8);
+ for(const key of ['rateMain','rateFat','gir','osm'])close(night[key],full[key],1e-7);
+ const m=calculate({...x,admitTime:'20:10',enteralMl:26,mlCa:1.5,drugs:1.7,mlAa:8});
+ close(m.ivMl,160*770/1440-26,1e-8);
+ close(m.mainMl+m.ml.fat+1.7,m.ivMl,1e-8);
+ assert.equal(m.ml.ca,1.5);assert.equal(m.ml.aa,8);
+ assert.equal(m.feedSlots.find(v=>v.ml).time,21);
+});
+test('Время поступления у границы суток, кормления и длительность носителей', () => {
+ const calc=(admitTime,v={})=>calculate({...base,admitTime,enteralMl:0,...v});
+ for(const [time,minutes] of [['09:00',1440],['09:01',1439],['23:59',541],['00:00',540],['08:59',1]])assert.equal(calc(time).periodMin,minutes);
+ for(const bad of ['29:00','20:60','9:15','-',false])assert.ok(calc(bad).errors);
+ assert.ok(calc('06:01',{enteralMl:1}).errors);
+ assert.ok(calc('20:10',{fatHours:13}).errors);
+ const infusion={rate:0.2,hours:4,glucose:5,start:1};
+ assert.ok(calc('20:10',{infusions:[{...infusion,hours:12}]}).errors);
+ const m=calc('20:10',{infusions:[infusion]});
+ close(m.gir,m.girTimeline.average,1e-8);
+ close(m.girCarriers,0.2*4*50/770,1e-8);
+ close(m.drugs,0.8,1e-8);
+});
 test('версия и правила названы', () => { assert.match(VERSION, /^\d+\.\d+\.\d+/); assert.ok(RULES.version && RULES.checked); });
 test('дозы по суткам: 1-е 1,5, далее +0,5, потолки 4 и 3,5', () => {
   assert.equal(aaByDay(1), 1.5); assert.equal(fatByDay(1), 1.5); assert.equal(aaByDay(2), 2); assert.equal(fatByDay(3), 2.5);

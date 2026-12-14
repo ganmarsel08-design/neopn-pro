@@ -86,12 +86,18 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         r=request('nurse',{},t)[0]
         assert request('done',dict(id=1,rev=r['rev'],hash=r['rows'][0]['slots'][0]['hash']),t)==409
         print('publication OK')
+        # The first non-empty display can belong to the earlier draft. Wait for
+        # the other doctor's next server poll before opening the signed version.
+        with doctor.expect_response(lambda resp:resp.url.endswith('/api/sync') and resp.ok) as poll:
+            pass
+        poll.value.finished()
         fd.locator('[data-cot="1"].filled').wait_for()
         fd.locator('[data-cot="1"]').click()
         assert fd.locator('#weight').input_value()=='1200'
         assert doctor.evaluate('localStorage.length')==0
-        fd.locator('#weight').fill('1250')
-        doctor.wait_for_timeout(850)
+        with doctor.expect_response(lambda resp:resp.url.endswith('/api/sync') and resp.request.post_data_json['changes'] and resp.ok) as save:
+            fd.locator('#weight').fill('1250')
+        save.value.finished()
         assert request('nurse',{},t)==[]
         a.wait_for_selector('#block')
         assert 'изменена' in a.inner_text('#issue')

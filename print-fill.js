@@ -92,6 +92,14 @@ function printCells(o, r) {
   Object.assign(c, { AS24: fmt(S.pct.g10, 0), AW24: vol(r.ml.g10), AZ24: fmt(r.rateMain, 2), AL25: 'Aquae distillatae', AW25: vol(r.ml.w), AJ26: 'Aminoveni', AW26: vol(r.ml.aa),
     AS27: S.pct.ca, AW27: vol(r.ml.ca), AS28: S.pct.na, AW28: num(r.ml.na) ? fmt(r.ml.na, 2) : '', AS29: S.pct.k, AW29: num(r.ml.k) ? fmt(r.ml.k, 2) : '', AS30: S.pct.mg, AW30: num(r.ml.mg) ? fmt(r.ml.mg, 2) : '',
     BJ24: vol(r.mainMl + r.ml.fat), BJ25: vol(r.mainMl), BJ26: fmt(r.mainMl / r.rateMain, 0), AG28: fmt(r.conc, 1) });
+  if (r.periodMin < 1440) {
+    const span = Math.floor(r.periodMin/60)+':'+String(r.periodMin%60).padStart(2,'0');
+    c.A17 = 'Объёмы с '+r.admitTime+' до 09:00 · '+span+' (ч:мин) · ФПЖ '+fmt(pnum(o.total),1)+' мл/кг/сут';
+    c.BJ26 = span;
+    c.H5 = ddmmyy(o.date);
+    if (r.admitTime < '09:00') c.Z10 = c.H36 = ddmmyy(o.date);
+    c.O11 = c.O14 = fmt(r.perDay / kg, 1);
+  }
   if (r.noIv) { for (const key of ['AZ24','BJ24','BJ25','BJ26','AG28','AW25','AW26','AS27','AS28','AS29','AS30','AK7','AI24']) c[key]=''; }
   if (!num(r.ml.g10)) { c.AW24 = ''; c.AS24 = ''; }
   if (num(r.ml.g40)) { c.AJ31 = 'Sol. Glucosae'; c.AS31 = fmt(S.pct.g40, 0); c.AW31 = vol(r.ml.g40); }
@@ -102,7 +110,7 @@ function printCells(o, r) {
     Object.assign(c, { BF30: '1', BH30: fmt(F / P, 2), BJ30: fmt(K / P, 2), BF31: fmt(sh[0] / sum * 100, 0), BH31: fmt(sh[1] / sum * 100, 0), BJ31: fmt(sh[2] / sum * 100, 0) });
   }
   c.BD33 = fmt(r.gir, 2); c.BD35 = fmt(r.osm, 0);
-  Object.assign(c, { AI37: 'Smoflipidi 20%', AQ37: fmt(r.fatKg, 2), AS37: 'г/кг/сутки', AW37: vol(r.ml.fat), AZ37: fmt(r.rateFat, 2) });
+  Object.assign(c, { AI37: 'Smoflipidi 20%', AQ37: fmt(r.fatKg, 2), AS37: r.periodMin < 1440 ? 'г/кг' : 'г/кг/сутки', AW37: vol(r.ml.fat), AZ37: fmt(r.rateFat, 2) });
   // R20: предел скорости жиров проверяется по напечатанным значениям: знаков добавляется, пока напечатанная скорость не уложится в предел.
   { const lim = RULES.fatRateMaxGKgH + 1e-9, g = (t) => Number(t.replace(',', '.')) * S.fat / kg; let t = c.AZ37, d = 2;
     while (g(t) > lim && d < PR.maxDigits) t = fmtBase(r.rateFat, ++d);
