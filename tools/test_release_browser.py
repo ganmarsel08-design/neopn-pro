@@ -85,6 +85,13 @@ with sync_playwright() as pw:
     p.click('#edit-print')
     p.emulate_media(media='print')
     assert p.evaluate("""()=>[...document.querySelectorAll('#prn-sheet .rx-text')].every(td=>td.scrollWidth<=td.clientWidth+1 && td.scrollHeight<=td.clientHeight+1)""")
+    # Тот же кегль, что у названий растворов, в том числе у времени и пустых полей для правок.
+    assert p.evaluate("""()=>{
+       const ref=getComputedStyle(cell('AJ26')).fontSize;
+       const fields=document.querySelectorAll('#prn-sheet .rx-heading,#prn-sheet .rx-text');
+       return ref==='15px' && fields.length===5+16*6 &&
+         [...fields].every(td=>getComputedStyle(td).fontSize===ref)
+    }""")
     def print_pages(n):
         pdf=p.pdf(prefer_css_page_size=True,print_background=True)
         if shutil.which('pdftotext'):

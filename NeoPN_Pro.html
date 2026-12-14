@@ -247,7 +247,7 @@ main button:not([class]):hover{background:var(--pri2)}
 @media print{.bed-tools,#shift-detail{display:none!important}}
 .ord-hours{font-size:13px;color:var(--pri);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ord-hours:not(:empty){display:block;margin:2px 0 6px}
-.sheet .xp td.clock-grid{font-size:10.5px!important;text-align:center;vertical-align:middle;line-height:1.04!important;white-space:pre!important;overflow:visible!important}
+.sheet .xp td.clock-grid{text-align:center!important}
 .ord-clock{flex-wrap:wrap;max-width:100%}
 .time-item{display:inline-flex;align-items:center;gap:3px}
 .ord-clock button,#manual-form .ord-clock button{border:1px solid #bad2d0;background:#fff;color:var(--pri);border-radius:5px;cursor:pointer;padding:5px 8px;font:inherit}
@@ -453,11 +453,15 @@ main button:not([class]):hover{background:var(--pri2)}
  #ward-link button{margin:3px 0;font-size:14px}
  #ward-link output{display:block;overflow-wrap:anywhere;font-size:14px}
 }
-.sheet .xp td.rx-text{white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow:hidden!important;vertical-align:middle;line-height:1.03}
-.sheet .xp td.rx-long{font-size:10.5px!important}
-.sheet .xp td.rx-text.rv-ed{font-size:11px!important}
-.sheet .xp td.clock-grid{white-space:pre-wrap!important;overflow-wrap:anywhere!important}
-@media print{.sheet .xp td.rx-text.rx-long{font-size:11px!important}.sheet .xp td.rx-text.rv-ed{font-size:11px!important}}
+/* Назначения и инфузии: 12 px на экране, 15 px при масштабе печати 0,8.
+   Включая пустые поля для ручного заполнения и многострочные часы. */
+.sheet .xp td.rx-text{font-size:12px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;vertical-align:middle;line-height:1.03}
+.sheet .xp td.rx-heading{font-size:12px!important;text-align:center!important;vertical-align:middle}
+@media print{
+ .sheet .xp td.rx-text,.sheet .xp td.rx-heading,.sheet .ord-p table :is(td,th){font-size:15px!important}
+ .sheet .xp td.rx-text[colspan="3"]{letter-spacing:-.04em;padding-inline:0}
+ .sheet .xp tr[style]:has(.rx-text){height:20px!important;break-inside:avoid}
+}
 .ord-p table{width:100%;table-layout:fixed;border-collapse:collapse}
 .ord-p tr{break-inside:avoid}
 .ord-p td,.ord-p th{border:1px solid #222;padding:4px;font-size:12px;overflow-wrap:anywhere}
@@ -5511,11 +5515,11 @@ function ordGray(g){const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)
  const R=ORD_GRAY.map(x=>x.split(':').map(P));for(const [k,td] of Object.entries(g)){const [c,r]=P(k);if(R.some(([a,b])=>c>=a[0]&&c<=b[0]&&r>=a[1]&&r<=b[1]))td.classList.add('gr')}}
 function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
  let g=gridMap(t);
- if(g.E18)g.E18.textContent='Путь';if(g.A18){g.A18.textContent='Часы';g.A18.style.setProperty('font-size','10px','important')}
+ if(g.E18)g.E18.textContent='Путь';if(g.A18)g.A18.textContent='Часы';
  const e18=g.E18;if(e18&&e18.colSpan===4){e18.colSpan=3;for(let i=0;i<1;i++){const td=document.createElement('td');td.style.cssText=e18.style.cssText;td.style.borderLeft='';td.style.borderRight='';e18.after(td)}g=gridMap(t)}
  for(const [a,b] of [[18,29],[31,35]])for(let r=a;r<=b;r++)for(const [k,td] of Object.entries(g)){const m=k.match(/^([A-Z]+)(\d+)$/);if(+m[2]!==r)continue;const c=C(m[1]);if(c<4||c>30)continue;
   if(c!==4)td.style.borderLeft='';td.style.borderRight='';if(c===7||c===15||c===19)td.style.borderLeft='1px solid #000'}
- const mv=(from,to)=>{if(g[from]&&g[to]){g[to].textContent=g[from].textContent;g[from].textContent=''}};mv('L18','K18');mv('S18','Q18');
+ const mv=(from,to)=>{if(g[from]&&g[to]){g[to].textContent=g[from].textContent;g[from].textContent=''}};mv('L18','H18');mv('S18','P18');mv('Y18','T18');
  // «Часы» текущих назначений — две клетки по две колонки, как у парентеральных: время 12:00 не вылезает за край листа
  for(let r=31;r<=35;r++)for(const [a,b] of [['A','B'],['C','D']]){const A=g[a+r],B=g[b+r];if(A&&B&&A.colSpan===1&&B.colSpan===1){A.colSpan=2;A.style.borderRight=B.style.borderRight;B.remove()}}
  // По одному полю на видимую графу. В сетке Excel пустая строка разбита на узкие столбцы.
@@ -5527,8 +5531,13 @@ function ordLayout(t){if(!t||t.dataset.ordl)return;t.dataset.ordl='1';const C=s=
    td.colSpan+=next.colSpan;td.style.borderRight=next.style.borderRight;next.remove();
   }
  };
- for(const [a,b] of [[19,29],[31,35]])for(let r=a;r<=b;r++){
+ for(const [a,b] of [[18,29],[31,35]])for(let r=a;r<=b;r++){
   join('E'+r,3);join('H'+r,8);join('P'+r,4);join('T'+r,12);
+  for(const col of Object.values(ORD_COL)){
+   const td=g[col+r];if(!td||!t.contains(td))continue;
+   td.classList.add(r===18?'rx-heading':'rx-text');
+   if(col===ORD_COL.t1||col===ORD_COL.t2)td.classList.add('clock-grid');
+  }
  }
  for(const r of [37,38])join('A'+r,31);
  for(const r of [1,2,3])join('Y'+r,6);
@@ -5550,16 +5559,10 @@ function ordFillSheet(){const t=calcSheet.querySelector('table.xp'),ov=calcSheet
     // Путь отдельно от введённых часов.
     x.t2=x.schedule.filter((_,i)=>i%2===1).join('\n');
    }
-   for(const [col,v] of [[ORD_COL.t1,x.t1],[ORD_COL.t2,x.t2],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td){td.textContent=v;
-    if(col===ORD_COL.name||col===ORD_COL.dose||col===ORD_COL.route||col===ORD_COL.dil){
-     td.classList.add('rx-text');td.classList.toggle('rx-long',v.length>(col===ORD_COL.name?16:col===ORD_COL.route?7:col===ORD_COL.dose?9:36));
-     continue;
-    }
-    if([ORD_COL.t1,ORD_COL.t2,ORD_COL.route].includes(col)){
-     td.classList.toggle('clock-grid',timed);
-     if(timed)continue;
-    }
-    td.style.whiteSpace='nowrap';td.style.overflow='visible';if((col===ORD_COL.dil&&v.length>34)||(col===ORD_COL.name&&v.length>14)||(col===ORD_COL.dose&&v.length>8)||(col===ORD_COL.t2&&v.length>5)){td.style.whiteSpace='normal';td.style.overflow='hidden';td.style.fontSize='10px';td.style.lineHeight='1';td.style.verticalAlign='middle'}}}r++}}
+   for(const [col,v] of [[ORD_COL.t1,x.t1],[ORD_COL.t2,x.t2],[ORD_COL.route,x.route],[ORD_COL.name,x.name],[ORD_COL.dose,x.dose],[ORD_COL.dil,x.dil]]){const td=g[col+r];if(td)td.textContent=v}
+   r++;
+  }
+ }
  ov.hidden=!rest.length;
  ov.innerHTML=rest.length?`<h3>Назначения · продолжение · ${esc(last.o.name)} № ${esc(last.o.card)} · ${esc(last.o.date)}</h3>
  <table><thead><tr><th>Часы</th><th>Путь</th><th>Препарат</th><th>Доза</th><th>Разведение</th></tr></thead><tbody>${rest.map(x=>'<tr>'+[x.schedule.join(', '),x.route,x.name,x.dose,x.dil].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</tbody></table>`:'';
