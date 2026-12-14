@@ -1,6 +1,19 @@
 // Presenter only. The calculator, the editable rows and the printed sheet remain authoritative.
 const deskWide=matchMedia('(min-width:1120px)');
 function deskInit(){
+ const cot=document.querySelector('#side .cot'),scene=cot.querySelector('svg');
+ const wide=scene.getAttribute('viewBox'),pref='neopn.ui.cotDoctor';
+ function setDoctor(visible){
+  cot.setAttribute('aria-pressed',String(visible));
+  cot.title=visible?'Скрыть врача':'Показать врача';
+  scene.setAttribute('viewBox',visible?wide:'0 1 180 165');
+ }
+ try{setDoctor(localStorage.getItem(pref)!=='off')}catch{}
+ cot.onclick=()=>{
+  const visible=cot.getAttribute('aria-pressed')!=='true';
+  setDoctor(visible);
+  try{localStorage.setItem(pref,visible?'on':'off')}catch{}
+ };
  $('desk-time').onclick=()=>{wardClose();deskMode($('desk-hours').hidden)};
  $('desk-gas').onclick=()=>{$('kos').open=true;$('kos').scrollIntoView({block:'center'})};
  $('desk-grid').addEventListener('click',e=>{

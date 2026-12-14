@@ -43,6 +43,12 @@ with sync_playwright() as pw:
     p.click('.d-open')
     assert p.evaluate("bedCur==='8'")
     before=p.evaluate("[JSON.stringify(last.r),$('sheet').innerHTML,JSON.stringify(bedGet('8'))]")
+    p.click('.cot')
+    assert not p.is_visible('.neo-head') and not p.is_visible('.neo-chart')
+    assert p.is_visible('.cot .breath') and p.is_visible('.cot .signal')
+    assert p.evaluate("[JSON.stringify(last.r),$('sheet').innerHTML,JSON.stringify(bedGet('8'))]")==before
+    p.locator('.cot').press('Enter')
+    assert p.is_visible('.neo-head') and p.is_visible('.neo-chart')
     p.click('#desk-time')
     assert p.locator('.d-scroll thead th').all_text_contents()==['Препарат','10:00','14:00']
     assert p.evaluate("[JSON.stringify(last.r),$('sheet').innerHTML,JSON.stringify(bedGet('8'))]")==before
@@ -60,6 +66,12 @@ with sync_playwright() as pw:
     p.click('#tab-shift')
     p.click('#shift-calendar [data-step="-1"]')
     assert not p.is_visible('.d-preview')
+    p.locator('.cot').press('Space')
+    p.reload()
+    assert p.locator('.cot').get_attribute('aria-pressed')=='false'
+    assert not p.is_visible('.neo-head') and p.is_visible('.cot .breath')
+    p.click('.cot')
+    assert p.is_visible('.neo-head')
     assert not errors,errors
     browser.close()
     print("OK · desktop filters, separate room, unscheduled orders, print invariance, resize, archive")
