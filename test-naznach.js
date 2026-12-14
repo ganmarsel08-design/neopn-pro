@@ -185,7 +185,7 @@ function run(test) {
   test('дни койки: каждый день хранится отдельно, прошлый день правится и удаляется, новый № карты начинает архив заново', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), vm = require('node:vm');
     const src = ['daysGet', 'daysNext', 'daysPut', 'daysRec'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |const |\\$\\()'))[0]).join('\n');
-    const mem = {}, cx = { DAYS_MAX: 3, daysKey: (b) => 'neopn.days.' + b, localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v) }, removeItem: (k) => { delete mem[k] } } };
+    const mem = {}, cx = { keepNightSheet: require('./network/rollover.cjs').keepNightSheet, DAYS_MAX: 3, daysKey: (b) => 'neopn.days.' + b, localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v) }, removeItem: (k) => { delete mem[k] } } };
     vm.runInNewContext(src + ';this.daysGet=daysGet;this.daysRec=daysRec;this.daysNext=daysNext', cx);
     const x = (day, w, card = '77', naz = {}) => ({ day, f: { card, weight: w }, naz, inf: [] });
     cx.daysRec('3', x('2026-12-11', '1500', '77', { genta: { on: true, k: '' } }), '2026-12-11', false);

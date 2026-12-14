@@ -101,11 +101,32 @@ function run(test) {
       assert.ok(!c.noIv && Math.abs(c.mainMl+c.ml.fat-27.36)<1e-8);
     }
     assert.ok(calculate({...o,drugs:1.7}).blocks.length);
-    assert.ok(calculate({...o,enteralMl:110}).errors);
+    assert.ok(calculate({...o,enteralMl:110,access:'central'}).errors);   // ниже 75% «Без ПП» при наличии доступа — ошибка
     assert.ok(calculate({...o,mlG10:4}).errors);
     assert.ok(calculate({...o,access:'unknown'}).ready);
     assert.equal(calculate({...o,access:'central',drugs:1.7}).drugs,1.7);
   });
+  // Ревью 14.12.2026: нет венозного доступа и энтерально меньше 75% — раньше лист нельзя было напечатать ни в одном режиме.
+  test('нет доступа, энтерально 32%: «Без ПП по решению врача» печатается с предупреждением о недоборе', () => {
+    const o = ex({ weightG: 3100, birthWeightG: 3100, ga: 39, dol: 1, total: 60, enteralMl: 60, access: 'none', pnMode: 'off' });
+    const r = calculate(o), pc = printCells(o, r);
+    assert.equal(r.errors, undefined); assert.equal(r.error, undefined);
+    assert.ok(r.noIv && r.ready && printAllowed(r, pc), JSON.stringify(r.blocks));
+    for (const k of PN) assert.equal(r.ml[k], 0, k);
+    assert.equal(r.mainMl, 0); assert.ok(finiteDeep(r));
+    assert.ok(r.warn.some((w) => /Нет венозного доступа.*32%.*не восполняется 126 мл/.test(w)), JSON.stringify(r.warn));
+    assert.ok(r.printWarnings.some((w) => /Нет венозного доступа/.test(w)));
+    // «По правилу отделения» без доступа: понятная блокировка с подсказкой, что выбрать
+    const auto = calculate({ ...o, pnMode: 'auto' });
+    assert.ok(!auto.ready && auto.blocks.some((b) => /ПП вводить некуда.*Без ПП по решению врача/.test(b)), JSON.stringify(auto.blocks));
+    // в/в препараты без доступа по-прежнему блокируют печать
+    assert.ok(calculate({ ...o, drugs: 1 }).blocks.some((b) => /Нет доступа/.test(b)));
+    // ручные объёмы ПП при «Без ПП» — по-прежнему ошибка
+    assert.ok(calculate({ ...o, mlCa: 2 }).errors);
+    // доступ есть: «Без ПП» ниже 75% — по-прежнему ошибка
+    for (const access of ['peripheral', 'central', 'unknown']) assert.ok(calculate({ ...o, access }).errors, access);
+  });
+
   test('Объём глюкозы 10% меняет СУГ, скорость, фактический итог и не подменяется водой',()=>{
     const o=ex({enteralMl:0,access:'central'}),a=calculate(o),r=calculate({...o,mlG10:20});
     assert.equal(r.ml.g10,20);assert.equal(r.ml.w,0);assert.equal(r.gG,2);

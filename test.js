@@ -30,6 +30,31 @@ test('Утреннее поступление из прежней версии �
  assert.deepEqual(y.samples,[]);
 });
 
+test('Поступление 03:10 и полные сутки той же даты: ночной лист остаётся в архиве отдельно (ревью 14.12.2026)',()=>{
+ const {keepNightSheet,nextWardBundle}=require('./network/rollover.cjs');
+ const f={card:'TEST-N',name:'Тестовый',bd:'2026-12-14',dol:'1',weight:'3100',enteral:'12'};
+ const night={day:'2026-12-14',calendarDate:true,admitTime:'03:10',f};
+ const full={day:'2026-12-14',calendarDate:true,admitTime:'',f:{...f,enteral:'60'}};
+ const a=keepNightSheet({v:1,card:'TEST-N',days:{'2026-12-14':night}},'2026-12-14',full);
+ a.days['2026-12-14']=full;
+ assert.deepEqual(a.nights['2026-12-14'],night);
+ assert.equal(a.days['2026-12-14'].admitTime,'');
+ // повторное сохранение полных суток не затирает ночной лист
+ keepNightSheet(a,'2026-12-14',{...full,f:{...full.f,enteral:'62'}});
+ assert.deepEqual(a.nights['2026-12-14'],night);
+ // время поступления после 09:00, другой ребёнок или правка ночного листа — ничего не переносится
+ for(const [prev,x] of [[{...night,admitTime:'20:10'},full],[night,{...full,f:{...full.f,card:'OTHER'}}],[night,{...night,admitTime:'03:30'}]]){
+  const b=keepNightSheet({v:1,days:{'2026-12-14':prev}},'2026-12-14',x);assert.equal(b.nights,undefined);
+ }
+ // переход в полночь берёт полные сутки, ночной лист остаётся в архиве
+ const parts=nextWardBundle([JSON.stringify(full),JSON.stringify(a),null],'2026-12-15',1);
+ const h=JSON.parse(parts[1]);
+ assert.deepEqual(h.nights['2026-12-14'],night);
+ assert.equal(JSON.parse(parts[0]).f.enteral,'60');
+ const ui=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.html'),'utf8');
+ assert.ok(ui.includes('keepNightSheet(a,day,x);a.days[day]=x')&&ui.includes('if(nightView)return true;'));
+});
+
 test('Неонатальная смена 20:10–09:00. Цели и скорости пропорциональны времени, питание и ручные мл фактические', () => {
  const x = {...base, total:160, dol:5, na:2, k:1, mg:0.1, enteralMl:0};
  const full=calculate(x), night=calculate({...x,admitTime:'20:10'});
