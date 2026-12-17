@@ -61,7 +61,7 @@ main button:not([class]):hover{background:#CDE5E3}
  #drugstrip::-webkit-scrollbar{display:none}#drugstrip[hidden]{display:none}
  #drugstrip button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
  #drugstrip button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
- #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  #tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#7D8A8E;font:inherit;font-size:11px;font-weight:500;padding:4px 0;min-height:48px;cursor:pointer}
  #tabbar button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
  #tabbar button.on{color:var(--pri)}
@@ -858,6 +858,45 @@ main button:not([class]):hover{background:var(--pri2)}
  body.np-schedule #side .ward-row button{padding:0}
 }
 
+@media screen and (max-width:979px){
+ #tabbar button{font-size:clamp(10px,2.95vw,12px)}
+ body[data-pane=rx] #newpt{display:none}
+ #view-rx{color:#143449;overflow-wrap:anywhere}
+ #view-rx .rx-top{display:flex;align-items:baseline;gap:10px;justify-content:space-between;padding:6px 3px 10px;font-size:15px}
+ #rx-date{color:#486477;white-space:nowrap;font-size:14px}
+ #rx-notice>*{margin:0 0 9px;font-size:14px;padding:9px 11px;line-height:1.35;border-radius:9px;background:#fff3e0;color:#814718}
+ #rx-notice summary{font-weight:600;cursor:pointer}
+ #rx-notice p{margin:6px 0 0}
+ #rx-notice .rx-info{background:#e6f3f5;color:#204d62}
+ .rx-panel,#rx-list article{border:1px solid #d5e1e9;border-radius:14px;background:white;overflow:hidden}
+ #view-rx button{font:600 14px/1.15 system-ui,sans-serif;min-height:44px;border:none;padding:0 6px;color:#026b69;background:transparent;touch-action:manipulation}
+ #view-rx button:active{background:#e2f4f2}
+ #view-rx button:disabled{color:#9eb1bc}
+ #view-rx .rx-tools,.rx-jump{display:flex;align-items:center;gap:3px;padding:2px 5px}
+ #rx-fit{margin-right:auto}
+ #rx-scale{text-align:center;font:600 14px/1 system-ui,sans-serif;min-width:46px;font-variant-numeric:tabular-nums}
+ #view-rx :is(#rx-less,#rx-more){width:44px;font-size:22px}
+ #rx-scroll{overflow:auto;max-height:52vh;max-height:52dvh;overscroll-behavior:contain;background:#e8eff4;box-shadow:inset 0 1px 0 #dfebf2,inset 0 -1px 0 #dfebf2;cursor:zoom-in}
+ #rx-space{position:relative;overflow:hidden;margin:0 auto;background:white}
+ #rx-paper{position:absolute;top:0;left:0;padding:0;border:0;transform-origin:0 0;background:white}
+ #rx-paper .rv-ed{background:#fff3b0!important}
+ .rx-jump button{flex:1;min-width:0;font-size:clamp(12px,3.4vw,14px)!important}
+ #view-rx .rx-jump button[aria-pressed=true]{background:#deefee;border-radius:9px;color:#005c58}
+ #view-rx #rx-fit{display:flex;gap:6px;align-items:center}
+ #rx-period{margin:10px 3px;font-size:13px;line-height:1.4;color:#415d70}
+ #rx-list .rx-method,#rx-list .rx-empty{font-size:14px;color:#466374}
+ #rx-list .rx-line+.rx-line,#rx-list b+.rx-line,#rx-list .rx-method+.rx-line{margin-top:7px;padding-top:7px;border-top:1px solid #e3eaf0}
+ #rx-list .rx-line span{min-width:0}
+ #rx-list .rx-line strong{font-variant-numeric:tabular-nums}
+ #rx-list article{padding:12px 13px;margin-bottom:8px;font-size:15px;line-height:1.4;white-space:pre-wrap}
+ #rx-list .rx-line{display:flex;justify-content:space-between;gap:10px;font-size:16px}
+ #rx-list .rx-line strong{color:#026b69;flex-shrink:0;max-width:44%;text-align:right}
+ #rx-list .rx-times{color:#1a465b;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
+ #rx-list .rx-times span{padding:3px 7px;background:#e7f5f3;color:#075f5d;border-radius:6px}
+ #rx-list .rx-prep{color:#415d70;margin-top:8px;border-top:1px solid #e3eaf0;padding-top:8px}
+ #view-rx #rx-back{width:100%;margin:6px 0}
+}
+
 /* Optional entrance via ?start=beds */
 #bed-start{color:#153246;background:white;box-sizing:border-box;width:min(544px,96vw);max-width:none;max-height:94dvh;border:none;border-radius:20px;padding:0;box-shadow:0 22px 84px #051c3036;overscroll-behavior:contain}
 #bed-start::backdrop{background:#0b263bed;backdrop-filter:blur(8px)}
@@ -966,7 +1005,7 @@ main button:not([class]):hover{background:var(--pri2)}
  <button type="button" id="card-next" aria-label="Следующий ребёнок" disabled>›</button>
 </nav>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
-<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button data-g="shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка смены</span></button></nav>
+<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button type="button" id="tab-rx" data-g="rx" aria-label="Лист назначений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 10h8m-8 4h8m-8 4h5"/></svg><span>Лист</span></button><button data-g="shift" aria-label="Сводка смены"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка</span></button></nav>
 <dialog id="med-edit"><form id="ed-save">
  <h3 id="ed-name"></h3><p id="ed-orig"></p>
  <div class="grid"><label>Разовая доза<input id="ed-dose" inputmode="decimal" maxlength="10" required></label>
@@ -1068,6 +1107,33 @@ main button:not([class]):hover{background:var(--pri2)}
 </details>
 <div class="quick-meds" id="naz-shortcuts"></div><div id="nz-list"></div><div class="dg-res" id="nz-foot" style="margin-top:12px"></div></div>
 <div id="view-ino" class="noprint drug-sec" hidden><h3 class="sec-h">Инотропы</h3><div class="dg-res"><b>Инотропы.</b> Схема отделения, шприц 12 мл. Масса берётся из полей выше. В лист назначений и ПП попадает введённая скорость. Поле дозы помогает рассчитать скорость для дозатора. Результат проверяет врач.</div><div class="naz-pt" id="ino-pt"></div><input id="iw" type="hidden"><div id="iwsrc" hidden></div><div id="legacy-adr" class="msg warn" hidden>Старая запись адреналина не перенесена. В этой версии расчёт идёт по основанию 1 мг/мл. Сверьте ампулу и введите назначение заново.</div><div id="ino"></div></div>
+<section id="view-rx" class="noprint" aria-label="Лист назначений" hidden>
+ <div class="rx-top"><b id="rx-who"></b><time id="rx-date"></time></div>
+ <div id="rx-notice" role="status"></div>
+ <div id="rx-document" hidden>
+  <div class="rx-panel">
+   <div class="rx-tools">
+    <button class="rx-btn" id="rx-fit" type="button">Весь лист</button>
+    <button class="rx-btn" id="rx-less" type="button" aria-label="Уменьшить лист">−</button>
+    <output id="rx-scale"></output>
+    <button class="rx-btn" id="rx-more" type="button" aria-label="Увеличить лист">+</button>
+   </div>
+   <div id="rx-scroll" tabindex="0" aria-label="Бланк назначений. Нажмите для увеличения">
+    <div id="rx-space"><div id="rx-paper" class="sheet"></div></div>
+   </div>
+   <div class="rx-jump">
+    <button class="rx-btn" type="button" id="rx-drugs">Препараты</button>
+    <button class="rx-btn" type="button" id="rx-feed">Питание</button>
+    <button class="rx-btn" type="button" id="rx-infusion">Инфузии</button>
+   </div>
+  </div>
+  <div id="rx-period"></div>
+  <div id="rx-list" aria-live="polite">
+   <div id="rx-drugs-body"></div><div id="rx-feed-body" hidden></div><div id="rx-infusion-body" hidden></div>
+  </div>
+ </div>
+ <button class="rx-btn" type="button" id="rx-back">К расчёту ПП →</button>
+</section>
 <div id="view-calc">
  <div id="sheet" hidden>
   <div class="sheet-tools noprint">
@@ -5550,7 +5616,7 @@ function initMobileCards(){
    if(!pending||confirm('Проба КОС ещё не добавлена. Перейти к другой карте без сохранения этой пробы?')){
     // Общий с боковой панелью путь сохраняет форму и учитывает архив.
     button.click();
-    if(bedCur===b&&NAV[pane]?.[2]==='drugs')show(pane);
+    if(bedCur===b&&(pane==='rx'||NAV[pane]?.[2]==='drugs'))show(pane);
    }
   }
   wardBeds();
@@ -6371,6 +6437,149 @@ function ordFillSheet(){const t=calcSheet.querySelector('table.xp'),ov=calcSheet
  <table><thead><tr><th>Часы</th><th>Путь</th><th>Препарат</th><th>Доза</th><th>Разведение</th></tr></thead><tbody>${rest.map(x=>'<tr>'+[x.schedule.join(', '),x.route,x.name,x.dose,x.dil].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</tbody></table>`:'';
 }
 // Исходный бланк отделён от редактируемого. На обоих экранах работает один и тот же лист.
+// На телефоне читаем готовый бланк. Никаких повторных расчётов или редактирования копии.
+const rxPreview=(()=>{
+ const view=$('view-rx'),paper=$('rx-paper'),scroll=$('rx-scroll'),space=$('rx-space');
+ const list=$('rx-drugs-body'),notice=$('rx-notice'),doc=$('rx-document');
+ let scale=0,minimum=0,grid=null;
+ function clear(){
+  doc.hidden=true;grid=null;scale=0;
+  for(const el of [paper,list,$('rx-feed-body'),$('rx-infusion-body'),$('rx-period'),notice,$('rx-who'),$('rx-date')])el.replaceChildren();
+ }
+ function zoom(value,x,y){
+  if(!grid||view.hidden)return;
+  const w=scroll.clientWidth,prev=scale||1;
+  const cx=x??(scroll.scrollLeft+w/2)/prev,cy=y??(scroll.scrollTop+scroll.clientHeight/2)/prev;
+  minimum=w/paper.offsetWidth;
+  scale=Math.max(minimum,Math.min(2,value));
+  paper.style.transform='scale('+scale+')';
+  space.style.width=Math.floor(paper.offsetWidth*scale)+'px';
+  space.style.height=Math.ceil(paper.offsetHeight*scale)+'px';
+  scroll.scrollLeft=cx*scale-w/2;scroll.scrollTop=cy*scale-scroll.clientHeight/2;
+  $('rx-scale').textContent=Math.round(scale*100)+'%';
+  $('rx-less').disabled=scale<=minimum+.001;$('rx-more').disabled=scale>=2;
+  scroll.style.cursor=scale<=minimum+.001?'zoom-in':'zoom-out';
+ }
+ $('rx-fit').onclick=()=>zoom(0);
+ $('rx-less').onclick=()=>zoom(scale-.25);
+ $('rx-more').onclick=()=>zoom(scale+.25);
+ scroll.onclick=e=>{
+  if(!grid)return;
+  const r=paper.getBoundingClientRect();
+  zoom(scale<=minimum+.001?1.35:0,(e.clientX-r.left)/scale,(e.clientY-r.top)/scale);
+ };
+ const sections=['drugs','feed','infusion'];
+ function select(id){
+  for(const key of sections){
+   $('rx-'+key).setAttribute('aria-pressed',String(key===id));
+   $('rx-'+key+'-body').hidden=key!==id;
+  }
+ }
+ for(const key of sections)$('rx-'+key).onclick=()=>select(key);
+ $('rx-back').onclick=()=>show('calc');
+ window.addEventListener('resize',()=>{if(grid&&!view.hidden)zoom(0)});
+ function add(parent,tag,value,cls){
+  const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el;
+ }
+ function item(name,dose,route,times,prep){
+  if(![name,dose,route,prep,...times].some(Boolean))return;
+  const card=add(list,'article',''),line=add(card,'div','','rx-line');
+  add(line,'b',name||'—');if(dose)add(line,'strong',dose);
+  if(route||times.length){
+   const hours=add(card,'div',route,'rx-times');
+   for(const time of times)add(hours,'span',time);
+  }
+  if(prep)add(card,'div',prep,'rx-prep');
+ }
+ function draw(){
+  if(view.hidden||!isPhone())return;
+  clear();
+  const o=last?.o||{};
+  $('rx-who').textContent=[o.name,o.card?'№ '+o.card:''].filter(Boolean).join(' · ')||'Без имени';
+  $('rx-date').textContent=(o.date||'').split('-').reverse().join('.');
+  const src=$('prn-sheet'),table=src.querySelector('table.xp');
+  if(!calcSheet.firstChild||!table||prnWho!==prnWhoNow()){
+   add(notice,'div',last?.r?.missing?'Для листа заполните массу сегодня, день жизни и ФПЖ.':$('msgs').querySelector('.err')?.textContent||'Лист ещё не сформирован. Проверьте данные в ПП.','rx-info');return;
+  }
+  if(prnSrc!==prnSig()){
+   add(notice,'div','Расчёт изменился после ручных правок. Обновите лист на компьютере.');return;
+  }
+  const reasons=[...$('msgs').querySelectorAll('.blk,.err,.warn')].map(el=>el.textContent.trim()).filter(Boolean);
+  if(!printOk||reasons.length){
+   const details=add(notice,'details','');
+   add(details,'summary',printOk?'Замечания · '+reasons.length:'Черновик · проверьте расчёт');
+   for(const reason of reasons.length?reasons:['Проверьте данные и назначения в разделе ПП.'])add(details,'p',reason);
+  }
+  if(prnEd)add(notice,'div','Лист с ручными правками','rx-info');
+  const message=src.querySelector('.rp')?.textContent.trim();
+  if(message)add(notice,'div',message);
+  const copy=table.cloneNode(true);
+  for(const el of copy.querySelectorAll('[contenteditable]'))el.removeAttribute('contenteditable');
+  paper.append(copy);doc.hidden=false;
+  paper.style.width=copy.offsetWidth+'px';
+  grid=gridMap(copy);zoom(0);
+  const value=k=>grid[k]?.textContent.trim()||'';
+  for(const [a,b] of Object.values(ORD_SHEET))for(let i=a;i<=b;i++){
+   const read=key=>value(ORD_COL[key]+i);
+   const first=read('t1').split('\n'),second=read('t2').split('\n'),times=[];
+   for(let j=0;j<Math.max(first.length,second.length);j++)times.push(first[j],second[j]);
+   item(read('name'),read('dose'),read('route'),times.filter(Boolean),read('dil'));
+  }
+  for(const row of src.querySelectorAll('.ord-p tbody tr')){
+   const [hours,route,name,dose,prep]=Array.from(row.cells,c=>c.textContent.trim());
+   item(name,dose,route,hours?[hours]:[],prep);
+  }
+  const unit=(key,u)=>{
+   const s=value(key);
+   return s&&/^\d+(?:[.,]\d+)?$/.test(s)?s+' '+u:s;
+  };
+  function line(box,title,val){
+   const row=add(box,'div','','rx-line');
+   add(row,'span',title);add(row,'strong',val);
+  }
+  const feed=$('rx-feed-body'),inf=$('rx-infusion-body');
+  const meals=[];
+  for(const [time,vol,ml] of [['AG','AI','AK'],['AM','AO','AQ']])for(let i=18;i<=21;i++){
+   if(value(vol+i))meals.push([value(time+i),unit(vol+i,value(ml+i))]);
+  }
+  if(meals.length||value('BD20')||value('BD17')){
+   const box=add(feed,'article','');
+   line(box,value('BD17')||'Энтерально',unit('BD20',value('BF20')));
+   if(value('BD19'))add(box,'div',value('BD19'),'rx-method');
+   for(const meal of meals)line(box,...meal);
+  }
+  if(value('AZ24')||value('BJ25')){
+   const box=add(inf,'article','');
+   line(box,'Основной раствор',unit('AZ24','мл/ч'));
+   if(value('AI24'))add(box,'div',value('AI24'),'rx-method');
+   if(value('BJ25'))line(box,'Объём',unit('BJ25','мл'));
+   if(value('BJ26'))line(box,value('BD26'),value('BJ26'));
+  }
+  const parts=[];
+  for(let i=24;i<=31;i++){
+   if(!value('AW'+i))continue;
+   const name=value((i<=25?'AL':'AJ')+i);
+   parts.push([[name,unit('AS'+i,value('AU'+i)||'%')].filter(Boolean).join(' '),unit('AW'+i,'мл')]);
+  }
+  if(parts.length){
+   const box=add(inf,'article','');
+   add(box,'b','Состав основного раствора');
+   for(const pair of parts)line(box,...pair);
+  }
+  for(const i of [...SLOTS,37]){
+   if(!value('AZ'+i)&&!(i===37?value('AW37'):value('AI'+i)))continue;
+   const box=add(inf,'article','');
+   line(box,value('AI'+i),unit('AZ'+i,'мл/ч'));
+   if(i===37)line(box,[value('AQ37'),value('AS37')].filter(Boolean).join(' '),unit('AW37','мл'));
+  }
+  if(value('A17'))add($('rx-period'),'div',value('A17'));
+  for(const [box,empty] of [[list,'В бланке нет строк с препаратами'],[feed,'Кормления в бланке не указаны'],[inf,'Инфузии в бланке не указаны']]){
+   if(!box.childElementCount)add(box,'article',empty,'rx-empty');
+  }
+  select(list.querySelector('.rx-empty')?(!inf.querySelector('.rx-empty')?'infusion':!feed.querySelector('.rx-empty')?'feed':'drugs'):'drugs');
+ }
+ return {draw,clear};
+})();
 const calcSheet=document.createElement('div');
 function prnMount(review){
  const host=$(review?'prn-dock':'sheet'),page=$('prn-sheet');
@@ -6379,6 +6588,7 @@ function prnMount(review){
 function prnRefresh(){
  $('sheet').hidden=!calcSheet.firstChild;
  if(calcSheet.firstChild||prnEd||!$('view-prn').hidden)prnOpen();
+ if(!$('view-rx').hidden)rxPreview.draw();
 }
 const PRINT_T_BLK='Есть блокировки: откроется вкладка «Проверка и печать»';let printOk=false,prnSrc=null,prnWho=null,prnEd=0;
 function prnBlank(){return `<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ps">Назначение подтверждает врач: ____________</div>`}
@@ -6481,7 +6691,7 @@ function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').val
 function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Object.values(ABX).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('ab-i').innerHTML+=INDICATIONS.map(k=>`<option value="${k}">${esc(IND_RU[k])}</option>`).join('')}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
-const tabs={calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
+const tabs={rx:['view-rx','tab-rx'],calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
 /* ── вкладка «Лёгкие · ОАП · флуконазол» (этап 3): ввод → s3Plan (две раздельные схемы), график дексаметазона, объём → s3Prep */
 const S3_YN=[['1','да'],['0','нет']];
 const S3UI={
@@ -6670,11 +6880,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 // Одна страница (решение врача 11.12.2026): «Назначения» и «Инотропы» показаны на странице расчёта питания под вводом; show('naz'|'ino') открывает её на нужном блоке.
 const ONE_PAGE=['naz','ino'];
 const PHONE_Q='screen and (max-width:979px)',isPhone=()=>!!(window.matchMedia&&matchMedia(PHONE_Q).matches),PHONE_OFF=['mon','prn'];
-function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if((k==='calc'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
+function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(k==='rx'&&!isPhone())k='calc';if(k!=='rx'&&!$('view-rx').hidden)rxPreview.clear();if((k==='calc'||k==='rx'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz'||k==='rx')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
 $('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
-const NAV={calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
+const NAV={rx:['Лист назначений','','rx'],calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
  naz:['Назначения','Масса, гестация, день жизни — доза считается сама','drugs'],
  drugs:['Справочник препаратов','Дозы протокола РК и ANMF рядом, без объединения','drugs'],ino:['Инотропная поддержка','Локальные формулы отделения','drugs'],
  abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
@@ -6691,7 +6901,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>show(b.data
 document.querySelectorAll('#drugstrip button').forEach(b=>b.onclick=()=>show(b.dataset.k));
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.dg-res');if(r)r.classList.toggle('open')});
 navSync('calc',1);
-if(window.matchMedia){const mq=matchMedia(PHONE_Q),toPhone=()=>{for(const id of ['aa','fat'])$(id).placeholder=mq.matches?'По дню жизни':'';if(!mq.matches&&ONE_PAGE.includes(document.body.dataset.pane))show(document.body.dataset.pane);if(mq.matches&&(!$('view-mon').hidden||!$('view-prn').hidden))show('calc')};if(mq.addEventListener)mq.addEventListener('change',toPhone);else if(mq.addListener)mq.addListener(toPhone)}
+if(window.matchMedia){const mq=matchMedia(PHONE_Q),toPhone=()=>{for(const id of ['aa','fat'])$(id).placeholder=mq.matches?'По дню жизни':'';if(!mq.matches&&!$('view-rx').hidden)show('calc');if(!mq.matches&&ONE_PAGE.includes(document.body.dataset.pane))show(document.body.dataset.pane);if(mq.matches&&(!$('view-mon').hidden||!$('view-prn').hidden))show('calc')};if(mq.addEventListener)mq.addEventListener('change',toPhone);else if(mq.addListener)mq.addListener(toPhone)}
 $('addinf').onclick=()=>{infAdd(null);render()};
 document.querySelectorAll('[data-infp]').forEach(b=>b.onclick=()=>{infAdd(b.dataset.infp);render()});
 $('infs').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-infx]');if(b){b.closest('tr').remove();render()}});

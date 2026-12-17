@@ -347,7 +347,7 @@ function initMobileCards(){
    if(!pending||confirm('Проба КОС ещё не добавлена. Перейти к другой карте без сохранения этой пробы?')){
     // Общий с боковой панелью путь сохраняет форму и учитывает архив.
     button.click();
-    if(bedCur===b&&NAV[pane]?.[2]==='drugs')show(pane);
+    if(bedCur===b&&(pane==='rx'||NAV[pane]?.[2]==='drugs'))show(pane);
    }
   }
   wardBeds();

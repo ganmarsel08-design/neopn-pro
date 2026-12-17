@@ -214,11 +214,13 @@ function run(test) {
     assert.match(ui, /if\(!short\)for\(const \[id,v\] of Object.entries\(x.stp/);
   });
 
-  test('телефон: вкладки ПП, Лекарства и Сводка смены; бланков и печати нет; итог расчёта сверху берёт скорости из ячеек бланка', () => {
+  test('На телефоне лист доступен для просмотра, печать остаётся на ПК, скорости берутся из бланка', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const tb = ui.match(/<nav id="tabbar"[^]*?<\/nav>/)[0];
-    assert.deepEqual([...tb.matchAll(/data-g="(\w+)"/g)].map((m) => m[1]), ['calc', 'drugs', 'shift']);
-    assert.match(ui, /#tabbar\{[^}]*grid-template-columns:repeat\(3,1fr\)/);
+    assert.deepEqual([...tb.matchAll(/data-g="(\w+)"/g)].map((m) => m[1]), ['calc', 'drugs', 'rx', 'shift']);
+    assert.match(ui, /#tabbar\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+    assert.match(tb, /data-g="rx" aria-label="Лист назначений"/);
+    assert.match(ui, /id="view-rx" class="noprint"/);
     // только для экрана: печать с компьютера (ширина листа A4 при печати тоже меньше 980 px) не задета
     const ph = ui.match(/@media screen and \(max-width:979px\)\{\n #print,#sheet,#shift-go\{display:none!important\}[^]*?\n\}/);
     assert.ok(ph, 'правила телефона только для экрана');
