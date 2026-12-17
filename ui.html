@@ -596,6 +596,31 @@ main button:not([class]):hover{background:var(--pri2)}
  #view-naz,#view-ino,#add-meds,#msgs{scroll-margin-top:58px}
 }
 /*DESK_STYLE*/
+/* Optional entrance via ?start=beds */
+#bed-start{color:#153246;background:white;box-sizing:border-box;width:min(544px,96vw);max-width:none;max-height:94dvh;border:none;border-radius:20px;padding:0;box-shadow:0 22px 84px #051c3036;overscroll-behavior:contain}
+#bed-start::backdrop{background:#0b263bed;backdrop-filter:blur(8px)}
+#bed-start .bs-top{display:flex;align-items:center;gap:8px;background:#123649;color:white;padding:17px 5%;font-size:20px;letter-spacing:-.5px}
+#bed-start .bs-top svg{color:#71ebd8}
+#bed-start .bs-top span{color:#71ebd8}
+#bed-start time{margin-left:auto;color:#c8dfeb;font-size:14px;letter-spacing:0}
+#bed-start .bs-body{padding:4.5% 5%}
+#bed-start .bs-line{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#bed-start h2{outline:none;font:700 clamp(18px,4.8vw,24px)/1.2 system-ui,sans-serif;color:inherit;margin:0;letter-spacing:-.6px;padding:0;border:0}
+#bed-start .bs-total{font-size:14px;color:#46667a}
+#bed-start .bs-hall{font-weight:600;font-size:14px;margin:17px 0 7px;color:#46667a}
+#bed-start .bs-row{display:grid;gap:clamp(3px,1.2vw,8px);grid-template-columns:repeat(7,minmax(0,1fr))}
+#bed-start button{font-size:16px;min-width:0;margin:0;height:clamp(46px,7vh,56px);padding:0;background:#f3f7fa;border:1px solid #dbe6ed;color:#466175;border-radius:10px;font-weight:600;position:relative}
+#bed-start button:last-child:only-child{grid-column:1/-1}
+#bed-start button.has-card{color:#fff;background:#08776e;border-color:#08776e}
+#bed-start button.has-card::after,#bed-start .bs-key::before{content:"";background:#8ff1dc;border-radius:100%;width:6px;height:6px;position:absolute;top:5px;right:5px}
+#bed-start .bs-key{display:flex;align-items:center;gap:6px;color:#466175;font-size:13px}
+#bed-start .bs-key::before{background:#08776e;position:static;width:9px;height:9px}
+#bed-start .bs-foot{margin-top:14px}
+#bed-start .bs-foot button{font-size:14px;color:#066b65;background:white;border:none;padding:0 4px;height:40px}
+#bed-start button:is(:hover,:focus-visible){outline:2px solid #128c87;outline-offset:1px}
+@media(max-width:440px){#bed-start .bs-body{padding:14px 10px 6px}#bed-start .bs-top{padding:14px}#bed-start button{font-size:15px;border-radius:7px}}
+@media print{#bed-start,#bed-start::backdrop{display:none!important}}
+
 </style></head><body>
 <aside id="side" class="noprint"><div class="brand"><b>Жамбылский областной перинатальный центр</b></div>
 <div><div class="ward-label"><b>Койки ОРИТН</b><span id="ward-count"></span></div>
@@ -1898,7 +1923,8 @@ window.addEventListener('storage',e=>{
 $('shift-up').onclick=shiftRender;
 let shiftWas=false;$('shift-go').onclick=()=>{shiftRender();const B=document.body;shiftWas=B.classList.contains('noprint-all');B.classList.remove('noprint-all');B.classList.add('shift-mode');window.print()};
 window.addEventListener('afterprint',()=>{const B=document.body;if(!B.classList.contains('shift-mode'))return;B.classList.remove('shift-mode');B.classList.toggle('noprint-all',shiftWas)});
-setTimeout(()=>{try{const b=localStorage.getItem('neopn.bedSel');if(b&&$('bed').querySelector(`option[value="${b}"]`)){$('bed').value=b;bedOpen(b,true)}else bedInfo()}catch(e){bedInfo()}},0);   // после всего скрипта: inoRender и вкладки уже готовы
+const startAtBeds=!serverRounds&&new URLSearchParams(location.search).get('start')==='beds'&&typeof HTMLDialogElement!=='undefined'&&!!HTMLDialogElement.prototype.showModal;
+setTimeout(()=>{if(startAtBeds){bedInfo();return}try{const b=localStorage.getItem('neopn.bedSel');if(b&&$('bed').querySelector(`option[value="${b}"]`)){$('bed').value=b;bedOpen(b,true)}else bedInfo()}catch(e){bedInfo()}},0);   // после всего скрипта: inoRender и вкладки уже готовы
 window.addEventListener('beforeunload',e=>{if(!$('bed').value&&hasPatientData()){e.preventDefault();e.returnValue=''}});
 $('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
 // Рабочее место. Все действия используют обычные обработчики койки и назначения.
@@ -2203,6 +2229,44 @@ $('weight').addEventListener('input',()=>{syncInoW();inoRender()});
   ent.addEventListener('input',e=>{if(e.isTrusted)box.querySelectorAll('input').forEach(i=>i.value='');$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
 })();
 startRounds();
-{let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=v}catch(e){}show(t)}
+// Open a neutral selector only via the dedicated bookmark. Keep the normal restore path intact.
+function showBedStart(){
+ const dlg=document.createElement('dialog');
+ dlg.id='bed-start';dlg.setAttribute('aria-labelledby','bs-title');
+ dlg.innerHTML=`<div class="bs-top">${neoUI.icon('heart',26)}<b>NeoPN <span>Pro</span></b><time></time></div>
+ <div class="bs-body"><div class="bs-line"><h2 id="bs-title" tabindex="-1" autofocus>Выберите койку</h2><span class="bs-total"></span></div>
+ <div class="bs-rooms"></div><div class="bs-line bs-foot"><span class="bs-key">Есть записи</span><button type="button">Без койки →</button></div></div>`;
+ const rooms=dlg.querySelector('.bs-rooms'),pairs=[];
+ let row;
+ for(const original of $('ward-beds').querySelectorAll('[data-cot]')){
+  const b=original.dataset.cot;
+  if((Number(b)-1)%7===0){
+   const title=document.createElement('div');
+   title.className='bs-hall';title.textContent=b==='22'?'Отдельная палата':'Зал '+Math.ceil(+b/7);
+   row=document.createElement('div');row.className='bs-row';
+   row.setAttribute('role','group');row.setAttribute('aria-label',title.textContent);
+   rooms.append(title,row);
+  }
+  const btn=document.createElement('button');
+  btn.type='button';btn.textContent=b.padStart(2,'0');btn.dataset.startBed=b;
+  btn.onclick=()=>{dlg.close();original.click();window.scrollTo(0,0)};
+  row.append(btn);pairs.push([btn,original]);
+ }
+ const refresh=()=>{
+  dlg.querySelector('time').textContent=today().split('-').reverse().join('.');
+  dlg.querySelector('.bs-total').textContent=$('ward-count').textContent;
+  for(const [btn,original] of pairs){
+   btn.classList.toggle('has-card',original.classList.contains('filled'));
+   btn.setAttribute('aria-label',original.title);btn.disabled=original.disabled;
+  }
+ };
+ const watch=new MutationObserver(refresh);
+ watch.observe($('ward-beds'),{attributes:true,subtree:true,attributeFilter:['title']});
+ dlg.querySelector('.bs-foot button').onclick=()=>dlg.close();
+ dlg.onclose=()=>{watch.disconnect();dlg.remove();if(!bedCur)show("calc")};
+ document.body.append(dlg);refresh();dlg.showModal();
+}
+if(startAtBeds)showBedStart();
+else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=v}catch(e){}show(t)}
 /*DEVICES*/
 </script></body></html>
