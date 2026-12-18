@@ -596,6 +596,37 @@ main button:not([class]):hover{background:var(--pri2)}
  #view-naz,#view-ino,#add-meds,#msgs{scroll-margin-top:58px}
 }
 /*DESK_STYLE*/
+/* Обе кнопки меняют один параметр текущей карты. */
+#iv-fat-field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;gap:4px}
+#iv-fat-choice{display:flex;align-items:center;gap:6px;min-width:0}
+#inputs #iv-fat-choice #fat{min-width:0;flex:1;width:0;margin:0}
+#inputs #iv-fat-choice #fat[hidden],#inputs #mlFat[hidden],#inputs label[hidden]:has(#fatHours){display:none!important}
+#inputs .iv-switch{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:4px 7px;line-height:1.2;font-size:13px;font-weight:600;border:1px solid #b9ccd5;color:#405c6e;background:#f1f5f8;border-radius:8px;white-space:nowrap}
+#inputs .iv-switch::before{content:'';width:25px;height:15px;flex:none;border-radius:10px;background:radial-gradient(circle at 7.5px 50%,white 5px,transparent 5.6px),#69828f}
+#inputs .iv-switch[aria-checked=true]{background:#def5f0;color:#075f58;border-color:#8acbc2}
+#inputs .iv-switch[aria-checked=true]::before{background:radial-gradient(circle at 17.5px 50%,white 5px,transparent 5.6px),#047b71}
+#inputs .iv-switch:focus-visible{outline:2px solid #08797a;outline-offset:2px}
+#inputs #iv-fat-choice .iv-switch[aria-checked=false]{width:100%}
+#inputs #r_mlFat .iv-switch{margin:3px 0;display:flex}
+#inputs #r_mlFat.is-off td:not(:first-child){color:#516d7b}
+@media screen and (max-width:979px){
+ #inputs .iv-switch{min-height:42px;padding-inline:5px}
+ #inputs #iv-fat-choice .iv-switch[aria-checked=true]{font-size:0;gap:0;min-width:42px}
+ #inputs #iv-fat-choice #fat{padding-inline:4px}
+}
+#inputs #iv-fat-choice #fat{border:1px solid #c7d7e2;border-radius:6px;padding:6px;min-height:38px;font:inherit;color:inherit}
+#inputs #iv-fat-choice #fat::placeholder{font-size:13px}
+@media screen and (max-width:480px){
+ #inputs #steps{table-layout:fixed}
+ #inputs #steps th:first-child{width:31%}
+ #inputs #steps th:nth-child(2){width:22%}
+ #inputs #steps th:nth-child(3){width:24%}
+ #inputs #steps td.num{overflow-wrap:normal;word-break:normal;white-space:normal;font-size:12px}
+ #inputs #steps input{box-sizing:border-box}
+ #inputs #r_mlFat .iv-switch{font-size:12px;max-width:100%;padding-inline:3px}
+ #inputs #steps td:first-child{font-size:12px}
+}
+
 @media screen and (max-width:979px){
  #tabbar button{font-size:clamp(10px,2.95vw,12px)}
  body[data-pane=rx] #newpt{display:none}
@@ -927,6 +958,47 @@ $('steps').innerHTML='<thead><tr><th>Шаг</th><th>По расчёту</th><th>
  +STEPS.map(([id,l],i)=>`<tr id="r_${id}"><td>${i+3}. − ${l}</td><td class="num" id="a_${id}"></td><td><input id="${id}" type="number" step="any" inputmode="decimal"></td><td class="hint" id="u_${id}"></td></tr>`).join('')
  +'<tr><td>9. − Препараты + растворители</td><td class="num" id="a_drugs"></td><td><input id="drugs" type="number" step="any" inputmode="decimal" placeholder="вручную"></td><td class="hint" id="u_drugs"></td></tr>'
  +'<tr class="res"><td><b>Глюкоза 10%, мл</b></td><td class="num" id="s_glu"></td><td><input id="mlG10" type="number" aria-label="Глюкоза 10%, мл вручную" step="any" min="0" inputmode="decimal"></td><td class="hint" id="s_glu2"></td></tr></tbody>';
+// Ноль в ранее существующем поле fat отключает цель по дню жизни даже в старом клиенте.
+// Пустое поле в сохранённых до обновления картах означало автоматический расчёт.
+let lipidsOn=false;
+const fatSwitch=id=>'<button type="button" id="'+id+'" class="iv-switch" role="switch" aria-label="Смофлипид 20% в составе ПП" aria-checked="false"></button>';
+const fatLabel=$('fat').closest('label'),fatField=document.createElement('div');
+fatField.id='iv-fat-field';
+fatField.innerHTML='<label for="fat">Жиры в/в, г/кг</label><div id="iv-fat-choice">'+fatSwitch('iv-fat')+'</div>';
+fatField.lastElementChild.append($('fat'));
+fatLabel.replaceWith(fatField);
+$('r_mlFat').cells[0].insertAdjacentHTML('beforeend',fatSwitch('step-fat'));
+$('mlFat').setAttribute('aria-label','Смофлипид 20%, мл вручную');
+function setLipids(on){
+ lipidsOn=on;
+ for(const id of ['iv-fat','step-fat']){
+  const button=$(id);
+  button.setAttribute('aria-checked',String(on));
+  button.textContent=on?'Вкл.':id==='iv-fat'?'Без в/в жиров':'Выкл.';
+  button.title=on?'Отключить Смофлипид':'Включить расчёт Смофлипида';
+ }
+ for(const id of ['fat','mlFat','fatHours']){
+  const field=$(id);
+  if(!on)field.value='';
+  field.disabled=!on;
+  (id==='fatHours'?field.closest('label'):field).hidden=!on;
+ }
+ $('r_mlFat').classList.toggle('is-off',!on);
+ $('fat').placeholder=on?'Авто':'';
+ $('fat').title='Пусто — расчёт по дню жизни';
+}
+function restoreLipids(x){
+ const zero=v=>v!=null&&String(v).trim()!==''&&Number(v)===0;
+ const ml=x.stp?.mlFat;
+ const manual=ml!=null&&String(ml).trim()!=='';
+ setLipids(typeof x.lipidsOn==='boolean'?x.lipidsOn:!zero(manual?ml:x.f.fat));
+}
+for(const id of ['iv-fat','step-fat'])$(id).onclick=()=>{
+ if(lipidsOn&&['fat','mlFat','fatHours'].some(k=>$(k).value!=='')&&
+  !confirm('Отключить Смофлипид и очистить введённую дозу, объём и время инфузии жиров?'))return;
+ setLipids(!lipidsOn);render();bedQ();
+};
+setLipids(false);
 $('ver').textContent='v'+VERSION;
 /*ROUNDS*/
 /*DESK_SCRIPT*/
@@ -934,7 +1006,7 @@ $('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
 // аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
 function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');return e.concat(uiGaErrors($('ga').value,$('gad').value))}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);if(!lipidsOn){o.fat='0';o.mlFat='';o.fatHours=''}o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
  ordLast.o.admitTime=$('admit').value;
  ordLast.o.periodErrors=periodData(ordLast.o);
  return ordLast.o}
@@ -1318,7 +1390,7 @@ function infAdd(key,v){const P=key?INF_PRESETS[key]:null,tr=document.createEleme
 function infRead(){return [...document.querySelectorAll('#infs tbody tr')].map(tr=>{const g=k=>{const e=tr.querySelector('[data-f="'+k+'"]');return e?e.value:''};return {preset:tr.dataset.preset,name:g('name'),rate:g('rate'),hours:g('hours'),glucose:g('glucose'),start:g('start')===''?undefined:g('start'),na:g('na'),k:g('k'),ca:g('ca'),mg:g('mg'),cl:g('cl'),osm:g('osm')}}).filter(r=>r.preset?r.rate!=='':r.rate!==''||r.hours!==''||r.glucose!=='').map(({preset,...r})=>r)}
 // Одна строка итога под расчётом ПП (11.12.2026); сверка с КП РК и таблица нутриентов — в свёрнутом блоке.
 function pnSum(r){const N=r.nutrients;if(!N)return '';const P=N.perKg,i=N.incomplete||{},st=k=>i[k]?'*':'',dv=(r.deviations||[]).length;
- return `<div class="pn-sum">${r.periodMin<1440?'На кг за период':'На кг в сутки'}: <b>${f(P.kcal,0)}${st('kcal')} ккал</b> · белок <b>${f(P.prot,1)}${st('prot')} г</b> · жиры <b>${f(P.fat,1)}${st('fat')} г</b> · СУГ <b>${f(r.gir,1)}</b> мг/кг/мин${dv?` · <span class="pn-dev">расхождений с КП РК: ${dv}</span>`:''}${Object.values(i).some(Boolean)?'<div class="hint">* неполно: состав части растворов неизвестен</div>':''}</div>`}
+ return `<div class="pn-sum">${r.periodMin<1440?'На кг за период':'На кг в сутки'}: <b>${f(P.kcal,0)}${st('kcal')} ккал</b> · белок <b>${f(P.prot,1)}${st('prot')} г</b> · жиры${!lipidsOn&&P.fat>0?' из питания':''} <b>${f(P.fat,1)}${st('fat')} г</b> · СУГ <b>${f(r.gir,1)}</b> мг/кг/мин${dv?` · <span class="pn-dev">расхождений с КП РК: ${dv}</span>`:''}${Object.values(i).some(Boolean)?'<div class="hint">* неполно: состав части растворов неизвестен</div>':''}</div>`}
 // Итог для телефона: скорости берутся из тех же ячеек бланка (AZ24 основной раствор, AZ37 жиры), что и при печати.
 function phSum(r,c){const e=$('phsum');if(!e)return;if(!r||r.errors||r.error){e.innerHTML=`<div class="ph-e">${r&&r.missing?'Введите массу сегодня, день жизни и ФПЖ.':'Расчёта нет: смотрите сообщения ниже.'}</div>`;return}
  if(r.noIv){e.innerHTML=`<div class="ph-r">Инфузия ПП не нужна</div><div class="ph-s">Энтерально ${f(r.entMl,1)} мл${r.periodMin<1440?' за период':'/сут'}</div>`;return}
@@ -1349,6 +1421,8 @@ function render(){
  const noteOpen=!!m.querySelector('.calc-notes[open]');const pmo=!!m.querySelector('.pn-more[open]');m.innerHTML=h;if(pmo){const d=m.querySelector('.pn-more');if(d)d.open=true}
  if(r.error){calcSheet.innerHTML='';phSum(r);monRender();return}
  const pc=printCells(o,r), over=pc.overflow;
+ // Убираем только пустую строку липидов. Пищевые жиры и итоги остаются в бланке.
+ if(!lipidsOn&&r.ml?.fat===0)for(const key of ['AG10','AI37','AQ37','AS37','AW37','AZ37'])delete pc.cells[key];
  {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}pumpCells(pc.cells,r,r.kg);phSum(r,pc.cells);   // кормления по часам — как введены
  if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
@@ -1881,7 +1955,7 @@ const NAV={rx:['Лист назначений','','rx'],calc:['Расчёт пи
  ely:['Электролиты и растворы','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s5:['Витамины, фуросемид и прочее','Исследовательский расчёт: проверяют врач и фармацевт','drugs']};
 const NAZ_OLD=['drugs','abx','s3','ely','s5'];let navDrug='naz';try{const v=localStorage.getItem('neopn.drug');if(v&&NAV[v]&&NAV[v][2]==='drugs'&&!NAZ_OLD.includes(v))navDrug=v}catch(e){}
 function navSync(k,init){if(!init)deskMode(false);document.body.dataset.pane=k;
- if(init)for(const id of ['aa','fat'])$(id).placeholder=isPhone()?'По дню жизни':'';
+ if(init)$('aa').placeholder=isPhone()?'По дню жизни':'';
  wardClose();$('ward-now').classList.toggle('on',k==='calc'&&!$('inputs').classList.contains('pastday'));const n=NAV[k];if(!n)return;$('sec-title').textContent=n[0];$('sec-sub').textContent=n[1];document.title='NeoPN Pro — '+n[0];
  if(n[2]==='drugs')navDrug=k;if(!init)try{localStorage.setItem('neopn.tab',k);if(n[2]==='drugs')localStorage.setItem('neopn.drug',k)}catch(e){}
  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.g===n[2]));
@@ -1891,7 +1965,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>show(b.data
 document.querySelectorAll('#drugstrip button').forEach(b=>b.onclick=()=>show(b.dataset.k));
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.dg-res');if(r)r.classList.toggle('open')});
 navSync('calc',1);
-if(window.matchMedia){const mq=matchMedia(PHONE_Q),toPhone=()=>{for(const id of ['aa','fat'])$(id).placeholder=mq.matches?'По дню жизни':'';if(!mq.matches&&!$('view-rx').hidden)show('calc');if(!mq.matches&&ONE_PAGE.includes(document.body.dataset.pane))show(document.body.dataset.pane);if(mq.matches&&(!$('view-mon').hidden||!$('view-prn').hidden))show('calc')};if(mq.addEventListener)mq.addEventListener('change',toPhone);else if(mq.addListener)mq.addListener(toPhone)}
+if(window.matchMedia){const mq=matchMedia(PHONE_Q),toPhone=()=>{$('aa').placeholder=mq.matches?'По дню жизни':'';if(!mq.matches&&!$('view-rx').hidden)show('calc');if(!mq.matches&&ONE_PAGE.includes(document.body.dataset.pane))show(document.body.dataset.pane);if(mq.matches&&(!$('view-mon').hidden||!$('view-prn').hidden))show('calc')};if(mq.addEventListener)mq.addEventListener('change',toPhone);else if(mq.addListener)mq.addListener(toPhone)}
 $('addinf').onclick=()=>{infAdd(null);render()};
 document.querySelectorAll('[data-infp]').forEach(b=>b.onclick=()=>{infAdd(b.dataset.infp);render()});
 $('infs').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-infx]');if(b){b.closest('tr').remove();render()}});
@@ -1918,6 +1992,7 @@ function newPatient(){if(bedView){alert('Вернитесь в текущую с
  bedDel(b);bedView='';loadedBed=null;clearAll();dayOpts();
  const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800);bedInfo()}
 function clearAll(){
+ setLipids(false);
  samples=[];carryFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');$('lab-out').textContent='';
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(e.closest('.round-date')||KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();$('infs').tBodies[0].innerHTML='';
@@ -1933,17 +2008,17 @@ const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=f
 const bedKey=b=>'neopn.bed.'+b;
 function bedGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(bedKey(b))||'null')}catch(e){return null}}
 function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
-function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);const naz={};nazInit();for(const d of NAZ){const s=nazState(d),k=document.querySelector(`[data-nazk="${d.id}"]`);if(s.on||k&&k.value)naz[d.id]={on:s.on,k:k?k.value:''}}
+function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipidsOn){f.fat='0';f.fatHours=''}const naz={};nazInit();for(const d of NAZ){const s=nazState(d),k=document.querySelector(`[data-nazk="${d.id}"]`);if(s.on||k&&k.value)naz[d.id]={on:s.on,k:k?k.value:''}}
  const inf=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v={p:tr.dataset.preset||''};tr.querySelectorAll('[data-f]').forEach(e=>v[e.dataset.f]=e.value);return v});
  const ino={};if(typeof INO!=='undefined')for(const q of INO){const r=$('ir-'+q.id),d=$('id-'+q.id);if(r&&d&&(r.value.trim()||d.value.trim()))ino[q.id]={r:r.value,d:d.value}}
- const stp={};STEPS.forEach(([id])=>{if($(id).value.trim()!=='')stp[id]=$(id).value});
+ const stp={};STEPS.forEach(([id])=>{if((lipidsOn||id!=='mlFat')&&$(id).value.trim()!=='')stp[id]=$(id).value});
  const records=ordLast.list.map(q=>({key:q.key,name:q.name,clock:q.clock,schedule:ordSchedule(q),periodCount:q.periodCount,intervalH:q.intervalH,dose:q.dose,prep:q.prep,times:q.times,route:ORD_ROUTE_RU[q.route],state:q.state,reason:q.reason}));
  const manual=[...ORD.values()].filter(x=>x.module==='manual');
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
  const growth=Object.fromEntries(['sex','length','hc','z'].map(k=>[k,$('growth-'+k).value]));
- return {v:4,glu40:$('glu40').checked,calendarDate:true,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
-function bedEmpty(x){return !x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.values(x.f).some(v=>String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
+ return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+function bedEmpty(x){return !x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.entries(x.f).some(([k,v])=>(k!=='fat'||x.lipidsOn!==false)&&String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
 // Открытие карты и переход к сводке сами по себе не должны заменять прошлый день
 // неполным сегодняшним или менять исходную запись из предыдущей версии.
 let loadedBed=null;
@@ -1980,6 +2055,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
   for(const [k,v] of Object.entries(x.counts||{}))if(ORD.has(k))ORD_T[k]=v;
   if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(id==='adr'&&!(x.v>=2))$('legacy-adr').hidden=false;if(r&&d&&(id!=='adr'||x.v>=2)){r.value=v.r||'';d.value=v.d||''}}
   if(!short)for(const [id,v] of Object.entries(x.stp||{}))if(STEPS.some(q=>q[0]===id))$(id).value=v}
+ restoreLipids(x);
  return old}
 function bedInfo(msg){const b=$('bed').value;$('bedinfo').classList.toggle('routine',!!b&&(!msg||msg.endsWith('продолжаете сегодняшний ввод.')||msg.endsWith('сегодняшний ввод.')));$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом устройстве.`:'Выберите койку — ввод запомнится на этом устройстве.')}
 function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
@@ -2136,7 +2212,7 @@ window.addEventListener('afterprint',()=>{const B=document.body;if(!B.classList.
 const startAtBeds=!serverRounds&&new URLSearchParams(location.search).get('start')==='beds'&&typeof HTMLDialogElement!=='undefined'&&!!HTMLDialogElement.prototype.showModal;
 setTimeout(()=>{if(startAtBeds){bedInfo();return}try{const b=localStorage.getItem('neopn.bedSel');if(b&&$('bed').querySelector(`option[value="${b}"]`)){$('bed').value=b;bedOpen(b,true)}else bedInfo()}catch(e){bedInfo()}},0);   // после всего скрипта: inoRender и вкладки уже готовы
 window.addEventListener('beforeunload',e=>{if(!$('bed').value&&hasPatientData()){e.preventDefault();e.returnValue=''}});
-$('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:24};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
+$('demo').onclick=()=>{STEPS.forEach(([id])=>$(id).value='');const v={name:'Тестовая',card:'Э-403',bd:today(),ga:30,gad:2,bw:1600,weight:1530,total:150,enteral:46,milk:'Гр.молоко',drugs:0,ca:2,gir:'',fatHours:lipidsOn?24:''};for(const [k,x] of Object.entries(v))$(k).value=x;$('dol').value=2;render()};
 // Рабочее место. Все действия используют обычные обработчики койки и назначения.
 // Все три набора данных всегда передвигаются вместе. Журнал остаётся только до завершения записи.
 const moveJournal='neopn.move.v1';

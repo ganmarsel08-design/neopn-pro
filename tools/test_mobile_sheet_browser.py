@@ -18,6 +18,7 @@ with sync_playwright() as pw:
     ev("""()=>{
      for(const id of ['4','12']){
       $('bed').value=id;bedOpen(id);
+      $('iv-fat').click(); // Exercise lipid rate display after an explicit opt-in.
       for(const [k,v] of Object.entries({name:'Тест '+id,card:'Т-'+id,weight:1500,bw:1500,dol:4,total:155,ga:32,gad:1,access:'central',enteral:48,milk:'Гр.молоко'}))$(k).value=v;
       document.querySelector('[data-naz=ampi]').checked=true;
       clocks['naz:ampi']=id==='4'?['11:00']:['10:00','22:00'];render();bedSave();
