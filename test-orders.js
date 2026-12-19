@@ -198,7 +198,7 @@ function run(test) {
       get innerHTML() { return this._h; }, set innerHTML(v) { this._h = v; this.cells = v ? [{ contentEditable: '', removeAttribute() {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, closest() { return this; } }] : []; },
       querySelector() {return null;}, querySelectorAll(q) { return q.includes('.msg') ? this.msgs : q.includes('[hidden]') ? [] : this.cells; }, addEventListener(t, f) { this.on[t] = f; } });
     const body = { classList: { s: new Set(), add(...c) { c.forEach((x) => this.s.add(x)); }, remove(...c) { c.forEach((x) => this.s.delete(x)); }, contains(c) { return this.s.has(c); }, toggle(c, v) { v ? this.s.add(c) : this.s.delete(c); } } };
-    let printed = 0; const ctx = { roundBlocks:()=>[], $: mk, calcSheet: mk('sheet'), prnMount() {}, ordLayout() {}, esc: String, last: null, read: () => ({ name: 'А', card: '1' }), fit() {}, PRINT_GRID_HTML: '<table class="xp"></table>', document: { body }, window: { print() { printed++; } }, addEventListener() {} };
+    let printed = 0; const ctx = { sheetPrintState() {}, roundBlocks:()=>[], $: mk, calcSheet: mk('sheet'), prnMount() {}, ordLayout() {}, esc: String, last: null, read: () => ({ name: 'А', card: '1' }), fit() {}, PRINT_GRID_HTML: '<table class="xp"></table>', document: { body }, window: { print() { printed++; } }, addEventListener() {} };
     vm.createContext(ctx); vm.runInContext(code.replace(/^const |^let /gm, 'var ') + ';this.prnOpen=prnOpen;this.ed=()=>prnEd;', ctx);
     // 1) расчёт есть, блоков нет — печать сразу
     ctx.last = { o: { name: 'А', card: '1' }, r: { ok: 1 } }; mk('sheet').innerHTML = '<td>Гентамицин</td>'; mk('sheet').textContent = 'Гентамицин'; mk('monsheet').textContent = 'мон';
@@ -225,7 +225,8 @@ function run(test) {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), b = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
     assert.match(b, /'orders\.js'/);
     assert.match(ui, /ordApply\(/); assert.match(ui, /ordPrintRows\(/); assert.match(ui, /ORD\.clear\(\)/, '«Новый пациент» не очищает лист назначений');
-    assert.match(ui, /okp=printAllowed\(r,pc\)&&!ordLast\.blockers\.length/, 'печать не блокируется при неучтённых назначениях');
+    assert.match(ui, /sheetReady=printAllowed\(r,pc\)&&!ordLast\.blockers\.length/, 'печать не блокируется при неучтённых назначениях');
+    assert.match(ui, /okp=sheetReady&&!roundBlocks\(\)\.length/, 'обычная печать не учитывает блок переноса');
     for (const f of ['abxPrepRun', 's3PrepRun', 'elyuPrepRun', 's5PrepRun', 'inoRender']) assert.match(ui, new RegExp('function ' + f + '\\(\\)[\\s\\S]*?ordSet\\('), f + ' не передаёт результат в лист');
     assert.equal(I.INO_FEED_TO_PN, true);
     for (const f of ['core.js', 'rules.js', 'print-fill.js', 'gir-timeline.js']) assert.ok(!/ord[A-Z]|inoRun|inoSummary/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f);

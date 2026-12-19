@@ -100,11 +100,6 @@ function startRounds(){
  $('night-sheet').onclick=()=>chooseDate(addDate(today(),-1));
  $('from-archive').onclick=copyArchivedOrders;
  $('roll-next').onclick=()=>{chooseDate(activeShift());$('roll-next').hidden=true};
- $('check-carry').onclick=()=>{
-  if(!$('weight').value||!$('total').value){$('weight').focus();return}
-  if(!confirm('Масса, питание, доступ, дозы и время введений проверены для нового дня?'))return;
-  carryFrom='';render();if(bedCur&&!bedSave()){carryFrom=bedGet(bedCur)?.carryFrom||'';render()}
- };
  $('admit').oninput=()=>{
   const d=bedView||today(),time=$('admit').value;
   $('date').value=d;autoDol();
@@ -207,9 +202,8 @@ function roundStatus(o,r){
  $('s_tot').previousElementSibling.textContent=short?'1. Объём до 09:00 (ФПЖ × масса × доля суток)':'1. Общий объём (ФПЖ × масса)';
  const header=$('steps').querySelector('tr').cells[2];if(header)header.textContent=short?'Вручную, мл за период':'Вручную, мл/сут';
  $('carry-box').hidden=!carryFrom;
- $('check-carry').disabled=!!(r.errors||r.error||ordLast.blockers.length);
  if(carryFrom){
-  const old=daysGet(bedCur)?.days?.[carryFrom]||bedGet(bedCur);
+  const old=daysGet(bedCur)?.days?.[carryFrom]||(bedGet(bedCur)?.day===carryFrom?bedGet(bedCur):null);
   $('carry-label').textContent='Перенесено из смены '+dayDm(carryFrom)+' · черновик';
   $('carry-prev').textContent=(old?.admitTime?'Короткий период. Заполните питание и ручные объёмы на полные сутки. ':'')+
    (old?.f?.weight?'Масса '+old.f.weight+' г · ФПЖ '+(old.f.total||'—')+' мл/кг/сут · энтерально '+(old.f.enteral||'0')+' мл\n':'')+
@@ -217,9 +211,9 @@ function roundStatus(o,r){
  }
  showKos(r);
 }
-function roundBlocks(){
+function roundBlocks(forSheetPrint=false){
  const a=[];
- if(carryFrom)a.push('Новый день. Проверьте перенос назначений вверху карты.');
+ if(carryFrom&&!forSheetPrint)a.push('Новый день. Сверьте перенесённые назначения перед печатью из листа.');
  if(workDay!==activeShift())a.push('Дата изменилась. Откройте сегодняшний лист.');
  return a;
 }

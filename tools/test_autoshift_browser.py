@@ -50,7 +50,9 @@ with sync_playwright() as pw:
  assert ev("bedBundle('22')")==before
  p.click('[data-cot="22"]')
  assert p.input_value('#total')=='158'
- p.click('#check-carry')
+ assert p.locator('#check-carry').count()==0
+ ev("window.print=()=>window.dispatchEvent(new Event('afterprint'))")
+ p.click('#edit-print')
  assert ev('printOk&&!bedGet(22).carryFrom')
  p.reload()
  p.wait_for_function('()=>bedCur==="22"')

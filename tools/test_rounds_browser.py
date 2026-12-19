@@ -63,7 +63,9 @@ with sync_playwright() as pw:
  assert ev("bedView==='2026-12-14'&&last.r.periodMin===770&&last.r.entMl===26")
  p.select_option('#bedday','')
  p.fill('#enteral','45')
- p.click('#check-carry')
+ assert p.locator('#check-carry').count()==0
+ ev("window.print=()=>window.dispatchEvent(new Event('afterprint'))")
+ p.click('#edit-print')
  assert ev("printOk&&!carryFrom"),p.inner_text('#msgs')
  p.click('#tab-shift')
  p.click('#shift-calendar [data-step="-1"]')

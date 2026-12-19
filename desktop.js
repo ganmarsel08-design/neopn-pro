@@ -207,7 +207,7 @@ function deskUpdate(){
  $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag)+
   '<div class="np-facts">'+[o.weight&&o.weight+' г',o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
  const metrics='<div class="np-metrics np-panel">'+info.map(([l,v,u])=>npButton('patient','<small>'+l+'</small><strong>'+npNumber(v,u)+'</strong>','np-metric')).join('')+'</div>';
- const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Проверить перенос</b> Назначения от '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
+ const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Предыдущие назначения</b> За '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
  warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
  span&&npButton('period','Период '+esc(span)+' – 09:00','np-note')].filter(Boolean).join('');
  const food=npFood(r,flows);
