@@ -5231,8 +5231,19 @@ const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card
 const STEPS=[['mlAa','Аминовен 10%'],['mlFat','Смофлипид 20%'],['mlCa','Ca глюконат 10%'],['mlNa','NaCl 10%'],['mlK','KCl 4%'],['mlMg','MgSO₄ 25%']];
 const compactLabels={bw:'При рождении, г',ga:'Гестация, нед',dol:'День жизни',aa:'Белок, г/кг',fat:'Жиры, г/кг'};
 const fieldTitle=(id,l)=>compactLabels[id]?`<span class="wide-only">${l}</span><span class="phone-only">${compactLabels[id]}</span>`:l;
-const fld=([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(m=>`<option>${esc(m[0])}</option>`).join('')}</select></label>`:`<label>${fieldTitle(id,l)}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`;
+const DEFAULT_MILK='Гр.молоко';
+const fld=([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(([key])=>`<option value="${esc(key)}"${key===DEFAULT_MILK?' selected':''}>${key===DEFAULT_MILK?'Грудное молоко':esc(key)}</option>`).join('')}</select></label>`:`<label>${fieldTitle(id,l)}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`;
 $('g1').innerHTML=FIELDS.filter(x=>!x[3]).map(fld).join('');$('g2').innerHTML=FIELDS.filter(x=>x[3]).map(fld).join('');
+let milkDefault=true;
+$('milk').addEventListener('input',()=>{milkDefault=false});
+$('milk').addEventListener('change',()=>{milkDefault=false});
+function restoreMilk(x,past){
+ const noIntake=v=>[0,undefined].includes(numStrict(v));
+ // При указанном или неясном объёме нельзя предполагать состав прежнего питания.
+ milkDefault=!past&&(x.f.milk==null||x.f.milk==='')&&noIntake(x.f.enteral)&&
+  (x.feedInputs||[]).every(v=>String(v??'').split('+').every(noIntake));
+ $('milk').value=milkDefault?DEFAULT_MILK:x.f.milk??'';
+}
 $('steps').innerHTML='<thead><tr><th>Шаг</th><th>По расчёту</th><th>Вручную, мл/сут</th><th></th></tr></thead><tbody>'
  +'<tr><td>1. Общий объём (ФПЖ × масса)</td><td class="num" id="s_tot"></td><td></td><td></td></tr>'
  +'<tr><td>2. − Энтерально</td><td class="num" id="s_ent"></td><td></td><td></td></tr>'
@@ -7038,6 +7049,7 @@ function newPatient(){if(bedView){alert('Вернитесь в текущую с
  bedDel(b);bedView='';loadedBed=null;clearAll();dayOpts();
  const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800);bedInfo()}
 function clearAll(){
+ milkDefault=true;
  setLipids(false);
  samples=[];carryFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');$('lab-out').textContent='';
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(e.closest('.round-date')||KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
@@ -7054,7 +7066,10 @@ const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=f
 const bedKey=b=>'neopn.bed.'+b;
 function bedGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(bedKey(b))||'null')}catch(e){return null}}
 function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
-function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipidsOn){f.fat='0';f.fatHours=''}const naz={};nazInit();for(const d of NAZ){const s=nazState(d),k=document.querySelector(`[data-nazk="${d.id}"]`);if(s.on||k&&k.value)naz[d.id]={on:s.on,k:k?k.value:''}}
+function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipidsOn){f.fat='0';f.fatHours=''}
+ // Видимый тип питания без подтверждённого объёма не создаёт запись о кормлении.
+ if(milkDefault&&f.milk===DEFAULT_MILK&&!(numStrict(f.enteral)>0))f.milk='';
+ const naz={};nazInit();for(const d of NAZ){const s=nazState(d),k=document.querySelector(`[data-nazk="${d.id}"]`);if(s.on||k&&k.value)naz[d.id]={on:s.on,k:k?k.value:''}}
  const inf=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v={p:tr.dataset.preset||''};tr.querySelectorAll('[data-f]').forEach(e=>v[e.dataset.f]=e.value);return v});
  const ino={};if(typeof INO!=='undefined')for(const q of INO){const r=$('ir-'+q.id),d=$('id-'+q.id);if(r&&d&&(r.value.trim()||d.value.trim()))ino[q.id]={r:r.value,d:d.value}}
  const stp={};STEPS.forEach(([id])=>{if((lipidsOn||id!=='mlFat')&&$(id).value.trim()!=='')stp[id]=$(id).value});
@@ -7107,7 +7122,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
   for(const [k,v] of Object.entries(x.counts||{}))if(ORD.has(k))ORD_T[k]=v;
   if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(id==='adr'&&!(x.v>=2))$('legacy-adr').hidden=false;if(r&&d&&(id!=='adr'||x.v>=2)){r.value=v.r||'';d.value=v.d||''}}
   if(!short)for(const [id,v] of Object.entries(x.stp||{}))if(STEPS.some(q=>q[0]===id))$(id).value=v}
- restoreLipids(x);
+ restoreLipids(x);restoreMilk(x,past);
  return old}
 function bedInfo(msg){const b=$('bed').value;$('bedinfo').classList.toggle('routine',!!b&&(!msg||msg.endsWith('продолжаете сегодняшний ввод.')||msg.endsWith('сегодняшний ввод.')));$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом устройстве.`:'Выберите койку — ввод запомнится на этом устройстве.')}
 function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
