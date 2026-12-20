@@ -166,5 +166,16 @@ t('доза в протоколе — по массе на момент запи
   assert.match(s, /вес ___ гр\./); assert.ok(!/\(\d+ мг\)/.test(s), 'массы за тот день нет — мг не считаются');
   assert.match(D.composeProtocol(doc('2026-12-15T10:00', { w: '1210' }), c), /вес 1210 гр\..*\(242 мг\)/s, 'масса, введённая врачом');
 });
+t('нет № карты для сравнения, а фамилия другая — спросить врача, не смешивать молча', () => {
+  const mk = (card, name) => { const s = D.newStore(card, name); s.entries.push(D.makeEntry('2026-12-19', '12:00')); return s; };
+  let r = D.adopt(mk('', 'Тестовый А'), 'Т-5', 'Другой Б');
+  assert.ok(r.ask, 'у записей нет № карты'); assert.strictEqual(r.store.name, 'Тестовый А', 'до ответа ничего не меняется');
+  r = D.adopt(mk('Т-1', 'Тестовый А'), '', 'Другой Б'); assert.ok(r.ask, 'в карте № стёрт');
+  const o = D.adopt(r.store, '', 'Другой Б', 'other'); assert.strictEqual(o.archived, r.store); assert.strictEqual(o.store.entries.length, 0);
+  const same = D.adopt(mk('', 'Тестовый А'), '', 'Тестовая А', 'same');
+  assert.ok(!same.ask && !same.archived); assert.strictEqual(same.store.name, 'Тестовая А'); assert.deepStrictEqual(same.store.idLog[0].name, ['Тестовый А', 'Тестовая А']);
+  assert.ok(!D.adopt(mk('', 'Тестовый  ё'), '', 'тестовый е').ask, 'регистр, пробелы и ё не считаются другой фамилией');
+  assert.ok(!D.adopt(D.newStore('', 'Тестовый А'), 'Т-5', 'Другой Б').ask, 'пустой дневник — спрашивать не о чем');
+});
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);

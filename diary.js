@@ -436,9 +436,18 @@ var NeoDiary = (function () {
   /* ---------- хранилище одного ребёнка ---------- */
   function newStore(card, name) { return { v: 1, card: card || '', name: name || '', pt: {}, entries: [], docs: [], epi: [] }; }
   /* Защита от смешивания: если на койке другой ребёнок (иной № карты), прежние записи уходят в архив. */
-  function adopt(store, card, name) {
+  /* Если № карты сравнить нельзя (нет у записей или в карте), а фамилия другая — решает врач:
+     adopt вернёт ask:true, повторный вызов с decision 'other' (другой ребёнок) или 'same' (исправление). */
+  function normName(x) { return String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(); }
+  function adopt(store, card, name, decision) {
     card = String(card || '').trim(); name = String(name || '').trim();
     if (!store) return { store: newStore(card, name), archived: null };
+    var hasRec = (store.entries || []).length || (store.docs || []).length || (store.epi || []).length;
+    if (!(store.card && card) && store.name && name && normName(store.name) !== normName(name) && hasRec) {
+      if (decision === 'other') return { store: newStore(card, name), archived: store };
+      if (decision !== 'same') return { store: store, archived: null, ask: true };
+      store.idLog = (store.idLog || []).concat([{ at: nowIso(), name: [store.name, name] }]);
+    }
     if (store.card && card && store.card !== card) {
       // Другой ребёнок — сменились и № карты, и фамилия (или фамилии для сравнения нет).
       if (!(store.name && name && store.name === name)) return { store: newStore(card, name), archived: store };
