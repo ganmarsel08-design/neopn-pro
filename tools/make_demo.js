@@ -108,7 +108,7 @@ const seed = `<script>
 
 if (src.split('<script>').length !== 2) throw Error('Ожидался один <script> в сборке NeoPN');
 let html = src.replace('<script>', () => shim + '\n<script>');
-html = html.replace(/<title>[^<]*<\/title>/, '<title>NeoPN · демо дневников (вымышленные данные)</title>');
+html = html.replace(/<title>[^<]*<\/title>/, '<title>NeoPN · демо дневников (вымышленные данные)</title><meta name="robots" content="noindex,nofollow">');
 const end = html.lastIndexOf('</body>');
 if (end < 0) throw Error('Нет </body>');
 html = html.slice(0, end) + badge + '\n' + seed + '\n' + html.slice(end);
