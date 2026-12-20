@@ -61,7 +61,7 @@ main button:not([class]):hover{background:#CDE5E3}
  #drugstrip::-webkit-scrollbar{display:none}#drugstrip[hidden]{display:none}
  #drugstrip button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
  #drugstrip button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
- #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  #tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#7D8A8E;font:inherit;font-size:11px;font-weight:500;padding:4px 0;min-height:48px;cursor:pointer}
  #tabbar button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
  #tabbar button.on{color:var(--pri)}
@@ -859,6 +859,81 @@ main button:not([class]):hover{background:var(--pri2)}
  body.np-schedule #side .ward-row button{padding:0}
 }
 
+/* Дневники в карте ребёнка: компактно, в цветах NeoPN */
+#view-diary{--dy-ok:#1f7a4d;--dy-dr:#a86a00;margin-top:6px}
+#view-diary .card{background:var(--sf,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.dy-empty p{margin:6px 0 0;color:var(--mut)}
+.dy-pt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--sf,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.dy-bed{background:var(--pri2);color:var(--pri);border-radius:10px;padding:4px 10px;text-align:center;font-weight:800;font-size:20px;line-height:1.1}
+.dy-bed small{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dy-who{flex:1;min-width:180px}.dy-who b{display:block;font-size:18px}.dy-who span{color:var(--mut);font-size:13px}
+.dy-btn,.dy-nav,#view-diary select{border:1px solid var(--line);background:var(--sf,#fff);color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+.dy-btn:hover,.dy-nav:hover{border-color:var(--pri);color:var(--pri)}
+.dy-nav{font-size:18px;padding:3px 12px;line-height:1.2}.dy-nav:disabled{opacity:.35;cursor:default}
+.dy-link{border:0;background:none;color:var(--pri);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
+.dy-note{background:#fff7e6;border:1px solid #f0d9a8;color:#6b4a00;border-radius:10px;padding:7px 12px;margin:8px 0;font-size:13px}
+.dy-day{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px}.dy-day b{font-size:15px}
+.dy-slots{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.dy-slot{flex:0 0 auto;min-width:76px;border:1px solid var(--line);background:var(--sf,#fff);border-radius:12px;padding:6px 10px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);position:relative}
+.dy-slot b{display:block;font-size:16px}.dy-slot small{color:var(--mut);font-size:11px}
+.dy-slot.draft{border-color:#e9c46a;background:#fffaf0}.dy-slot.draft small{color:var(--dy-dr)}
+.dy-slot.ok{border-color:#9fd3b5;background:#f0faf4}.dy-slot.ok small{color:var(--dy-ok)}
+.dy-slot.now{box-shadow:inset 0 0 0 2px var(--pri)}
+.dy-slot.on{background:var(--pri);border-color:var(--pri);color:#fff}.dy-slot.on small{color:#e7f5f3}
+.dy-add{border-style:dashed;color:var(--pri)}
+.dy-docs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.dy-menu{position:relative}.dy-menu summary{list-style:none;border:1px solid var(--pri);color:var(--pri);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:14px;font-weight:600;background:var(--sf,#fff)}
+.dy-menu summary::-webkit-details-marker{display:none}
+.dy-menu[open]>div{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0002;padding:6px;min-width:260px;max-height:60vh;overflow:auto}
+.dy-menu[open]>div button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.dy-menu[open]>div button:hover{background:var(--pri2)}
+.dy-doc{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.dy-doc.draft{border-color:#e9c46a;background:#fffaf0}.dy-doc.ok{border-color:#9fd3b5;background:#f0faf4}.dy-doc.on{outline:2px solid var(--pri)}
+.dy-due{border:1px dashed #c98a00;background:#fff8e6;color:#7a5000;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.dy-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr);gap:14px;align-items:start}
+.dy-form{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dy-sec{background:var(--sf,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 12px 6px}
+.dy-sec h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.dy-sub{display:block;color:var(--mut);font-size:12px;margin:4px 0 3px}
+.dy-row .dy-sub{display:inline;margin:0 4px 0 0}
+.dy-hint{color:var(--mut);font-size:12px}
+.dy-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.dy-chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;line-height:1.25;cursor:pointer;text-align:left}
+.dy-chip:hover{border-color:var(--pri)}
+.dy-chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.dy-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:2px 0 4px}
+.dy-in{display:inline-flex;flex-direction:column;width:var(--w,8em);max-width:100%;font-size:11px;color:var(--mut)}
+.dy-in input,.dy-ta textarea{border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:inherit;font-size:14px;color:var(--ink);background:#fff;width:100%;box-sizing:border-box;min-height:32px}
+.dy-in input:focus,.dy-ta textarea:focus{outline:2px solid var(--pri2);border-color:var(--pri)}
+.dy-ta{display:flex;flex-direction:column;font-size:11px;color:var(--mut);margin:2px 0 4px}
+.dy-tog{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;margin:2px 8px 2px 0}
+.dy-tog input{width:17px;height:17px;accent-color:var(--pri)}
+.dy-tools{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.dy-orders{font-size:13px;background:var(--soft,#f5f8fb);border-radius:8px;padding:6px 8px;margin-bottom:4px}.dy-orders div{padding:1px 0}
+.dy-out{position:sticky;top:10px;background:var(--sf,#fff);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.dy-outbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.dy-sp{flex:1}
+.dy-ok{color:var(--dy-ok);font-weight:700}.dy-draft{color:var(--dy-dr);font-weight:700}.dy-miss{color:#b0412e}.dy-man{color:var(--mut)}
+#dy-text{width:100%;box-sizing:border-box;min-height:52vh;border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.45 "Times New Roman",Georgia,serif;color:#111;resize:vertical;background:#fffef9}
+.dy-act{display:flex;gap:8px}
+.dy-act button{flex:1;border-radius:12px;padding:11px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;border:1px solid var(--pri)}
+.dy-copy{background:var(--pri);color:#fff}
+#dy-confirm{background:#fff;color:var(--pri)}#dy-confirm.dy-sec-btn{color:var(--mut);border-color:var(--line)}
+.dy-ver pre,.dy-arch pre{white-space:pre-wrap;font:13px/1.4 "Times New Roman",serif;background:#fafafa;border-radius:8px;padding:8px;margin:4px 0}
+.dy-ver summary,.dy-arch summary{cursor:pointer;font-size:13px;color:var(--pri);padding:4px 0}
+.dy-ptform{margin-top:8px}.dy-dx{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin:4px 0}
+#ward-diary.on{color:var(--pri)}
+@media (max-width:979px){
+ .dy-grid{grid-template-columns:1fr}
+ .dy-out{position:static}
+ #dy-text{min-height:38vh;font-size:15px}
+ .dy-pt{padding:8px 10px}.dy-who b{font-size:16px}
+ .dy-act{position:sticky;bottom:64px;background:var(--sf,#fff);padding-top:4px}
+ .dy-chip{font-size:14px;padding:6px 11px}
+ /* на телефоне все 8 интервалов смены видны сразу, без прокрутки вбок */
+ .dy-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ .dy-slot{min-width:0}
+}
+
 /* Обе кнопки меняют один параметр текущей карты. */
 #iv-fat-field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;gap:4px}
 #iv-fat-choice{display:flex;align-items:center;gap:6px;min-width:0}
@@ -961,7 +1036,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div class="ward-key"><b></b> Есть записи &nbsp; <i></i> Прошлые дни</div></div>
 <nav aria-label="Разделы"><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Карта ребёнка</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Мониторинг</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
 <button id="tab-naz" hidden>Назначения</button><button id="tab-ino" hidden>Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
-</nav>
+<button id="tab-diary" hidden>Дневники</button></nav>
 <button type="button" class="cot" aria-label="Врач рядом с кувезом" aria-pressed="true" title="Скрыть врача">
  <svg viewBox="8 1 248 165" focusable="false">
   <defs>
@@ -1037,7 +1112,7 @@ main button:not([class]):hover{background:var(--pri2)}
  <button type="button" id="card-next" aria-label="Следующий ребёнок" disabled>›</button>
 </nav>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
-<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button type="button" id="tab-rx" data-g="rx" aria-label="Лист назначений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 10h8m-8 4h8m-8 4h5"/></svg><span>Лист</span></button><button data-g="shift" aria-label="Сводка смены"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка</span></button></nav>
+<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button type="button" id="tab-rx" data-g="rx" aria-label="Лист назначений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 10h8m-8 4h8m-8 4h5"/></svg><span>Лист</span></button><button data-g="diary" aria-label="Дневники"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg><span>Дневник</span></button><button data-g="shift" aria-label="Сводка смены"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка</span></button></nav>
 <dialog id="med-edit"><form id="ed-save">
  <h3 id="ed-name"></h3><p id="ed-orig"></p>
  <div class="grid"><label>Разовая доза<input id="ed-dose" inputmode="decimal" maxlength="10" required></label>
@@ -1058,6 +1133,7 @@ main button:not([class]):hover{background:var(--pri2)}
  <button type="button" class="desk" id="desk-gas">КОС</button>
  <button type="button" id="ward-trend" aria-expanded="false" aria-controls="ward-panel">Динамика</button>
  <button type="button" id="ward-history" aria-expanded="false" aria-controls="ward-panel">История назначений</button>
+ <button type="button" id="ward-diary">Дневники</button>
 </nav>
 <div id="ward-panel" class="noprint card" hidden></div>
 
@@ -1178,6 +1254,7 @@ main button:not([class]):hover{background:var(--pri2)}
   </div>
  </div>
 </div>
+<div id="view-diary" class="noprint" hidden></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
 <div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="np noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
 <div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
@@ -5223,6 +5300,845 @@ const S5_ISSUES = [
 ];
 
 
+/* Справочник фраз автодневников ОРИТН. Перенесён без изменений из neo-oritn/pathway/catalog.js (main 7704d51). */
+/* Справочник автодневников ОРИТН: диагнозы, режимы дыхательной поддержки, сосудистые доступы, препараты,
+   признаки ухудшения и шаблоны обоснований. Формулировки взяты из стиля дневников автора (обезличенно).
+   Всё, что здесь записано, — черновик для подписи врача: пороги не включены, дозы вводит врач,
+   диагноз и тяжесть выбирает врач. Справочник расширяется добавлением записи, механизм не меняется. */
+(function (root) {
+  'use strict';
+
+  /* ---------- Системы осмотра (порядок в развёрнутом дневнике) ---------- */
+  var SYSTEMS = ['skin', 'ppc', 'mucosa', 'chest', 'ausc', 'heart', 'hemo', 'abdomen', 'umb', 'uro', 'stool'];
+
+  /* ---------- Диагнозы ----------
+     reason  — «Состояние ребенка тяжелое, за счет …»
+     sys     — замены фраз по системам (развёрнутый дневник); `short` — то же для короткого, если отличается
+     exam    — план обследования (добавляется к общему)
+     treat   — строки плана лечения, которые зависят от диагноза (остальное берётся из текущего лечения)
+     criteria — на чём основан диагноз (для «Обоснования диагноза»); подставляются данные ребёнка */
+  var DIAGNOSES = [
+    { id: 'rds', group: 'resp', name: 'Синдром дыхательного расстройства у новорожденного', icd: 'P22.0',
+      reason: 'респираторных нарушений с ДН {dn} степени',
+      sys: { chest: 'Грудная клетка цилиндрической формы, обе половины симметрично участвуют в акте дыхания, сохраняются втяжения нижней апертуры грудной клетки.' },
+      exam: ['Обзорная рентгенограмма ОГК и ОБП.'],
+      criteria: 'срока гестации {ga}, дыхательных нарушений с рождения (тахипноэ, экспираторный стон, втяжение уступчивых мест грудной клетки), потребности в респираторной поддержке и дотации кислорода, рентгенологической картины' },
+    { id: 'ttn', group: 'resp', name: 'Транзиторное тахипноэ новорожденного', icd: 'P22.1',
+      reason: 'респираторных нарушений с ДН {dn} степени',
+      sys: { ausc: 'Аускультативно дыхание проводится по всем полям равномерно, хрипов нет.' },
+      exam: ['Обзорная рентгенограмма ОГК.'],
+      criteria: 'тахипноэ с первых часов жизни при умеренной потребности в кислороде, быстрой положительной динамики на фоне респираторной поддержки, рентгенологической картины' },
+    { id: 'pneumonia', group: 'resp', name: 'Врожденная пневмония, вызванная другими возбудителями', icd: 'P23.8',
+      reason: 'клиники внутриутробной пневмонии, респираторных нарушений с ДН {dn} степени',
+      sys: { ausc: 'Аускультативно дыхание проводится по всем полям равномерно, ослабленное, выслушиваются крепитирующие хрипы.' },
+      exam: ['Обзорная рентгенограмма ОГК в динамике.', 'ОАК, СРБ, ПКТ в динамике.', 'Кровь на стерильность.', 'Посев из ЭТТ / зева.'],
+      criteria: 'отягощенного инфекционного анамнеза матери, дыхательных нарушений с рождения, физикальных данных (ослабленное дыхание, крепитирующие хрипы), лабораторных маркеров воспаления (СРБ, ПКТ, лейкоформула), рентгенологической картины' },
+    { id: 'resp_other', group: 'resp', name: 'Другие дыхательные расстройства у новорожденного', icd: 'P22.8',
+      reason: 'респираторных нарушений с ДН {dn} степени',
+      exam: ['Обзорная рентгенограмма ОГК.'],
+      criteria: 'дыхательных нарушений с рождения, потребности в респираторной поддержке, рентгенологической картины' },
+    { id: 'pphn_comorbid', group: 'resp', name: 'Стойкое фетальное кровообращение у новорожденного', icd: 'P29.3', comorbid: true,
+      reason: 'легочной гипертензии', exam: ['Эхокардиография (СДЛА, шунты).'], criteria: 'данных эхокардиографии (функционирующие фетальные коммуникации)' },
+    { id: 'pulm_hemorrhage', group: 'resp', name: 'Массивное легочное кровотечение, возникшее в перинатальном периоде', icd: 'P26.1', comorbid: true,
+      reason: 'легочного кровотечения', exam: ['Коагулограмма, ОАК (Hb, тромбоциты).'], criteria: 'геморрагического отделяемого из ЭТТ, данных коагулограммы' },
+    { id: 'pneumomediastinum', group: 'resp', name: 'Пневмомедиастинум, возникший в перинатальном периоде', icd: 'P25.2', comorbid: true,
+      reason: 'синдрома утечки воздуха', exam: ['Обзорная рентгенограмма ОГК в динамике.'], criteria: 'рентгенологических данных' },
+    { id: 'mas', group: 'resp', name: 'Синдром аспирации мекония', icd: 'P24.0',
+      reason: 'синдрома аспирации мекония, респираторных нарушений с ДН {dn} степени',
+      sys: { ausc: 'Аускультативно дыхание проводится по всем полям, ослабленное, выслушиваются разнокалиберные влажные хрипы.', skin: 'Кожные покровы бледно-розовые, с меконеальным прокрашиванием, конечности теплые.' },
+      exam: ['Обзорная рентгенограмма ОГК.', 'Эхокардиография (исключение ПЛГН).'],
+      criteria: 'мекониальных околоплодных вод, дыхательных нарушений с рождения, аускультативной картины, рентгенологических данных' },
+    { id: 'pneumothorax', group: 'resp', name: 'Пневмоторакс, возникший в перинатальном периоде', icd: 'P25.1',
+      reason: 'респираторных нарушений с ДН {dn} степени, пневмоторакса',
+      sys: { chest: 'Грудная клетка асимметрична, {side} половина отстает в акте дыхания. Плевральный дренаж по Бюлау функционирует.', ausc: 'Аускультативно дыхание {side_gen} ослаблено, с противоположной стороны проводится.' },
+      exam: ['Обзорная рентгенограмма ОГК в динамике.', 'Контроль функционирования плеврального дренажа.'],
+      criteria: 'внезапного ухудшения дыхательной функции, асимметрии дыхания, рентгенологических данных' },
+    { id: 'pphn', group: 'resp', name: 'Стойкое фетальное кровообращение (легочная гипертензия новорожденного)', icd: 'P29.3',
+      reason: 'респираторных нарушений с ДН {dn} степени, легочной гипертензии',
+      sys: { skin: 'Кожные покровы бледно-розовые, лабильность сатурации, пред- и постдуктальная разница SpO₂.' },
+      exam: ['Эхокардиография (СДЛА, шунты).', 'Пред- и постдуктальная пульсоксиметрия.'],
+      criteria: 'выраженной кислородозависимости, лабильности сатурации, пред- и постдуктальной разницы SpO₂, данных эхокардиографии' },
+    { id: 'bpd', group: 'resp', name: 'Бронхолегочная дисплазия', icd: 'P27.1',
+      reason: 'хронической дыхательной недостаточности {dn} степени на фоне бронхолегочной дисплазии',
+      exam: ['Обзорная рентгенограмма ОГК.', 'Эхокардиография (легочная гипертензия).'],
+      criteria: 'зависимости от кислорода и респираторной поддержки к 36 неделям ПКВ (или более 28 суток), рентгенологической картины' },
+    { id: 'atelectasis', group: 'resp', name: 'Первичный ателектаз у новорожденного', icd: 'P28.0', comorbid: true,
+      reason: 'ателектазов легких',
+      criteria: 'рентгенологической картины' },
+    { id: 'apnea', group: 'resp', name: 'Апноэ недоношенных', icd: 'P28.4', comorbid: true,
+      reason: 'эпизодов апноэ',
+      criteria: 'эпизодов апноэ с десатурацией и брадикардией у недоношенного ребенка' },
+    { id: 'asphyxia_mod', group: 'resus', name: 'Средняя и умеренная асфиксия при рождении', icd: 'P21.1',
+      reason: 'перенесенной асфиксии умеренной степени',
+      exam: ['КОС с лактатом в динамике.', 'НСГ + консультация невролога.'],
+      criteria: 'оценки по шкале Апгар {apgar}, потребности в первичных реанимационных мероприятиях' },
+    { id: 'asphyxia', group: 'resus', name: 'Асфиксия тяжелой степени', icd: 'P21.0',
+      reason: 'перенесенной асфиксии тяжелой степени, выраженных метаболических нарушений',
+      exam: ['КОС с лактатом в динамике.', 'НСГ + консультация невролога.', 'Биохимия (креатинин, АЛТ, АСТ).'],
+      criteria: 'оценки по шкале Апгар {apgar}, потребности в реанимационных мероприятиях при рождении, метаболического ацидоза' },
+    { id: 'hie', group: 'neuro', name: 'Гипоксически-ишемическая энцефалопатия', icd: 'P91.6',
+      reason: 'гипоксически-ишемического поражения ЦНС в виде синдрома угнетения',
+      sys: { neuro: 'Неврологический статус: Ребенок в сознании, угнетен. На осмотр реагирует слабо. Объем спонтанных движений снижен. Мышечная гипотония, гиподинамия, гипорефлексия. Рефлексы врожденного автоматизма снижены, D=S. Б.р. {fontanel}, не напряжен. Реакция зрачков на свет вялая. Корнеальные рефлексы сохранены.' },
+      exam: ['НСГ в динамике + консультация невролога.', 'аЭЭГ / ЭЭГ.', 'КОС с лактатом в динамике.'],
+      criteria: 'перенесенной асфиксии, неврологической симптоматики (угнетение, гипотония, гипорефлексия), данных НСГ' },
+    { id: 'ivh1', group: 'neuro', name: 'Внутрижелудочковое (нетравматическое) кровоизлияние 1 степени', icd: 'P52.0', comorbid: true,
+      reason: 'гипоксически-геморрагического поражения ЦНС', exam: ['НСГ в динамике + консультация невролога.'], criteria: 'данных нейросонографии' },
+    { id: 'ivh', group: 'neuro', name: 'Внутрижелудочковое (нетравматическое) кровоизлияние 2 степени', icd: 'P52.1',
+      reason: 'гипоксически-геморрагического поражения ЦНС',
+      sys: { neuro: 'Неврологический статус: Ребенок в сознании, угнетен. Объем спонтанных движений снижен. Мышечная гипотония, гиподинамия. Рефлексы врожденного автоматизма снижены, D=S. Голова округлой формы, Б.р. {fontanel}, не напряжен. Реакция зрачков на свет живая. Корнеальные рефлексы сохранены.' },
+      exam: ['НСГ в динамике + консультация невролога.', 'ОАК (Hb, Ht, тромбоциты), коагулограмма.'],
+      criteria: 'данных нейросонографии, неврологической симптоматики, факторов риска (недоношенность, нестабильная гемодинамика)' },
+    { id: 'cerebral_depression', group: 'neuro', name: 'Церебральная депрессия', icd: 'P91.4', comorbid: true,
+      reason: 'гипоксического поражения ЦНС в виде синдрома угнетения', exam: ['НСГ + консультация невролога.'],
+      criteria: 'неврологической симптоматики в виде синдрома угнетения' },
+    { id: 'cerebral_excitability', group: 'neuro', name: 'Церебральная возбудимость', icd: 'P91.3', comorbid: true,
+      reason: 'гипоксического поражения ЦНС в виде синдрома возбуждения', exam: ['НСГ + консультация невролога.'],
+      criteria: 'неврологической симптоматики в виде синдрома возбуждения' },
+    { id: 'ischemia', group: 'neuro', name: 'Ишемия мозга', icd: 'P91.0', comorbid: true,
+      reason: 'гипоксического поражения ЦНС',
+      exam: ['НСГ в динамике + консультация невролога.'],
+      criteria: 'данных нейросонографии и неврологического осмотра' },
+    { id: 'seizures', group: 'neuro', name: 'Судороги новорожденного', icd: 'P90',
+      reason: 'судорожного синдрома',
+      sys: { neuro: 'Неврологический статус: Ребенок в сознании, угнетен. На момент осмотра судорог нет. Мышечная дистония. Рефлексы врожденного автоматизма снижены. Б.р. {fontanel}, не напряжен. Реакция зрачков на свет живая.' },
+      exam: ['Глюкоза, электролиты (Ca, Mg, Na).', 'аЭЭГ / ЭЭГ.', 'НСГ + консультация невролога.'],
+      criteria: 'зарегистрированных эпизодов судорог, неврологического статуса, данных обследования' },
+    { id: 'birth_trauma', group: 'neuro', name: 'Кефалогематома при родовой травме', icd: 'P12.0', comorbid: true,
+      reason: 'родовой травмы',
+      exam: ['НСГ + консультация невролога.'],
+      criteria: 'данных осмотра и обследования' },
+    { id: 'sepsis', group: 'inf', name: 'Бактериальный сепсис новорожденного', icd: 'P36.9',
+      reason: 'течения неонатального сепсиса, симптомов интоксикации, полиорганной недостаточности',
+      sys: { skin: 'Кожные покровы бледные, с мраморным рисунком, симптом «белого пятна» {cap} сек, конечности прохладные.' },
+      exam: ['Кровь на стерильность (повторно).', 'ОАК с лейкоформулой, СРБ, ПКТ в динамике.', 'Коагулограмма.', 'Лактат.'],
+      criteria: 'клиники системного воспалительного ответа, нестабильности гемодинамики, лабораторных маркеров воспаления (СРБ, ПКТ), результатов посева крови' },
+    { id: 'iui_risk', group: 'inf', name: 'Группа риска по ВУИ', icd: '', comorbid: true, risk: true,
+      reason: '', criteria: 'отягощенного инфекционного анамнеза матери' },
+    { id: 'cmv', group: 'inf', name: 'Врожденная цитомегаловирусная инфекция', icd: 'P35.1', comorbid: true,
+      reason: 'врожденной ЦМВ-инфекции',
+      exam: ['ПЦР на ЦМВ (кровь, моча).', 'НСГ, консультация окулиста, аудиоскрининг.'],
+      criteria: 'положительной ПЦР на ЦМВ, клинических и инструментальных данных' },
+    { id: 'nec', group: 'gi', name: 'Некротизирующий энтероколит', icd: 'P77',
+      reason: 'клиники некротизирующего энтероколита, синдрома интоксикации',
+      sys: { abdomen: 'Живот вздут, напряжен, болезненный при пальпации, перистальтика ослаблена. Печень +{liver} см из-под края правой реберной дуги.', feed_override: 'npo' },
+      exam: ['Обзорная рентгенограмма ОБП (в т.ч. латеропозиция) в динамике.', 'УЗИ ОБП.', 'ОАК, СРБ, ПКТ.', 'Консультация детского хирурга.'],
+      criteria: 'клиники (вздутие живота, застойное отделяемое по зонду, непереносимость кормления), рентгенологических признаков, лабораторных маркеров воспаления' },
+    { id: 'feeding_intol', group: 'gi', name: 'Непереносимость энтерального питания', icd: 'P92.8', comorbid: true,
+      reason: 'непереносимости энтерального питания',
+      criteria: 'застойного отделяемого по зонду и вздутия живота при попытке кормления' },
+    { id: 'jaundice', group: 'blood', name: 'Неонатальная желтуха, связанная с преждевременным родоразрешением', icd: 'P59.0', comorbid: true,
+      reason: 'гипербилирубинемии',
+      sys: { skin: 'Кожные покровы иктеричные по шкале Крамера {kramer} зоны на розовом фоне, конечности теплые, чистые от высыпаний.' },
+      exam: ['Билирубин и фракции в динамике.'],
+      criteria: 'иктеричности кожных покровов, уровня билирубина' },
+    { id: 'hdn', group: 'blood', name: 'Гемолитическая болезнь новорожденного', icd: 'P55.1',
+      reason: 'ГБН по системе АВО, гипербилирубинемии',
+      sys: { skin: 'Кожные покровы иктеричные по шкале Крамера {kramer} зоны, бледные, конечности теплые.', abdomen: 'Живот мягкий, не вздут, доступен поверхностной и глубокой пальпации, печень +{liver} см, селезенка +1,0 см из-под края реберной дуги, перистальтика выслушивается.' },
+      exam: ['Группа крови и резус-фактор ребенка и матери, проба Кумбса.', 'Билирубин и фракции каждые 4–6 часов.', 'ОАК, ретикулоциты.'],
+      criteria: 'несовместимости крови матери и ребенка, гипербилирубинемии с почасовым приростом, анемии, положительной пробы Кумбса' },
+    { id: 'dic', group: 'blood', name: 'Диссеминированное внутрисосудистое свертывание крови у новорожденного', icd: 'P60', comorbid: true,
+      reason: 'ДВС-синдрома', exam: ['Коагулограмма (АЧТВ, фибриноген, МНО, ПТИ) в динамике.', 'ОАК, тромбоциты.'],
+      criteria: 'клиники геморрагического синдрома, данных коагулограммы' },
+    { id: 'hdn_rh', group: 'blood', name: 'Резус-изоиммунизация плода и новорожденного', icd: 'P55.0',
+      reason: 'ГБН по резус-фактору, гипербилирубинемии, анемии',
+      sys: { skin: 'Кожные покровы иктеричные по шкале Крамера {kramer} зоны, бледные, конечности теплые.' },
+      exam: ['Группа крови и резус-фактор ребенка и матери, проба Кумбса.', 'Билирубин и фракции каждые 4–6 часов.', 'ОАК, ретикулоциты.'],
+      criteria: 'резус-несовместимости крови матери и ребенка, гипербилирубинемии с почасовым приростом, анемии, положительной пробы Кумбса' },
+    { id: 'anemia_congenital', group: 'blood', name: 'Врожденная анемия', icd: 'P61.4', comorbid: true,
+      reason: 'анемии', sys: { skin: 'Кожные покровы бледные, конечности теплые, чистые от высыпаний.' }, exam: ['ОАК в динамике.'],
+      criteria: 'снижения гемоглобина и гематокрита с рождения' },
+    { id: 'hydrops', group: 'blood', name: 'Неиммунная водянка плода', icd: 'P83.2',
+      reason: 'неиммунной водянки плода, асцита', sys: { skin: 'Кожные покровы бледные, выраженный генерализованный отечный синдром.' },
+      exam: ['УЗИ плевральных и брюшной полостей.', 'Эхокардиография.', 'Консультация генетика.'], criteria: 'генерализованных отеков, выпота в серозных полостях' },
+    { id: 'gi_bleeding', group: 'gi', name: 'Желудочно-кишечное кровотечение у новорожденного', icd: 'P54.3', comorbid: true,
+      reason: 'желудочно-кишечного кровотечения', exam: ['ОАК, коагулограмма.'], criteria: 'геморрагического отделяемого по зонду / мелены' },
+    { id: 'hemorrhagic', group: 'blood', name: 'Геморрагическая болезнь новорожденного', icd: 'P53',
+      reason: 'геморрагического синдрома',
+      exam: ['Коагулограмма.', 'ОАК, тромбоциты.'],
+      criteria: 'клинических проявлений кровоточивости, данных коагулограммы' },
+    { id: 'anemia', group: 'blood', name: 'Анемия недоношенных', icd: 'P61.2', comorbid: true,
+      reason: 'анемии',
+      sys: { skin: 'Кожные покровы бледные, конечности теплые, чистые от высыпаний.' },
+      exam: ['ОАК в динамике.'],
+      criteria: 'снижения гемоглобина и гематокрита, бледности кожных покровов' },
+    { id: 'thrombocytopenia', group: 'blood', name: 'Транзиторная неонатальная тромбоцитопения', icd: 'P61.0', comorbid: true,
+      reason: 'тромбоцитопении',
+      exam: ['ОАК (тромбоциты) в динамике.'],
+      criteria: 'снижения количества тромбоцитов' },
+    { id: 'polycythemia', group: 'blood', name: 'Полицитемия новорожденного', icd: 'P61.1', comorbid: true,
+      reason: 'полицитемии',
+      sys: { skin: 'Кожные покровы гиперемированы, с цианотичным оттенком, конечности теплые.' },
+      exam: ['Венозный гематокрит в динамике.'],
+      criteria: 'венозного гематокрита выше 65%' },
+    { id: 'hypoglycemia', group: 'endo', name: 'Неонатальная гипогликемия', icd: 'P70.4', comorbid: true,
+      reason: 'метаболических нарушений',
+      exam: ['Глюкоза крови каждые 3 часа.'],
+      criteria: 'зарегистрированных эпизодов снижения глюкозы крови' },
+    { id: 'diabetic_fetopathy', group: 'endo', name: 'Диабетическая фетопатия', icd: 'P70.1',
+      reason: 'диабетической фетопатии, метаболических нарушений',
+      exam: ['Глюкоза крови каждые 3 часа.', 'Эхокардиография (кардиомиопатия).'],
+      criteria: 'сахарного диабета у матери, фенотипа ребенка, эпизодов гипогликемии' },
+    { id: 'pda', group: 'surg', name: 'Открытый артериальный проток', icd: 'Q25.0', comorbid: true,
+      reason: 'гемодинамически значимого ОАП',
+      sys: { heart: 'Тоны сердца приглушенные, ритм правильный, выслушивается систолический шум во II–III межреберье слева.' },
+      exam: ['Эхокардиография в динамике.'],
+      criteria: 'данных эхокардиографии, систолического шума' },
+    { id: 'vsd', group: 'surg', name: 'Дефект межжелудочковой перегородки', icd: 'Q21.0', comorbid: true,
+      reason: '', sys: { heart: 'Тоны сердца приглушенные, ритм правильный, выслушивается систолический шум.' }, exam: ['Эхокардиография в динамике.'], criteria: 'данных эхокардиографии' },
+    { id: 'asd', group: 'surg', name: 'Дефект предсердной перегородки', icd: 'Q21.1', comorbid: true,
+      reason: '', exam: ['Эхокардиография в динамике.'], criteria: 'данных эхокардиографии' },
+    { id: 'tga', group: 'surg', name: 'Транспозиция магистральных сосудов', icd: 'Q20.3',
+      reason: 'гемодинамических нарушений, гипоксемии на фоне критического ВПС', exam: ['Эхокардиография.', 'Консультация кардиохирурга.'],
+      criteria: 'выраженной гипоксемии, не корригирующейся кислородом, данных эхокардиографии' },
+    { id: 'coarctation', group: 'surg', name: 'Коарктация аорты', icd: 'Q25.1',
+      reason: 'гемодинамических нарушений на фоне критического ВПС', exam: ['Эхокардиография.', 'АД на 4 конечностях.', 'Консультация кардиохирурга.'],
+      criteria: 'разницы АД на верхних и нижних конечностях, данных эхокардиографии' },
+    { id: 'chd', group: 'surg', name: 'Врожденный порок сердца', icd: 'Q24.9',
+      reason: 'основной патологии – ВПС, гемодинамических и микроциркуляторных нарушений',
+      sys: { heart: 'Тоны сердца приглушенные, ритм правильный, выслушивается систолический шум.' },
+      exam: ['Эхокардиография.', 'Консультация кардиохирурга.'],
+      criteria: 'данных эхокардиографии' },
+    { id: 'cdh', group: 'surg', name: 'Врожденная диафрагмальная грыжа', icd: 'Q79.0',
+      reason: 'основной патологии – ВПР диафрагмальная грыжа {side_gen}, респираторных нарушений с ДН {dn} степени',
+      sys: { chest: 'Грудная клетка асимметрична, {side} половина отстает в акте аппаратного дыхания.', ausc: 'Аускультативно дыхание {side_opp_gen} ослабленное, {side_gen} дыхание не выслушивается, дыхание аппаратное.', abdomen: 'Живот запавший, ладьевидный, мягкий, доступен пальпации.' },
+      exam: ['Обзорная рентгенограмма ОГК и ОБП.', 'Эхокардиография (ПЛГН).', 'Консультация детского хирурга.'],
+      criteria: 'пренатальной диагностики, рентгенологической картины, данных осмотра' },
+    { id: 'esophageal_atresia', group: 'surg', name: 'Атрезия пищевода с трахеопищеводным свищем', icd: 'Q39.1',
+      reason: 'основной патологии – ВПР ЖКТ (атрезия пищевода)', sys: { feed_override: 'npo' }, exam: ['Консультация детского хирурга.', 'Рентгенография с контрастированием по зонду.'],
+      criteria: 'невозможности проведения желудочного зонда, рентгенологических данных' },
+    { id: 'duodenal_atresia', group: 'surg', name: 'Атрезия двенадцатиперстной кишки', icd: 'Q41.0',
+      reason: 'основной патологии – ВПР ЖКТ (атрезия 12-перстной кишки)', sys: { feed_override: 'npo' }, exam: ['Обзорная рентгенограмма ОБП.', 'Консультация детского хирурга.'],
+      criteria: 'рвоты с желчью, рентгенологического симптома «двойного пузыря»' },
+    { id: 'anal_atresia', group: 'surg', name: 'Атрезия ануса', icd: 'Q42.3',
+      reason: 'основной патологии – ВПР ЖКТ (атрезия ануса)', exam: ['Консультация детского хирурга.'], criteria: 'данных осмотра' },
+    { id: 'gastroschisis', group: 'surg', name: 'Гастрошизис', icd: 'Q79.3',
+      reason: 'основной патологии – ВПР передней брюшной стенки (гастрошизис), респираторных нарушений с ДН {dn} степени', sys: { feed_override: 'npo', abdomen: 'Петли кишечника вне брюшной полости, укрыты стерильно, кровоснабжение удовлетворительное.' },
+      exam: ['Консультация детского хирурга.'], criteria: 'данных осмотра' },
+    { id: 'lung_hypoplasia', group: 'surg', name: 'Гипоплазия легкого', icd: 'Q33.6', comorbid: true,
+      reason: 'гипоплазии легких', criteria: 'рентгенологических данных' },
+    { id: 'hydronephrosis', group: 'surg', name: 'Врожденный гидронефроз', icd: 'Q62.0', comorbid: true,
+      reason: '', exam: ['УЗИ почек в динамике.'], criteria: 'данных УЗИ почек' },
+    { id: 'mvpr', group: 'surg', name: 'Множественные врожденные пороки развития', icd: 'Q89.7',
+      reason: 'основной патологии – МВПР',
+      exam: ['Консультация генетика, кариотип.', 'УЗИ ОБП, почек, эхокардиография, НСГ.'],
+      criteria: 'выявленных пороков развития' },
+    { id: 'aki', group: 'endo', name: 'Острая почечная недостаточность новорожденного', icd: 'P96.0', comorbid: true,
+      reason: 'острого почечного повреждения',
+      sys: { uro: 'Диурез снижен, по катетеру.' },
+      exam: ['Креатинин, мочевина, электролиты в динамике.', 'УЗИ почек.', 'Почасовой диурез.'],
+      criteria: 'олигурии, нарастания креатинина' },
+    { id: 'lga', group: 'care', name: 'Крупный плод', icd: 'P08.1', comorbid: true, reason: '', criteria: 'массы тела при рождении {bw} г' },
+    { id: 'gdm', group: 'endo', name: 'Синдром новорожденного от матери с гестационным диабетом', icd: 'P70.0', comorbid: true,
+      reason: 'метаболических нарушений', exam: ['Глюкоза крови каждые 3 часа.'], criteria: 'гестационного сахарного диабета у матери' },
+    { id: 'iugr', group: 'care', name: 'Маловесный для гестационного возраста плод', icd: 'P05.0', comorbid: true,
+      reason: 'ЗВУР',
+      sys: { ppc: 'Подкожно-жировая клетчатка слабо развита, равномерно распределена.' },
+      criteria: 'массы и длины тела при рождении ниже 10 перцентиля для срока гестации' },
+    { id: 'elbw', group: 'care', name: 'Крайне малая масса тела при рождении', icd: 'P07.0', comorbid: true, auto: 'weight',
+      reason: '', criteria: 'массы тела при рождении {bw} г' },
+    { id: 'vlbw', group: 'care', name: 'Другие случаи малой массы тела при рождении', icd: 'P07.1', comorbid: true, auto: 'weight',
+      reason: '', criteria: 'массы тела при рождении {bw} г' },
+    { id: 'extreme_preterm', group: 'care', name: 'Крайняя незрелость', icd: 'P07.2', comorbid: true, auto: 'ga',
+      reason: 'глубокой незрелости органов и систем', criteria: 'срока гестации {ga}' },
+    { id: 'preterm', group: 'care', name: 'Недоношенность', icd: 'P07.3', comorbid: true, auto: 'ga',
+      reason: 'незрелости органов и систем', criteria: 'срока гестации {ga}' },
+    { id: 'rop', group: 'care', name: 'Ретинопатия недоношенных', icd: 'H35.1', comorbid: true,
+      reason: '', exam: ['Осмотр окулиста в динамике.'], criteria: 'данных осмотра окулиста' }
+  ];
+
+  /* ---------- Дыхательная поддержка ---------- */
+  var SUPPORT = {
+    none:  { name: 'самостоятельное дыхание', acc: 'самостоятельное дыхание', invasive: false },
+    o2:    { name: 'дотация увлажненного кислорода через носовые канюли', acc: 'дотацию увлажненного кислорода через носовые канюли', invasive: false, params: ['flow', 'fio2'] },
+    hfnc:  { name: 'высокопоточные назальные канюли', acc: 'респираторную поддержку высокопоточными назальными канюлями', invasive: false, params: ['fio2', 'flow'] },
+    cpap:  { name: 'CPAP', acc: 'респираторную поддержку методом CPAP', invasive: false, params: ['fio2', 'map', 'flow'] },
+    bipap: { name: 'неинвазивная ИВЛ в режиме Biphasic', acc: 'неинвазивную ИВЛ в режиме Biphasic', invasive: false, params: ['fio2', 'pip', 'peep', 'map', 'flow', 'ti', 'rate'] },
+    nippv: { name: 'неинвазивная ИВЛ в режиме NIPPV', acc: 'неинвазивную ИВЛ в режиме NIPPV', invasive: false, params: ['fio2', 'pip', 'peep', 'rate', 'ti'] },
+    simv:  { name: 'инвазивная ИВЛ в режиме P/SIMV', acc: 'инвазивную ИВЛ в режиме P/SIMV', invasive: true, params: ['fio2', 'pip', 'peep', 'map', 'rate', 'ti', 'ie'] },
+    acv:   { name: 'инвазивная ИВЛ в режиме A/C', acc: 'инвазивную ИВЛ в режиме A/C', invasive: true, params: ['fio2', 'pip', 'peep', 'map', 'rate', 'ti'] },
+    vg:    { name: 'инвазивная ИВЛ в режиме объемной гарантии (VG)', acc: 'инвазивную ИВЛ в режиме объемной гарантии (VG)', invasive: true, params: ['fio2', 'vt', 'peep', 'map', 'rate', 'ti'] },
+    hfo:   { name: 'высокочастотная осцилляторная ИВЛ (ВЧО ИВЛ)', acc: 'высокочастотную осцилляторную ИВЛ (ВЧО ИВЛ)', invasive: true, params: ['fio2', 'map', 'amp', 'hz'] }
+  };
+  var PARAM_LABEL = { fio2: 'FiO₂ {v}%', pip: 'PIP {v} см.вод.ст.', peep: 'PEEP {v} см.вод.ст.', map: 'MAP {v} см.вод.ст.',
+    flow: 'Flow {v} л/мин', ti: 'Ti {v} сек.', rate: 'ЧД {v} в мин.', ie: 'I:E {v}', vt: 'Vt {v} мл/кг', amp: 'амплитуда {v}', hz: 'частота {v} Гц' };
+
+  /* ---------- Сосудистые доступы ---------- */
+  var LINES = {
+    pvk:   { name: 'периферический венозный катетер', short: 'вену периферии', central: false },
+    uvc:   { name: 'пупочный венозный катетер', short: 'вену пуповины', central: true, umbilical: true },
+    uac:   { name: 'пупочный артериальный катетер', short: 'пупочный артериальный катетер', central: true, umbilical: true },
+    picc:  { name: 'периферически введенный центральный катетер (PICC, глубокая линия)', short: 'глубокую линию (PICC)', central: true },
+    cvc_subclavian: { name: 'центральный венозный катетер в подключичную вену', short: 'ЦВК (подключичная вена)', central: true },
+    cvc_jugular:    { name: 'центральный венозный катетер во внутреннюю яремную вену', short: 'ЦВК (яремная вена)', central: true },
+    cvc_femoral:    { name: 'центральный венозный катетер в бедренную вену', short: 'ЦВК (бедренная вена)', central: true }
+  };
+
+  /* ---------- Препараты: только назначение и цель; дозу вводит врач ---------- */
+  var DRUGS = {
+    dobutamine:    { name: 'Добутамин', gen: 'добутамина', kind: 'inotrope', unit: 'мкг/кг/мин', aim: 'с инотропной целью' },
+    dopamine:      { name: 'Дофамин', gen: 'дофамина', kind: 'inotrope', unit: 'мкг/кг/мин', aim: 'с инотропной целью' },
+    adrenaline:    { name: 'Адреналин', gen: 'адреналина', kind: 'vasopressor', unit: 'мкг/кг/мин', aim: 'с инотропной и вазопрессорной целью' },
+    noradrenaline: { name: 'Норадреналин', gen: 'норадреналина', kind: 'vasopressor', unit: 'мкг/кг/мин', aim: 'с вазопрессорной целью' },
+    milrinone:     { name: 'Милринон', gen: 'милринона', kind: 'inotrope', unit: 'мкг/кг/мин', aim: 'с инотропной и вазодилатирующей целью' },
+    hydrocortisone:{ name: 'Гидрокортизон', kind: 'steroid', unit: 'мг/кг/сут', aim: 'учитывая рефрактерную гипотензию' },
+    caffeine:      { name: 'Кофеина цитрат', kind: 'caffeine', unit: 'мг/кг/сутки', aim: 'с целью стимуляции дыхательного центра' },
+    ampicillin:    { name: 'Ампициллин', kind: 'ab', unit: 'мг/кг', aim: 'антибактериальная терапия' },
+    gentamicin:    { name: 'Гентамицин', kind: 'ab', unit: 'мг/кг/сутки', aim: 'антибактериальная терапия' },
+    benzylpenicillin: { name: 'Бензилпенициллин', kind: 'ab', unit: 'тыс ЕД/кг', aim: 'антибактериальная терапия' },
+    cefotaxime:    { name: 'Цефотаксим', kind: 'ab', unit: 'мг/кг', aim: 'антибактериальная терапия' },
+    meropenem:     { name: 'Меропенем', kind: 'ab', unit: 'мг/кг', aim: 'антибактериальная терапия' },
+    vancomycin:    { name: 'Ванкомицин', kind: 'ab', unit: 'мг/кг', aim: 'антибактериальная терапия' },
+    amikacin:      { name: 'Амикацин', kind: 'ab', unit: 'мг/кг', aim: 'антибактериальная терапия' },
+    furosemide:    { name: 'Фуросемид', kind: 'diuretic', unit: 'мг/кг', aim: 'с диуретической целью' },
+    fluconazole:   { name: 'Флуконазол', kind: 'antifungal', unit: 'мг/кг', aim: 'с антимикотической целью' },
+    fentanyl:      { name: 'Фентанил', kind: 'sedation', unit: 'мкг/кг/час', aim: 'с целью седации, обезболивания и синхронизации с аппаратом ИВЛ' },
+    midazolam:     { name: 'Мидазолам', kind: 'sedation', unit: 'мкг/кг/мин', aim: 'с целью седации' },
+    phenobarbital: { name: 'Фенобарбитал', kind: 'anticonvulsant', unit: 'мг/кг', aim: 'с противосудорожной целью' },
+    vitk:          { name: 'Амри К (витамин К)', kind: 'hemostatic', unit: 'мг', aim: 'гемостатическая терапия' },
+    pentaglobin:   { name: 'Пентаглобин', kind: 'ig', unit: 'мл/кг', aim: 'с целью заместительной иммунотерапии' },
+    ibuprofen:     { name: 'Ибупрофен', kind: 'pda', unit: 'мг/кг', aim: 'с целью медикаментозного закрытия ОАП' },
+    paracetamol:   { name: 'Парацетамол', kind: 'pda', unit: 'мг/кг', aim: 'с целью медикаментозного закрытия ОАП / анальгезии' }
+  };
+
+  /* ---------- Признаки ухудшения (врач отмечает, программа пишет фразы) ---------- */
+  var SIGNS = {
+    apnea:      { label: 'апноэ', text: 'длительного апноэ{hr_low}{spo2_low}', sys: 'resp' },
+    desat:      { label: 'десатурация', text: 'стойкой десатурации{spo2_to}', sys: 'resp' },
+    dn_up:      { label: 'нарастание ДН', text: 'нарастания ДН{dn_to}', sys: 'resp' },
+    work:       { label: 'усиление работы дыхания', text: 'участия вспомогательной мускулатуры в акте дыхания, втяжения нижней апертуры грудной клетки', sys: 'chest', phrase: 'Грудная клетка цилиндрической формы, обе половины симметрично участвуют в акте дыхания, выраженное втяжение уступчивых мест грудной клетки.' },
+    fio2:       { label: 'рост потребности в О₂', text: 'нарастания кислородозависимости{fio2_to}', sys: 'resp' },
+    cyanosis:   { label: 'цианоз', text: 'появления разлитого цианоза', sys: 'skin', phrase: 'Кожные покровы бледные, с цианотичным оттенком, периоральный цианоз, акроцианоз.' },
+    gas:        { label: 'ухудшение КОС', text: 'отрицательной динамики по КОС (гиперкапния, ацидоз)', sys: 'resp' },
+    brady:      { label: 'брадикардия', text: 'брадикардии{hr_to}', sys: 'heart' },
+    tachy:      { label: 'тахикардия', text: 'тахикардии{hr_to}', sys: 'heart' },
+    hypotension:{ label: 'гипотензия', text: 'артериальной гипотензии{bp}', sys: 'hemo', unstable: true },
+    marbling:   { label: 'мраморность, белое пятно', text: 'мраморности кожных покровов, симптома «белого пятна» более 3 секунд', sys: 'skin', unstable: true, phrase: 'Кожные покровы бледные, с мраморным рисунком, симптом «белого пятна» более 3 сек, конечности прохладные.' },
+    seizure:    { label: 'судороги', text: 'реализации судорожного синдрома (тонико-клонические судороги)', sys: 'neuro', phrase: 'Неврологический статус: Состояние по ЦНС с отрицательной динамикой, зарегистрирован эпизод судорог. Мышечная дистония. Рефлексы врожденного автоматизма угнетены.' },
+    lethargy:   { label: 'угнетение ЦНС', text: 'нарастания неврологической симптоматики в виде угнетения', sys: 'neuro', phrase: 'Неврологический статус: Угнетен, на осмотр реагирует слабо. Мышечная гипотония, гипорефлексия.' },
+    bloating:   { label: 'вздутие, застой по зонду', text: 'вздутия живота, застойного отделяемого по желудочному зонду', sys: 'abdomen', phrase: 'Живот вздут, мягкий, болезненный при пальпации, перистальтика ослаблена. По желудочному зонду застойное отделяемое.' },
+    pulm_bleed: { label: 'легочное кровотечение', text: 'реализации легочного кровотечения (геморрагическое отделяемое из ЭТТ)', sys: 'resp' },
+    bleeding:   { label: 'кровоточивость', text: 'кровоточивости из мест инъекций', sys: 'skin' },
+    fever:      { label: 'гипертермия', text: 'гипертермии{t}', sys: 'temp' },
+    hypotherm:  { label: 'гипотермия', text: 'гипотермии{t}', sys: 'temp' },
+    grunting:   { label: 'экспираторный стон', text: 'появления экспираторного стона', sys: 'resp' },
+    hemodyn:    { label: 'гемодинамические нарушения', text: 'выраженных гемодинамических и микроциркуляторных нарушений', sys: 'hemo', unstable: true },
+    intox:      { label: 'интоксикация', text: 'нарастания симптомов интоксикации', sys: 'skin', phrase: 'Кожные покровы бледные, с сероватым оттенком, конечности прохладные.' },
+    mof:        { label: 'полиорганная недостаточность', text: 'присоединения полиорганной недостаточности', sys: 'hemo', unstable: true },
+    coma:       { label: 'кома', text: 'нарастания неврологической симптоматики в виде комы', sys: 'neuro', phrase: 'Неврологический статус: Состояние по ЦНС с отрицательной динамикой, кома. На осмотр не реагирует. Атония, арефлексия.' },
+    gi_bleed:   { label: 'желудочное кровотечение', text: 'желудочного кровотечения (геморрагическое отделяемое по зонду)', sys: 'abdomen' },
+    nec_signs:  { label: 'признаки НЭК', text: 'реализации НЭК (вздутие живота, застойное отделяемое, ослабление перистальтики)', sys: 'abdomen', phrase: 'Живот вздут, напряжен, болезненный при пальпации, перистальтика ослаблена. По желудочному зонду застойное отделяемое.' },
+    oliguria:   { label: 'снижение диуреза', text: 'снижения диуреза', sys: 'uro', phrase: 'Диурез снижен.' }
+  };
+
+  /* ---------- Шаблоны обоснований вмешательств ---------- */
+  var JUSTIFY = {
+    surfactant: 'Учитывая {sev} состояние ребенка, срок гестации {ga}, вес {weight} гр., РДС тяжелой степени, симптомы дыхательной недостаточности, кислородозависимость (FiO₂ {fio2}%), в асептических условиях {route}методом {method} введен экзогенный сурфактант «{drug}» (из расчета {dose} мг/кг), {vials} флакон(а) ({mg} мг).',
+    intubation: '{why_cap}, в возрасте {age} жизни ребенок интубирован ЭТТ №{ett} на глубине {depth} см и переведен на {mode} со следующими параметрами: {params}.',
+    support_up: 'Учитывая {why}, ребенок переведен на {mode} со следующими параметрами: {params}.',
+    support_down: 'Учитывая положительную динамику, {why}, ребенок переведен на {mode} со следующими параметрами: {params}.',
+    extubation: 'В возрасте {age} жизни состояние ребенка с положительной динамикой за счет появления самостоятельного дыхания, ребенок стал активным, реагирует на ЭТТ, в связи с чем ребенок экстубирован и переведен на {mode} по заданным параметрам: {params}. (на ИВЛ находился {ivl_dur}).',
+    line_umbilical: 'Учитывая {sev} состояние ребенка, {why}, необходимость инфузионно-трансфузионной терапии, в строго асептических условиях, после трехкратной обработки пупочной области, произведена постановка {line}{size}{depth} (согласно измерению). Без осложнений.',
+    line_central: 'Учитывая {sev} состояние ребенка, {why}, необходимость {aim}, в асептических условиях после трехкратной обработки операционного поля установлен {line}{vein}{size}{depth}. Без осложнений, катетер функционирует.',
+    line_picc: 'Учитывая {why}, необходимость {aim}, в асептических условиях через {vein} установлена глубокая линия (PICC){size}{depth}, катетер функционирует, осложнений нет.',
+    line_peripheral: 'С целью проведения инфузионной терапии установлен {line}{vein}.',
+    inotrope: 'Так же, учитывая нестабильную гемодинамику ({why}), подключена инотропная терапия {drug_gen} из расчета {dose} {unit} методом титрования.',
+    vasopressor: 'Учитывая {why}, с целью вазоконстрикции подключен {drug} из расчета {dose} {unit} методом титрования.',
+    steroid: 'Учитывая рефрактерную к инотропной/вазопрессорной терапии артериальную гипотензию, назначен {drug} {dose} {unit}.',
+    ab: 'Так же, учитывая {why}, после предварительного взятия бак. посева крови назначена стартовая антибактериальная терапия: {drug} из расчета {dose} {unit}{every}.',
+    ab_change: 'Учитывая {why}, проведено усиление антибактериальной терапии: назначен {drug} из расчета {dose} {unit}{every}.',
+    caffeine: '{aim_cap} – {drug} в {phase} {dose} {unit}.',
+    sedation: 'Учитывая {why}, {aim} назначен {drug} {dose} {unit}.',
+    anticonvulsant: 'Учитывая {why}, {aim} введен {drug} {dose} {unit}.',
+    generic_drug: 'Учитывая {why}, {aim} назначен {drug} {dose} {unit}.',
+    transfusion: 'Учитывая {why}, после проведения проб на совместимость и переопределения группы крови реципиента, с информированного согласия законного представителя проведена трансфузия {product} из расчета {volume} мл/кг ({ml} мл). Реакции на трансфузию нет.',
+    phototherapy: 'Учитывая желтушный синдром{why}, подключена фототерапия.',
+    volume: 'Учитывая {why}, с целью восполнения ОЦК {route}введен 0,9% раствор NaCl из расчета {dose} мл/кг.',
+    glucose_bolus: 'Учитывая гипогликемию{value}, болюсно введена глюкоза {conc}% из расчета {dose} мл/кг.',
+    diuretic: 'Учитывая {why}, с диуретической целью введен {drug} из расчета {dose} {unit} в/в.',
+    exchange: 'Учитывая {why}, после проведения проб на совместимость, с информированного согласия законного представителя проведено ОЗПК в объеме {volume} мл. Без осложнений.',
+    transfer: 'Учитывая {why}, на {dol}-е сутки жизни ребенок для дальнейшего выхаживания переводится в {to} с диагнозом:',
+    hypothermia: 'Учитывая {why}, решено начать лечебную гипотермию аппаратом гипотермии{target}.',
+    drainage: 'Учитывая {why}, проведено дренирование плевральной полости {side} по Бюлау.',
+    feeding_stop: 'Учитывая {why}, энтеральное кормление отменено, ребенок переведен на полное парентеральное питание.',
+    feeding_start: 'Учитывая стабилизацию состояния, начато энтеральное кормление {formula} по {volume} мл каждые {every} часа через {route}.'
+  };
+
+  var api = { SYSTEMS: SYSTEMS, DIAGNOSES: DIAGNOSES, SUPPORT: SUPPORT, PARAM_LABEL: PARAM_LABEL, LINES: LINES,
+    DRUGS: DRUGS, SIGNS: SIGNS, JUSTIFY: JUSTIFY,
+    diagnosis: function (id) { for (var i = 0; i < DIAGNOSES.length; i++) if (DIAGNOSES[i].id === id) return DIAGNOSES[i]; return null; } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NeoPathwayCatalog = api;
+})(this);
+
+/* НеоДневник внутри NeoPN (20.12.2026). Текстовое ядро дневников, протоколов и эпикризов.
+   Принципы (решения автора):
+   - один ребёнок — одна карта: данные ребёнка берутся из карты NeoPN, повторно не вводятся;
+   - программа ничего не придумывает: показатели, находки, исследования и манипуляции пишутся только из того,
+     что врач выбрал или ввёл; отсутствующее показывается как «___» или не выводится;
+   - назначенное (лист NeoPN) и выполненное (отметка врача) пишутся раздельно;
+   - любой текст — черновик до подтверждения врачом.
+   Время — Казахстан, UTC+5, как в NeoPN (rounds.js kzLocal). Смена 08:30 → 08:30. */
+var NeoDiary = (function () {
+  var K = (typeof module !== 'undefined' && module.exports) ? require('./diary-catalog.js') : (typeof NeoPathwayCatalog !== 'undefined' ? NeoPathwayCatalog : { SUPPORT: {}, PARAM_LABEL: {}, LINES: {}, DRUGS: {}, SIGNS: {}, DIAGNOSES: [], JUSTIFY: {}, diagnosis: function () { return null; } });
+  var TZ = 5 * 3600000, MIN = 60000, HOUR = 3600000, DAY = 86400000, BLANK = '___';
+  var SLOTS = ['08:30', '12:00', '15:00', '18:00', '21:00', '00:00', '03:00', '06:00'];
+  var SHIFT_START = '08:30';
+
+  /* ---------- время ---------- */
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function parse(s) {
+    if (typeof s === 'number') return s;
+    var m = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d))?/.exec(String(s || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - TZ : null;
+  }
+  function iso(ms) { var d = new Date(ms + TZ); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); }
+  function nowIso() { return iso(Date.now()); }
+  function dateRu(s) { var x = iso(parse(s)); return x.slice(8, 10) + '.' + x.slice(5, 7) + '.' + x.slice(0, 4); }
+  function hm(s) { return iso(parse(s)).slice(11, 16); }
+  function addDays(day, n) { return iso(parse(day + 'T12:00') + n * DAY).slice(0, 10); }
+  /* Смена, к которой относится момент: до 08:30 — предыдущая календарная дата. */
+  function shiftOf(s) { var x = iso(parse(s)); return x.slice(11, 16) < SHIFT_START ? addDays(x.slice(0, 10), -1) : x.slice(0, 10); }
+  function slotAt(shift, slot) { return (slot < SHIFT_START ? addDays(shift, 1) : shift) + 'T' + slot; }
+  function slotEnd(shift, slot) { var i = SLOTS.indexOf(slot); return i < 0 ? null : i === SLOTS.length - 1 ? slotAt(addDays(shift, 1), SLOTS[0]) : slotAt(shift, SLOTS[i + 1]); }
+  function slotRange(slot) { var i = SLOTS.indexOf(slot); return i < 0 ? slot : slot + '-' + SLOTS[(i + 1) % SLOTS.length]; }
+  /* Текущий интервал: последний слот, начало которого уже наступило. */
+  function currentSlot(now) {
+    var sh = shiftOf(now), t = parse(now), cur = SLOTS[0];
+    SLOTS.forEach(function (s) { if (parse(slotAt(sh, s)) <= t) cur = s; });
+    return { shift: sh, slot: cur };
+  }
+  /* Сутки жизни — с 1 (решение автора 19.12.2026, как autoDol в NeoPN). */
+  function dayOfLife(bd, at) { if (!bd || !at) return null; var d = Math.floor((parse(String(at).slice(0, 10)) - parse(String(bd).slice(0, 10))) / DAY) + 1; return d >= 1 ? d : null; }
+  /* Постконцептуальный возраст: ГВ + прожитые сутки (сутки жизни − 1). */
+  function pca(ga, gad, bd, at) {
+    var dl = dayOfLife(bd, at); if (!(+ga > 0) || dl == null) return null;
+    var total = (+ga) * 7 + (+gad || 0) + dl - 1; return { w: Math.floor(total / 7), d: total % 7, text: Math.floor(total / 7) + (total % 7 ? '+' + (total % 7) : '') + ' нед' };
+  }
+  function plural(n, one, few, many) { n = Math.abs(n) % 100; var n1 = n % 10; if (n > 10 && n < 20) return many; if (n1 > 1 && n1 < 5) return few; if (n1 === 1) return one; return many; }
+  function ageText(ms) {
+    if (!(ms >= 0)) return BLANK;
+    var d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / HOUR), m = Math.floor((ms % HOUR) / MIN), out = [];
+    if (d) out.push(p2(d) + ' суток');
+    out.push(p2(h) + ' ' + plural(h, 'часа', 'часов', 'часов'));
+    out.push(p2(m) + ' ' + plural(m, 'минуты', 'минут', 'минут'));
+    return out.join(' ');
+  }
+  function durText(ms) { var d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / HOUR), o = []; if (d) o.push(d + ' ' + plural(d, 'сутки', 'суток', 'суток')); if (h || !d) o.push(h + ' ' + plural(h, 'час', 'часа', 'часов')); return o.join(' '); }
+  function gaText(w, d) { return w + ' ' + plural(+w, 'неделя', 'недели', 'недель') + (+d ? ' ' + d + ' ' + plural(+d, 'день', 'дня', 'дней') : ''); }
+
+  /* ---------- текст ---------- */
+  function has(v) { return v != null && String(v).trim() !== ''; }
+  function num(v) { return has(v) ? String(v).trim().replace('.', ',') : null; }
+  function val(v) { return num(v) || BLANK; }
+  function cap(s) { s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function low(s) { s = String(s || '').trim(); return s && !/^[A-ZА-ЯЁ]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+  function sentence(parts) { var a = (parts || []).filter(has).map(function (x) { return String(x).trim().replace(/[.;,]+$/, ''); }); if (!a.length) return ''; return cap(a.map(function (x, i) { return i ? low(x) : x; }).join(', ')) + '.'; }
+  function dot(s) { s = String(s || '').trim(); return !s ? '' : /[.!?:]$/.test(s) ? s : s + '.'; }
+  function list(a) { return (a || []).filter(has); }
+  function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+
+  /* ---------- разделы осмотра: фразы в стиле дневников ОРИТН, врач выбирает нужные ---------- */
+  var SEV = ['удовлетворительное', 'средней тяжести', 'тяжелое', 'крайне тяжелое'];
+  var DYN = ['без динамики', 'с положительной динамикой', 'с отрицательной динамикой', 'стабильное'];
+  var REASONS = ['респираторных нарушений с ДН {dn} степени', 'незрелости органов и систем', 'гипоксического поражения ЦНС', 'синдрома угнетения ЦНС',
+    'течения инфекционного процесса', 'синдрома интоксикации', 'гемодинамических нарушений', 'метаболических нарушений', 'гипербилирубинемии',
+    'полиорганной недостаточности', 'основной патологии – ВПР', 'судорожного синдрома', 'непереносимости энтерального питания', 'анемии'];
+  var DN = ['I', 'II', 'III'];
+  var ENV = { kuvez: 'Ребенок находится в условиях кувеза', ors: 'Ребенок находится в условиях ОРС, под лучистым теплом', crib: 'Ребенок находится в кроватке с подогревом' };
+  /* Группы фраз: врач отмечает, программа соединяет в предложения. Первая фраза группы начинает предложение. */
+  var EXAM = [
+    { id: 'skin', title: 'Кожные покровы', opts: ['кожные покровы розовые', 'кожные покровы бледно-розовые', 'кожные покровы бледные', 'кожные покровы иктеричные', 'с мраморным рисунком', 'с цианотичным оттенком', 'акроцианоз', 'периоральный цианоз', 'конечности теплые', 'конечности прохладные', 'чистые от высыпаний', 'симптом «белого пятна» менее 3 сек', 'симптом «белого пятна» более 3 сек', 'отечный синдром', 'петехиальная сыпь'] },
+    { id: 'ppc', title: 'ПЖК и слизистые', full: true, opts: ['подкожно-жировая клетчатка слабо развита, равномерно распределена', 'подкожно-жировая клетчатка развита умеренно, равномерно распределена', 'видимые слизистые розовые, влажные, чистые', 'видимые слизистые бледные', 'видимые слизистые суховатые'] },
+    { id: 'chest', title: 'Грудная клетка', opts: ['грудная клетка цилиндрической формы', 'обе половины симметрично участвуют в акте дыхания', 'обе половины симметрично участвуют в акте аппаратного дыхания', 'втяжение нижней апертуры грудной клетки', 'втяжение уступчивых мест грудной клетки', 'участие вспомогательной мускулатуры в акте дыхания', 'экспираторный стон'] },
+    { id: 'ausc', title: 'Аускультация', lead: 'Аускультативно', opts: ['дыхание проводится по всем полям равномерно', 'аппаратное', 'ослабленное', 'жесткое', 'хрипов нет', 'выслушиваются крепитирующие хрипы', 'выслушиваются влажные хрипы', 'выслушиваются проводные хрипы', 'дыхание ослаблено справа', 'дыхание ослаблено слева'] },
+    { id: 'heart', title: 'Сердце', opts: ['тоны сердца приглушенные', 'тоны сердца ясные', 'тоны сердца глухие', 'ритм правильный', 'тахикардия', 'брадикардия', 'патологические шумы не выслушиваются', 'выслушивается систолический шум'] },
+    { id: 'abd', title: 'Живот', opts: ['живот мягкий', 'живот вздут', 'не вздут', 'доступен поверхностной и глубокой пальпации', 'болезненный при пальпации', 'печень +1,0 см из-под края правой реберной дуги', 'печень +2,0 см из-под края правой реберной дуги', 'селезенка не пальпируется', 'перистальтика выслушивается', 'перистальтика ослаблена', 'перистальтика не выслушивается'] },
+    { id: 'umb', title: 'Пупок', full: true, opts: ['пупочный остаток в скобе, признаков воспаления нет', 'пупочная ранка чистая, сухая', 'пупочный катетер фиксирован, признаков воспаления нет', 'пупочная ранка под корочкой'] }
+  ];
+  var NEURO = ['ребенок в сознании', 'угнетен', 'активен', 'на фоне седации', 'на осмотр и манипуляции реагирует эмоциональным плачем', 'на осмотр реагирует слабым плачем', 'на осмотр реагирует двигательной активностью', 'объем спонтанных движений снижен', 'мышечная гипотония', 'мышечный тонус удовлетворительный', 'мышечная дистония', 'гиподинамия', 'рефлексы врожденного автоматизма снижены, D=S', 'рефлексы врожденного автоматизма вызываются, D=S', 'Б.р. 1,0х1,0 см, не напряжен', 'Б.р. напряжен', 'реакция зрачков на свет живая', 'корнеальные рефлексы сохранены', 'судорог нет', 'тремор подбородка и конечностей'];
+  var HEMO = ['гемодинамика стабильная без инотропной поддержки', 'гемодинамика стабильная на фоне инотропной терапии', 'гемодинамика стабильная на фоне вазопрессорной и инотропной поддержки', 'гемодинамика нестабильная'];
+  var FEED_TOL = ['в заданном объеме', 'усваивает', 'не срыгивает', 'срыгивает', 'по ж/зонду патологического отделяемого нет', 'по ж/зонду застойное отделяемое', 'по ж/зонду геморрагическое отделяемое'];
+  var FEED_ROUTE = ['ж/зонд', 'соску', 'грудь', 'дуоденальный зонд'];
+  var URINE = ['свободный', 'по катетеру', 'на фоне диуретиков', 'снижен'];
+  var STOOL = ['стула не было', 'стул меконий', 'стул переходный', 'стул желтый, кашицеобразный', 'стул после газоотводной трубки', 'стул с примесью слизи', 'стул с примесью крови'];
+  var LINES_Q = ['вену периферии', 'вену пуповины', 'глубокую линию (PICC)', 'ЦВК (подключичная вена)', 'ЦВК (яремная вена)', 'ЦВК (бедренная вена)'];
+  var PLAN = ['мониторинг показателей гемодинамики (ЧСС, АД, Sat)', 'контроль КОС, электролитов', 'контроль глюкозы крови', 'контроль диуреза', 'контроль ОАК, СРБ', 'обзорная рентгенограмма ОГК', 'НСГ в динамике', 'ЭхоКГ', 'УЗИ ОБП', 'консультация невролога', 'консультация окулиста', 'продолжить проводимую терапию', 'коррекция терапии по результатам обследования', 'расширение энтерального питания по усвоению'];
+  var RESP_EXTRA = ['с аппаратом синхронизирует', 'оксигенация достаточная', 'санация ЭТТ: мокрота слизистая, скудная', 'санация ЭТТ: мокрота гнойная', 'сохраняется кислородозависимость'];
+
+  var MODES = ['none', 'o2', 'hfnc', 'cpap', 'bipap', 'nippv', 'simv', 'acv', 'vg', 'hfo'];
+  var MODE_SHORT = { none: 'Без поддержки', o2: 'О₂ канюли', hfnc: 'ВПНК', cpap: 'CPAP', bipap: 'BiPhasic', nippv: 'NIPPV', simv: 'ИВЛ SIMV', acv: 'ИВЛ A/C', vg: 'ИВЛ VG', hfo: 'ВЧИВЛ' };
+  function paramsText(r) {
+    var k = K.SUPPORT[(r || {}).mode] || {}, p = r || {};
+    return (k.params || []).filter(function (x) { return has(p[x]); }).map(function (x) { return K.PARAM_LABEL[x].replace('{v}', num(p[x])); }).join('; ').replace(/\.$/, '');
+  }
+  function respText(r, extra) {
+    if (!r || !r.mode) return '';
+    var k = K.SUPPORT[r.mode] || {}, prm = paramsText(r);
+    if (r.mode === 'none') return 'Дыхание самостоятельное, без дотации кислорода.' + (list(extra).length ? ' ' + sentence(extra) : '');
+    var missing = (k.params || []).filter(function (x) { return !has(r[x]) && (x === 'fio2' || x === 'peep' || x === 'pip' || x === 'map'); });
+    return (k.invasive ? 'Проводится ' : 'Проводится респираторная поддержка – ') + k.name + (prm ? ' со следующими параметрами: ' + prm : ' со следующими параметрами: ' + BLANK) +
+      (prm && missing.length ? '; ' + missing.map(function (x) { return K.PARAM_LABEL[x].replace('{v}', BLANK); }).join('; ') : '') + '.' + (list(extra).length ? ' ' + sentence(extra) : '');
+  }
+
+  /* ---------- контекст ребёнка (из карты NeoPN) ---------- */
+  /* ctx: { name, card, bed, bd, ga, gad, bw, weight, weightPrev, sex, bt (время рождения), adm (поступление),
+           orders:[{name,dose,route,times,schedule}], ordersPrev:[...], pn:{mode,total,aa,fat,gir,iv,ent,milk}, doctor, dx:[] } */
+  function header(ctx, at, slotTxt) {
+    return dateRu(at) + ' г. ' + (slotTxt || hm(at)) + ' - ' + (dayOfLife(ctx.bd, at) || BLANK) + ' -' + (has(ctx.name) ? ' ' + ctx.name : '');
+  }
+  function vitalsLine(v, invasive) {
+    v = v || {};
+    return 'Т – ' + val(v.t) + ' ЧД – ' + (num(v.rr) || (invasive ? 'ИВЛ' : BLANK)) + ' ЧСС – ' + val(v.hr) + ' АД – ' + (has(v.bp) ? String(v.bp).trim() : BLANK) + ' мм.рт.ст.' +
+      (has(v.bp) && v.bpMethod ? ' (' + v.bpMethod + ')' : '') + ' Sat ' + val(v.spo2) + '%.';
+  }
+  function weightLine(ctx) {
+    if (!has(ctx.weight)) return '';
+    var d = has(ctx.weightPrev) ? Math.round(+ctx.weight - +ctx.weightPrev) : null;
+    return 'Масса тела ' + ctx.weight + ' г' + (d != null && !isNaN(d) ? ' (за сутки ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + ' г)' : '') + '.';
+  }
+  function stateText(f) {
+    var sev = f.sev ? 'Состояние ребенка ' + f.sev : 'Состояние ребенка ' + BLANK;
+    var dn = f.dn || BLANK, rs = list(f.reasons).map(function (r) { return r.replace('{dn}', dn); });
+    if (has(f.reasonText)) rs.push(String(f.reasonText).trim().replace(/[.]$/, ''));
+    var tail = f.immature && rs.indexOf('незрелости органов и систем') < 0 ? ' на фоне незрелости органов и систем' : '';
+    return sev + (f.dyn ? ', ' + f.dyn : '') + (rs.length ? ', за счет ' + rs.join(', ') + tail : '') + '.';
+  }
+  function envText(f) {
+    if (!f.env || !ENV[f.env]) return '';
+    return ENV[f.env] + (f.env === 'kuvez' && has(f.hum) ? ' с влажностью ' + num(f.hum) + '%' : '') + '.';
+  }
+  function feedText(f, ctx) {
+    var e = f.feed || {};
+    if (e.npo) return 'Энтерально не кормится.' + (list(e.tol).length ? ' ' + sentence(e.tol.filter(function (x) { return /зонду/.test(x); })) : '');
+    if (!has(e.milk) && !has(e.vol) && !has(e.day) && !list(e.tol).length) return '';
+    var vol = has(e.vol) ? 'по ' + num(e.vol) + (has(e.inc) ? '+' + num(e.inc) : '') + ' мл ' : '';
+    var t = 'Получает энтеральное кормление ' + vol + (has(e.milk) ? e.milk + ' ' : '') + 'через ' + (e.route || BLANK) + (has(e.every) ? ' каждые ' + num(e.every) + ' часа' : '') +
+      (has(e.day) ? ' (' + num(e.day) + ' мл/сут)' : '');
+    var tol = list(e.tol);
+    return t.trim() + (tol.length ? ', ' + tol.join(', ') : '') + '.';
+  }
+  function pnText(f, ctx) {
+    var p = ctx.pn || {}, mode = f.pnMode;
+    if (!mode) return '';
+    if (mode === 'none') return 'Парентеральное питание не проводится.';
+    var lead = mode === 'full' ? 'На полном парентеральном питании' : 'На частичном парентеральном питании';
+    var parts = [];
+    if (has(p.total)) parts.push('ФПЖ ' + num(p.total) + ' мл/кг/сут');
+    if (has(p.iv)) parts.push('в/в ' + num(p.iv) + ' мл/сут');
+    if (has(p.aa)) parts.push('аминокислоты ' + num(p.aa) + ' г/кг/сут');
+    if (has(p.fat)) parts.push('жиры ' + num(p.fat) + ' г/кг/сут');
+    if (has(p.gir)) parts.push('СУГ ' + num(p.gir) + ' мг/кг/мин');
+    return lead + (parts.length ? ': ' + parts.join(', ') : '') + '. Состав и скорость по листу назначений.';
+  }
+  function linesText(f) {
+    var a = [], L = f.lines || {};
+    if (list(L.via).length) a.push('Инфузионная терапия через ' + L.via.join(' и ') + (L.ok ? ', реакции нет' : '') + '.');
+    if (has(L.ett) || has(L.ettDepth)) a.push('Размер ЭТТ №' + val(L.ett) + ' на глубине ' + val(L.ettDepth) + ' см.');
+    if (has(L.ogt) || has(L.ogtDepth)) a.push('Размер ж/зонда №' + val(L.ogt) + ' глубина ' + val(L.ogtDepth) + ' см.');
+    if (has(L.other)) a.push(dot(L.other));
+    return a.join(' ');
+  }
+  function urineText(f, ctx) {
+    var u = f.urine || {}; if (!has(u.ml) && !list(u.q).length) return '';
+    var rate = null, w = +(ctx.weight || 0) / 1000, h = +String(u.h || '').replace(',', '.');
+    if (has(u.ml) && w > 0 && h > 0) rate = Math.round(+String(u.ml).replace(',', '.') / w / h * 10) / 10;
+    return 'Диурез ' + (list(u.q).length ? u.q.join(', ') : '') + (has(u.ml) ? (list(u.q).length ? ', ' : '') + 'за ' + (has(u.h) ? num(u.h) + ' ч' : BLANK + ' ч') + ' – ' + num(u.ml) + ' мл' + (rate != null ? ' (' + num(rate) + ' мл/кг/ч)' : '') : '') + '.';
+  }
+  function stoolText(f) {
+    var s = f.stool || {}, a = list(s.q);
+    if (has(s.n)) {
+      var c = num(s.n) + ' ' + plural(+String(s.n).replace(',', '.') || 0, 'раз', 'раза', 'раз');
+      if (a.some(function (x) { return /стул/i.test(x); })) a.push(c); else a.unshift('стул ' + c);
+    }
+    return a.length ? sentence(a) : '';
+  }
+  function ordersText(ctx, f) {
+    var o = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose, x.route, x.schedule || (x.times ? x.times + ' р/сут' : '')].filter(has).join(' '); }));
+    if (!o.length) return '';
+    return 'Назначено по листу назначений: ' + o.join('; ') + '.' + (f.given ? ' Назначения получает.' : '');
+  }
+  /* Изменения листа назначений относительно предыдущего дня — по данным NeoPN, без оценок. */
+  function ordersDiff(cur, prev) {
+    var key = function (x) { return String(x.name || '').toLowerCase(); }, P = {}, C = {}, out = [];
+    (prev || []).forEach(function (x) { P[key(x)] = x; }); (cur || []).forEach(function (x) { C[key(x)] = x; });
+    Object.keys(C).forEach(function (k) {
+      if (!P[k]) out.push('назначен ' + C[k].name + (has(C[k].dose) ? ' ' + C[k].dose : ''));
+      else if ((P[k].dose || '') !== (C[k].dose || '') || (P[k].times || '') !== (C[k].times || '')) out.push(C[k].name + ': доза изменена' + (has(P[k].dose) ? ' с ' + P[k].dose : '') + (has(C[k].dose) ? ' на ' + C[k].dose : ''));
+    });
+    Object.keys(P).forEach(function (k) { if (!C[k]) out.push('отменен ' + P[k].name); });
+    return out;
+  }
+  function examText(f, full) {
+    var x = f.exam || {}, out = [];
+    EXAM.forEach(function (g) {
+      if (g.full && !full && !list(x[g.id]).length) return;
+      var a = list(x[g.id]); if (has((f.examText || {})[g.id])) a.push(f.examText[g.id]);
+      if (!a.length) return;
+      out.push(g.lead ? g.lead + ' ' + low(sentence(a)) : sentence(a));
+    });
+    return out.join(' ');
+  }
+  function neuroText(f) { var a = list(f.neuro); if (has(f.neuroText)) a.push(f.neuroText); return a.length ? 'Неврологический статус: ' + sentence(a) : ''; }
+  function planText(f) {
+    var a = list(f.plan).map(cap); if (has(f.planText)) a = a.concat(String(f.planText).split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean));
+    return a.length ? 'План:\n' + a.map(function (s) { return dot(cap(s)); }).join('\n') : '';
+  }
+  function doctorLine(ctx) { return 'Дежурный врач ОИТН: ' + (has(ctx.doctor) ? ctx.doctor : BLANK); }
+
+  /* Сравнение с прошлой записью: только из того, что записано, без оценок. */
+  function dynamics(prev, f) {
+    if (!prev || !prev.f) return [];
+    var a = [], pr = prev.f.resp || {}, r = f.resp || {};
+    if (pr.mode && r.mode && pr.mode !== r.mode) a.push('респираторная поддержка изменена: ' + (MODE_SHORT[pr.mode] || pr.mode) + ' → ' + (MODE_SHORT[r.mode] || r.mode));
+    else if (has(pr.fio2) && has(r.fio2) && +pr.fio2 !== +r.fio2) a.push('FiO₂ ' + (+r.fio2 < +pr.fio2 ? 'снижен' : 'повышен') + ' с ' + num(pr.fio2) + '% до ' + num(r.fio2) + '%');
+    var pv = prev.f.vit || {}, v = f.vit || {};
+    if (has(pv.spo2) && has(v.spo2) && pv.spo2 !== v.spo2) a.push('Sat ' + pv.spo2 + '% → ' + v.spo2 + '%');
+    if (pv.sev !== undefined) {}
+    if (prev.f.sev && f.sev && prev.f.sev !== f.sev) a.push('тяжесть: ' + prev.f.sev + ' → ' + f.sev);
+    return a;
+  }
+
+  /* ---------- дневник ---------- */
+  function isFull(entry) { return entry.kind === 'joint' || entry.kind === 'primary' || !!(entry.f && entry.f.full); }
+  function composeDiary(entry, ctx, prev) {
+    var f = entry.f || {}, full = isFull(entry), at = entry.at, inv = !!(K.SUPPORT[(f.resp || {}).mode] || {}).invasive;
+    var slotTxt = entry.slot ? slotRange(entry.slot) : hm(at);
+    var head = [];
+    if (entry.kind === 'joint') head.push(f.jointDone ? 'Совместный осмотр' + (has(f.jointWith) ? ' с ' + f.jointWith : '') + '.' : 'Совместный осмотр.');
+    if (entry.kind === 'extra') head.push('Запись ' + hm(at) + (has(f.title) ? '. ' + dot(f.title) : '.'));
+    head.push(header(ctx, at, slotTxt));
+    var body1 = [vitalsLine(f.vit, inv)];
+    if (full) { var wl = weightLine(ctx); if (wl) body1.push(wl); }
+    var main = [stateText(f), envText(f), respText(f.resp, f.respExtra), pnText(f, ctx), feedText(f, ctx), examText(f, full),
+      (list(f.hemo).length || has(f.hemoText)) ? sentence(list(f.hemo).concat(has(f.hemoText) ? [f.hemoText] : [])) : '', urineText(f, ctx), stoolText(f)].filter(has).join(' ');
+    var dyn = f.useDynamics ? dynamics(prev, f) : [];
+    var blocks = [head.join('\n'), body1.join(' ') + '\n' + main];
+    if (dyn.length) blocks.push('В сравнении с предыдущим осмотром: ' + dyn.join('; ') + '.');
+    blocks.push(neuroText(f));
+    blocks.push(linesText(f));
+    if (has(f.labs)) blocks.push('Лабораторно: ' + dot(f.labs));
+    if (has(f.instr)) blocks.push('Инструментально: ' + dot(f.instr));
+    if (full || f.showOrders) blocks.push(ordersText(ctx, f));
+    var ch = list(f.changes); if (has(f.changesText)) ch.push(f.changesText);
+    if (ch.length) blocks.push('Изменения в терапии: ' + ch.map(function (s) { return String(s).trim().replace(/[.;]$/, ''); }).join('; ') + '.');
+    blocks.push(planText(f));
+    blocks.push(doctorLine(ctx));
+    return blocks.filter(has).join('\n\n');
+  }
+
+  /* ---------- протоколы и обоснования ---------- */
+  var PROTOCOLS = [
+    { id: 'worsening', title: 'Ухудшение состояния' },
+    { id: 'intubation', title: 'Интубация трахеи' },
+    { id: 'extubation', title: 'Экстубация' },
+    { id: 'ivl', title: 'Перевод на ИВЛ / смена режима' },
+    { id: 'hfo', title: 'Перевод на ВЧИВЛ' },
+    { id: 'surfactant', title: 'Введение сурфактанта' },
+    { id: 'lisa', title: 'Сурфактант методом LISA' },
+    { id: 'inotrope', title: 'Инотропная терапия' },
+    { id: 'vasopressor', title: 'Вазопрессорная терапия' },
+    { id: 'abx', title: 'Смена антибактериальной терапии' },
+    { id: 'line', title: 'Катетеризация' },
+    { id: 'transfusion', title: 'Гемотрансфузия' },
+    { id: 'procedure', title: 'Другая манипуляция' },
+    { id: 'council', title: 'Врачебный консилиум' }
+  ];
+  var SURF = ['Куросурф', 'Сурванта', 'Кюросурф 120 мг', 'Альвеофакт'];
+  function protoTitle(id) { for (var i = 0; i < PROTOCOLS.length; i++) if (PROTOCOLS[i].id === id) return PROTOCOLS[i].title; return 'Запись'; }
+  function why(d) { var a = list(d.whyQ); if (has(d.why)) a.push(String(d.why).trim().replace(/[.]$/, '')); return a.length ? a.join(', ') : '[укажите обоснование]'; }
+  function signsText(d) {
+    return list(d.signs).map(function (s) {
+      var g = K.SIGNS[s]; if (!g) return s;
+      return g.text.replace(/\{(\w+)\}/g, function (_, k) {
+        return { spo2_low: has(d.spo2) ? ' с десатурацией до ' + num(d.spo2) + '%' : '', hr_low: has(d.hr) ? ' с брадикардией до ' + num(d.hr) + ' в мин' : '', hr_to: has(d.hr) ? ' до ' + num(d.hr) + ' в мин' : '',
+          fio2_to: has(d.fio2) ? ' до ' + num(d.fio2) + '%' : '', dn_to: has(d.dn) ? ' до ' + d.dn + ' степени' : '', spo2_to: has(d.spo2) ? ' до ' + num(d.spo2) + '%' : '',
+          bp: has(d.bp) ? ' (АД ' + d.bp + ' мм.рт.ст.)' : '', t: has(d.t) ? ' до ' + num(d.t) + '°C' : '' }[k] || '';
+      });
+    }).join(', ');
+  }
+  function fill(t, o) { return String(t).replace(/\{(\w+)\}/g, function (_, k) { return has(o[k]) ? String(o[k]) : BLANK; }); }
+  function resultPlan(d) {
+    var a = [];
+    if (has(d.result)) a.push('Результат: ' + dot(d.result));
+    if (has(d.plan)) a.push('Дальнейший план: ' + dot(d.plan));
+    return a.join('\n');
+  }
+  function composeProtocol(doc, ctx) {
+    var d = doc.d || {}, at = doc.at, age = has(ctx.bd) ? ageText(parse(at) - parse(String(ctx.bd).slice(0, 10) + 'T' + (ctx.bt || '00:00'))) : BLANK;
+    var J = K.JUSTIFY || {}, w = ctx.weight || ctx.bw, sup = K.SUPPORT[d.mode] || {}, body = '';
+    var sev = d.sev || ctx.sev || 'тяжелое';
+    switch (doc.kind) {
+      case 'worsening':
+        body = 'В ' + hm(at) + ' ' + dateRu(at) + ' в возрасте ' + age + ' жизни состояние ребенка с ухудшением за счет ' + (signsText(d) || BLANK) + (has(d.signsText) ? ', ' + d.signsText : '') + '.' +
+          (has(d.done) ? '\nПроведено:\n' + String(d.done).trim() : '') + (d.sevAfter ? '\nНа момент осмотра состояние ребенка ' + d.sevAfter + '.' : '');
+        break;
+      case 'intubation':
+        body = 'Учитывая ' + why(d) + ', в возрасте ' + age + ' жизни ребенок интубирован ЭТТ №' + val(d.ett) + ' на глубине ' + val(d.depth) + ' см' +
+          (has(d.premed) ? ' (премедикация: ' + d.premed + ')' : '') + ' и переведен на ' + (sup.acc || sup.name || BLANK) + ' со следующими параметрами: ' + (paramsText(d) || BLANK) + '.';
+        break;
+      case 'extubation':
+        body = 'В возрасте ' + age + ' жизни, учитывая ' + (has(d.why) || list(d.whyQ).length ? why(d) : 'положительную динамику: появление самостоятельного дыхания, ребенок активный, реагирует на ЭТТ') +
+          ', ребенок экстубирован и переведен на ' + (sup.acc || sup.name || BLANK) + ' по заданным параметрам: ' + (paramsText(d) || BLANK) + '.' + (has(d.ivlDur) ? ' На ИВЛ находился ' + d.ivlDur + '.' : '');
+        break;
+      case 'ivl': case 'hfo':
+        if (doc.kind === 'hfo') { d = Object.assign({}, d, { mode: 'hfo' }); sup = K.SUPPORT.hfo; }
+        body = 'Учитывая ' + why(d) + ', ребенок переведен на ' + (sup.acc || sup.name || BLANK) + ' со следующими параметрами: ' + (paramsText(d) || BLANK) + '.';
+        break;
+      case 'surfactant': case 'lisa':
+        var method = doc.kind === 'lisa' ? 'LISA' : (d.method || BLANK), mgkg = d.dose, mg = has(mgkg) && +w > 0 ? Math.round(+String(mgkg).replace(',', '.') * +w / 100) / 10 : null;
+        body = 'Учитывая ' + sev + ' состояние ребенка' + (has(ctx.ga) ? ', срок гестации ' + gaText(ctx.ga, ctx.gad) : '') + (+w > 0 ? ', вес ' + w + ' гр.' : '') + ', ' + why(d) +
+          (has(d.fio2) ? ', кислородозависимость (FiO₂ ' + num(d.fio2) + '%)' : '') + ', в асептических условиях ' + (method === 'LISA' ? 'методом LISA (тонкий катетер' + (has(d.catheter) ? ' ' + d.catheter : '') + ')' : method === 'через ЭТТ' ? 'эндотрахеально через ЭТТ' : 'методом ' + method) +
+          ' введен экзогенный сурфактант «' + (d.drug || BLANK) + '» из расчета ' + val(mgkg) + ' мг/кг' + (mg != null ? ' (' + num(mg) + ' мг)' : '') + (has(d.vials) ? ', ' + num(d.vials) + ' фл.' : '') + '.' +
+          (has(d.premed) ? ' Премедикация: ' + dot(d.premed) : '') + (has(d.tolerance) ? ' ' + dot(d.tolerance) : '');
+        break;
+      case 'inotrope': case 'vasopressor':
+        var dr = K.DRUGS[d.drug] || { name: d.drug || BLANK, gen: d.drug || BLANK };
+        body = doc.kind === 'inotrope'
+          ? 'Учитывая нестабильную гемодинамику (' + why(d) + (has(d.bp) ? ', АД ' + d.bp + ' мм.рт.ст.' : '') + '), подключена инотропная терапия ' + (dr.gen || String(dr.name).toLowerCase()) + ' из расчета ' + val(d.dose) + ' мкг/кг/мин методом титрования.'
+          : 'Учитывая ' + why(d) + (has(d.bp) ? ' (АД ' + d.bp + ' мм.рт.ст.)' : '') + ', с целью вазоконстрикции подключен ' + String(dr.name).toLowerCase() + ' из расчета ' + val(d.dose) + ' мкг/кг/мин методом титрования.';
+        break;
+      case 'abx':
+        var stop = list(d.stop), start = list(d.start); if (has(d.startText)) start.push(String(d.startText).trim().replace(/[.]$/, ''));
+        body = 'Учитывая ' + why(d) + ', проведена смена антибактериальной терапии' + (stop.length ? ': отменен ' + stop.join(', ') : '') +
+          (start.length ? (stop.length ? '; ' : ': ') + 'назначен ' + start.join(', ') : '') + (has(d.dose) ? ' (' + d.dose + ')' : '') + '.' + (d.culture ? ' Предварительно взят бак. посев крови.' : '');
+        break;
+      case 'line':
+        var L = K.LINES[d.kind] || { name: d.kind || BLANK }, sz = has(d.size) ? ' ' + d.size : '', dp = has(d.depth) ? ' на глубину ' + num(d.depth) + ' см' : '';
+        body = L.umbilical
+          ? 'Учитывая ' + sev + ' состояние ребенка, ' + why(d) + ', в строго асептических условиях, после трехкратной обработки пупочной области, произведена постановка ' + L.name.replace('пупочный венозный катетер', 'пупочного венозного катетера').replace('пупочный артериальный катетер', 'пупочного артериального катетера') + sz + dp + ' (согласно измерению).'
+          : L.central ? 'Учитывая ' + sev + ' состояние ребенка, ' + why(d) + ', в асептических условиях после трехкратной обработки операционного поля установлен ' + L.name + (has(d.vein) ? ' (' + d.vein + ')' : '') + sz + dp + '.'
+            : 'С целью проведения инфузионной терапии установлен ' + L.name + (has(d.vein) ? ' (' + d.vein + ')' : '') + '.';
+        if (has(d.complications)) body += ' ' + dot(d.complications); else body += ' Осложнения: ' + BLANK + '.';
+        if (has(d.xray)) body += ' Контроль положения: ' + dot(d.xray);
+        break;
+      case 'transfusion':
+        body = 'Учитывая ' + why(d) + ', после проведения проб на совместимость и переопределения группы крови реципиента, с информированного согласия законного представителя проведена трансфузия ' + (d.product || BLANK) +
+          ' из расчета ' + val(d.volume) + ' мл/кг' + (has(d.volume) && +w > 0 ? ' (' + num(Math.round(+String(d.volume).replace(',', '.') * +w / 100) / 10) + ' мл)' : '') + '. Реакция на трансфузию: ' + (has(d.reaction) ? d.reaction : BLANK) + '.';
+        break;
+      case 'procedure':
+        body = (has(d.name) ? d.name + '. ' : '') + 'Учитывая ' + why(d) + ', ' + (has(d.descr) ? low(dot(d.descr)) : BLANK + '.');
+        break;
+      case 'council':
+        body = 'Врачебный консилиум.' + '\nСостав: ' + (has(d.members) ? d.members : BLANK) + '.' + '\nПовод: ' + why(d) + '.' +
+          '\nЗаключение: ' + (has(d.conclusion) ? dot(d.conclusion) : BLANK) + '\nРешение: ' + (has(d.decision) ? dot(d.decision) : BLANK);
+        break;
+      default: body = has(d.descr) ? dot(d.descr) : BLANK;
+    }
+    var title = doc.kind === 'council' ? '' : protoTitle(doc.kind);
+    return [title, dateRu(at) + ' г. ' + hm(at) + ' - ' + (dayOfLife(ctx.bd, at) || BLANK) + ' -' + (has(ctx.name) ? ' ' + ctx.name : ''), body, resultPlan(d), doctorLine(ctx)].filter(has).join('\n\n');
+  }
+
+  /* ---------- первичный осмотр ---------- */
+  function composePrimary(entry, ctx) {
+    var f = entry.f || {}, p = entry.p || {};
+    var child = 'Ребенок ' + (has(ctx.name) ? ctx.name : BLANK) + (ctx.sex ? ' (' + (ctx.sex === 'ж' ? 'девочка' : 'мальчик') + ')' : '') + ' родился ' + (has(ctx.bd) ? dateRu(ctx.bd) + ' г.' : BLANK) + (has(ctx.bt) ? ' в ' + ctx.bt : '') +
+      ' в сроке ' + (has(ctx.ga) ? gaText(ctx.ga, ctx.gad) : BLANK) + '. Вес: ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + '.' + (has(p.length) ? ' Рост: ' + p.length + ' см.' : '') + (has(p.apgar) ? ' Оценка по шкале Апгар ' + p.apgar + ' баллов.' : '');
+    var parts = ['Первичный осмотр в ОИТН.', 'Сведения о ребенке:\n' + child];
+    if (has(p.mother)) parts.push('Сведения о матери:\n' + dot(p.mother));
+    if (has(p.birth)) parts.push('Анамнез родов и объективные данные при рождении:\n' + dot(p.birth));
+    var exam = composeDiary(Object.assign({}, entry, { kind: 'primary' }), ctx, null).split('\n\n');
+    exam.shift();               // заголовок интервала заменяется заголовком первичного осмотра
+    exam.pop();                 // подпись — в конце документа
+    parts.push(header(ctx, entry.at) + '\nОбъективные данные в ОИТН:\n' + exam.join('\n\n'));
+    if (list(ctx.dx).length || has(ctx.dxText)) parts.push('Предварительный диагноз:\n' + diagnosisText(ctx));
+    parts.push(doctorLine(ctx));
+    return parts.filter(has).join('\n\n');
+  }
+  function diagnosisText(ctx) {
+    var a = list(ctx.dx).map(function (id, i) { var k = K.diagnosis(id); return k ? (i === 0 ? 'Основной: ' : '') + k.name + (k.icd ? ' (' + k.icd + ')' : '') : id; });
+    if (has(ctx.dxText)) a.push(ctx.dxText);
+    return a.length ? a.join('.\n') + '.' : BLANK;
+  }
+
+  /* ---------- эпикризы: из накопленной истории ребёнка ---------- */
+  var EPI = [{ id: 'e3', title: 'Этапный эпикриз (3 сутки)', day: 3 }, { id: 'e14', title: 'Этапный эпикриз (14 сутки)', day: 14 }, { id: 'e28', title: 'Этапный эпикриз (28 сутки)', day: 28 },
+    { id: 'e42', title: 'Этапный эпикриз (42 сутки)', day: 42 }, { id: 'e56', title: 'Этапный эпикриз (56 сутки)', day: 56 },
+    { id: 'transfer', title: 'Переводной эпикриз' }, { id: 'discharge', title: 'Выписной эпикриз' }];
+  function epiTitle(id) { for (var i = 0; i < EPI.length; i++) if (EPI[i].id === id) return EPI[i].title; return 'Эпикриз'; }
+  /* Какие этапные эпикризы положены на эту смену (по суткам жизни). */
+  function dueEpicrises(ctx, shift) {
+    var d = dayOfLife(ctx.bd, shift); if (d == null) return [];
+    return EPI.filter(function (e) { return e.day && e.day === d; }).map(function (e) { return e.id; });
+  }
+  function respHistory(store, upto) {
+    var out = [], cur = null;
+    (store.entries || []).filter(function (e) { return e.f && e.f.resp && e.f.resp.mode && (!upto || e.at <= upto); }).sort(function (a, b) { return a.at < b.at ? -1 : 1; })
+      .forEach(function (e) { var m = MODE_SHORT[e.f.resp.mode] || e.f.resp.mode; if (!cur || cur.m !== m) { cur = { m: m, from: e.at, to: e.at }; out.push(cur); } else cur.to = e.at; });
+    (store.docs || []).filter(function (d) { return (d.kind === 'intubation' || d.kind === 'extubation' || d.kind === 'ivl' || d.kind === 'hfo') && (!upto || d.at <= upto); }).forEach(function () {});
+    return out.map(function (p) { return p.m + ' с ' + dateRu(p.from) + ' ' + hm(p.from); });
+  }
+  function composeEpicrisis(kind, store, ctx, at) {
+    var docs = (store.docs || []).filter(function (d) { return d.at <= at && d.status !== 'deleted'; }).sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    var entries = (store.entries || []).filter(function (e) { return e.at <= at; }).sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    var lastConf = entries.filter(function (e) { return e.status === 'confirmed'; }).pop() || entries[entries.length - 1];
+    var dl = dayOfLife(ctx.bd, at), pc = pca(ctx.ga, ctx.gad, ctx.bd, at);
+    var parts = [epiTitle(kind), dateRu(at) + ' г. ' + (dl || BLANK) + ' сутки жизни' + (pc ? ', ПКВ ' + pc.text : '') + (has(ctx.name) ? ' - ' + ctx.name : '')];
+    parts.push('Ребенок ' + (has(ctx.name) ? ctx.name : BLANK) + ', родился ' + (has(ctx.bd) ? dateRu(ctx.bd) + ' г.' : BLANK) + (has(ctx.bt) ? ' в ' + ctx.bt : '') + ' в сроке ' + (has(ctx.ga) ? gaText(ctx.ga, ctx.gad) : BLANK) +
+      ', с массой ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + '. Поступил в ОИТН ' + (has(ctx.adm) ? dateRu(ctx.adm) + ' в ' + hm(ctx.adm) : BLANK) + '.');
+    parts.push('Диагноз:\n' + diagnosisText(ctx));
+    var course = docs.map(function (d) { return dateRu(d.at) + ' ' + hm(d.at) + ' – ' + protoTitle(d.kind).toLowerCase() + (d.d && (d.d.drug || d.d.name) ? ' (' + (K.DRUGS[d.d.drug] ? K.DRUGS[d.d.drug].name : (d.d.drug || d.d.name)) + ')' : '') + '.'; });
+    parts.push('Течение заболевания (по записям):\n' + (course.length ? course.join('\n') : BLANK));
+    var rh = respHistory(store, at); parts.push('Респираторная терапия: ' + (rh.length ? rh.join('; ') + '.' : BLANK));
+    var w = list((ctx.weights || []).map(function (x) { return x.day && x.w ? dateRu(x.day) + ' – ' + x.w + ' г' : null; }));
+    parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? '; текущая ' + ctx.weight + ' г' : '') + '.');
+    var labs = entries.filter(function (e) { return e.f && (has(e.f.labs) || has(e.f.instr)); }).map(function (e) { return dateRu(e.at) + ': ' + [e.f.labs, e.f.instr].filter(has).join('; '); });
+    parts.push('Обследования (по записям):\n' + (labs.length ? labs.join('\n') : BLANK));
+    var ord = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose].filter(has).join(' '); }));
+    parts.push('Текущая терапия (лист назначений): ' + (ord.length ? ord.join('; ') + '.' : BLANK));
+    var pn = pnText({ pnMode: ctx.pn && ctx.pn.mode }, ctx); if (pn) parts.push(pn);
+    parts.push('Состояние на момент эпикриза: ' + (lastConf && lastConf.f && lastConf.f.sev ? lastConf.f.sev + (lastConf.f.dyn ? ', ' + lastConf.f.dyn : '') + ' (запись ' + dateRu(lastConf.at) + ' ' + hm(lastConf.at) + ')' : BLANK) + '.');
+    if (kind === 'transfer') parts.push('Переводится в ' + BLANK + ' для дальнейшего лечения и выхаживания.');
+    if (kind === 'discharge') parts.push('Выписывается в ' + BLANK + ' состоянии. Рекомендации: ' + BLANK + '.');
+    parts.push('План: ' + BLANK + '.');
+    parts.push(doctorLine(ctx));
+    return parts.join('\n\n');
+  }
+
+  /* ---------- хранилище одного ребёнка ---------- */
+  function newStore(card, name) { return { v: 1, card: card || '', name: name || '', pt: {}, entries: [], docs: [], epi: [] }; }
+  /* Защита от смешивания: если на койке другой ребёнок (иной № карты), прежние записи уходят в архив. */
+  function adopt(store, card, name) {
+    card = String(card || '').trim(); name = String(name || '').trim();
+    if (!store) return { store: newStore(card, name), archived: null };
+    if (store.card && card && store.card !== card) {
+      // Другой ребёнок — сменились и № карты, и фамилия (или фамилии для сравнения нет).
+      if (!(store.name && name && store.name === name)) return { store: newStore(card, name), archived: store };
+      // Та же фамилия — исправление № карты: записи остаются, исправление фиксируется.
+      store.idLog = (store.idLog || []).concat([{ at: nowIso(), card: [store.card, card] }]);
+      store.card = card;
+    }
+    if (!store.card && card) store.card = card;
+    if (name) store.name = name;
+    return { store: store, archived: null };
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function entryFor(store, shift, slot) { return (store.entries || []).filter(function (e) { return e.shift === shift && e.slot === slot && e.kind !== 'extra'; })[0] || null; }
+  function prevEntry(store, at, id) { return (store.entries || []).filter(function (e) { return e.at < at && e.id !== id && e.f; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0] || null; }
+  function makeEntry(shift, slot, at) {
+    var kind = slot === SLOTS[0] ? 'joint' : slot ? 'diary' : 'extra';
+    var t = at || slotAt(shift, slot);
+    return { id: uid(), kind: kind, slot: slot || '', shift: shift || shiftOf(t), at: t, f: {}, text: '', manual: false, status: 'draft', versions: [], created: nowIso() };
+  }
+  /* Перенос осмотра из прошлой записи: только выбранные врачом находки и поддержка; показатели, диурез, анализы — нет. */
+  var CARRY = ['sev', 'dyn', 'reasons', 'reasonText', 'dn', 'immature', 'env', 'hum', 'resp', 'respExtra', 'pnMode', 'feed', 'exam', 'examText', 'hemo', 'neuro', 'lines', 'given', 'plan'];
+  function carryFrom(prev) { var f = {}; if (!prev || !prev.f) return f; CARRY.forEach(function (k) { if (prev.f[k] != null) f[k] = clone(prev.f[k]); }); f.carried = prev.at; return f; }
+  /* Подтверждение: текст фиксируется, версия сохраняется; правка подтверждённого создаёт новую версию. */
+  function confirm(entry, by) {
+    entry.status = 'confirmed'; entry.confirmedAt = nowIso();
+    entry.versions = (entry.versions || []).concat([{ at: entry.confirmedAt, text: entry.text, by: by || '' }]).slice(-30);
+    return entry;
+  }
+  function reopen(entry) { entry.status = 'draft'; return entry; }
+
+  var api = { VERSION: 1, BLANK: BLANK, SLOTS: SLOTS, SEV: SEV, DYN: DYN, REASONS: REASONS, DN: DN, EXAM: EXAM, NEURO: NEURO, HEMO: HEMO, FEED_TOL: FEED_TOL, FEED_ROUTE: FEED_ROUTE,
+    URINE: URINE, STOOL: STOOL, LINES_Q: LINES_Q, PLAN: PLAN, RESP_EXTRA: RESP_EXTRA, MODES: MODES, MODE_SHORT: MODE_SHORT, PROTOCOLS: PROTOCOLS, SURF: SURF, EPI: EPI, K: K,
+    parse: parse, iso: iso, nowIso: nowIso, dateRu: dateRu, hm: hm, addDays: addDays, shiftOf: shiftOf, slotAt: slotAt, slotEnd: slotEnd, slotRange: slotRange, currentSlot: currentSlot,
+    dayOfLife: dayOfLife, pca: pca, ageText: ageText, durText: durText, paramsText: paramsText, respText: respText, ordersDiff: ordersDiff, dynamics: dynamics,
+    composeDiary: composeDiary, composePrimary: composePrimary, composeProtocol: composeProtocol, composeEpicrisis: composeEpicrisis, protoTitle: protoTitle, epiTitle: epiTitle,
+    dueEpicrises: dueEpicrises, diagnosisText: diagnosisText, newStore: newStore, adopt: adopt, entryFor: entryFor, prevEntry: prevEntry, makeEntry: makeEntry, carryFrom: carryFrom,
+    confirm: confirm, reopen: reopen, uid: uid };
+  return api;
+})();
+
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
@@ -5767,7 +6683,7 @@ function deskInit(){
  const tabs=$('ward-tabs');
  const jump=tabs.querySelector('[data-jump]');
  jump.insertAdjacentHTML('afterend','<button class="np-only" type="button" data-np="orders">'+icon('med')+'Препараты</button>');
- for(const [b,key] of [[jump,'drop'],[$('ward-now'),'grid'],[$('desk-gas'),'flask'],[$('ward-trend'),'chart'],[$('desk-time'),'clock']]){
+ for(const [b,key] of [[jump,'drop'],[$('ward-now'),'grid'],[$('desk-gas'),'flask'],[$('ward-trend'),'chart'],[$('desk-time'),'clock'],[$('ward-diary'),'file']]){
   b.insertAdjacentHTML('afterbegin',icon(key,17));
  }
  $('ward-now').onclick=()=>{
@@ -6793,7 +7709,7 @@ function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').val
 function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Object.values(ABX).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('ab-i').innerHTML+=INDICATIONS.map(k=>`<option value="${k}">${esc(IND_RU[k])}</option>`).join('')}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
-const tabs={rx:['view-rx','tab-rx'],calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
+const tabs={rx:['view-rx','tab-rx'],calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5'],diary:['view-diary','tab-diary']};
 /* ── вкладка «Лёгкие · ОАП · флуконазол» (этап 3): ввод → s3Plan (две раздельные схемы), график дексаметазона, объём → s3Prep */
 const S3_YN=[['1','да'],['0','нет']];
 const S3UI={
@@ -6982,11 +7898,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 // Одна страница (решение врача 11.12.2026): «Назначения» и «Инотропы» показаны на странице расчёта питания под вводом; show('naz'|'ino') открывает её на нужном блоке.
 const ONE_PAGE=['naz','ino'];
 const PHONE_Q='screen and (max-width:979px)',isPhone=()=>!!(window.matchMedia&&matchMedia(PHONE_Q).matches),PHONE_OFF=['mon','prn'];
-function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(k==='rx'&&!isPhone())k='calc';if(k!=='rx'&&!$('view-rx').hidden)rxPreview.clear();if((k==='calc'||k==='rx'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz'||k==='rx')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
-$('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
+function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(k==='rx'&&!isPhone())k='calc';if(k!=='rx'&&!$('view-rx').hidden)rxPreview.clear();if((k==='calc'||k==='rx'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='diary')diaryOpen();const wd=$('ward-diary');if(wd)wd.classList.toggle('on',k==='diary');if(k==='ino'){syncInoW();inoRender()}if(k==='naz'||k==='rx')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
+$('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');$('tab-diary').onclick=()=>show('diary');$('ward-diary').onclick=()=>show('diary');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
-const NAV={rx:['Лист назначений','','rx'],calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
+const NAV={diary:['Дневники','Осмотры, протоколы и эпикризы ребёнка','diary'],rx:['Лист назначений','','rx'],calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
  naz:['Назначения','Масса, гестация, день жизни — доза считается сама','drugs'],
  drugs:['Справочник препаратов','Дозы протокола РК и ANMF рядом, без объединения','drugs'],ino:['Инотропная поддержка','Локальные формулы отделения','drugs'],
  abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
@@ -7065,7 +7981,7 @@ $('newpt').onclick=newPatient;
 const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=false,bedT=0,bedView='',nightView='';const DAYS_MAX=60,daysKey=b=>'neopn.days.'+b;
 const bedKey=b=>'neopn.bed.'+b;
 function bedGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(bedKey(b))||'null')}catch(e){return null}}
-function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
+function bedDel(b){if(!b)return;try{if(typeof diaryArchiveBed==='function')diaryArchiveBed(b,'Койка освобождена');localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
 function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipidsOn){f.fat='0';f.fatHours=''}
  // Видимый тип питания без подтверждённого объёма не создаёт запись о кормлении.
  if(milkDefault&&f.milk===DEFAULT_MILK&&!(numStrict(f.enteral)>0))f.milk='';
@@ -7125,10 +8041,10 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  restoreLipids(x);restoreMilk(x,past);
  return old}
 function bedInfo(msg){const b=$('bed').value;$('bedinfo').classList.toggle('routine',!!b&&(!msg||msg.endsWith('продолжаете сегодняшний ввод.')||msg.endsWith('сегодняшний ввод.')));$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом устройстве.`:'Выберите койку — ввод запомнится на этом устройстве.')}
-function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
+function bedOpen(b,first){if(typeof diaryFlush==='function')diaryFlush();wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
  try{if(x){clearAll();if(x.day>today())bedView=x.day;const old=bedApply(x,!!bedView);const d=x.day.split('-').reverse().slice(0,2).join('.');msg=old?`Койка ${b}: данные от ${d}. Проверьте перенос на новую смену.`:`Койка ${b}: продолжаете сегодняшний ввод.`}
   else if(prev&&!first)clearAll()}finally{bedBusy=false}
- loadedBed=null;bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember()}
+ loadedBed=null;bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember();if(typeof diaryOnBed==='function')diaryOnBed()}
 $('bed').addEventListener('change',e=>{e.stopPropagation();bedOpen($('bed').value)});
 const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(bedSave,300)};
 for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.closest('dialog,.round-date,#mobile-cards'))bedQ()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
@@ -7313,6 +8229,7 @@ function replaceBundles(map){
 function moveBed(from,to){if(calendarDay||bedView)return;
  if(from===to||!bedIds.includes(from)||!bedIds.includes(to))return;
  try{
+  if(typeof diaryFlush==='function')diaryFlush();
   if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error('Текущая карточка не сохранена.')}
   const a=bedBundle(from),b=bedBundle(to);
   if(!a[0])return;
@@ -7320,12 +8237,15 @@ function moveBed(from,to){if(calendarDay||bedView)return;
   if(!confirm(b.some(Boolean)?'Поменять местами койки '+from+' ('+who(a)+') и '+to+' ('+who(b)+') вместе с историей?':'Переместить '+who(a)+' с койки '+from+' на койку '+to+' вместе с историей?'))return;
   if(JSON.stringify(a)!==JSON.stringify(bedBundle(from))||JSON.stringify(b)!==JSON.stringify(bedBundle(to)))throw Error('Данные изменились в другом окне.');
   replaceBundles({[from]:b,[to]:a});
+  // Дневники хранятся отдельно от трёх наборов койки (формат копий и синхронизации не меняется) и переезжают следом.
+  if(typeof diarySwap==='function')diarySwap(from,to);
   if(bedCur===from||bedCur===to){
    bedCur=bedCur===from?to:from;$('bed').value=bedCur;bedRemember();
    localStorage.setItem('neopn.bedSel',bedCur);
    // Открытый пациент остаётся тем же, включая день истории и правки бланка.
    if(prnWho!==null)prnWho=prnWhoNow();
    wardClose();wardSummary(last.o,last.r);deskUpdate();bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
+   if(typeof diaryOnBed==='function')diaryOnBed();
   }
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}
@@ -7857,5 +8777,237 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
  el('host').onclick=()=>pair(true);el('join').onclick=()=>pair(false);
  el('copy').onclick=async()=>{el('code').select();try{await navigator.clipboard.writeText(el('code').value)}catch{msg('Скопируйте выделенный код вручную.')}};
 })();
+
+// ── Дневники в карте ребёнка (20.12.2026). Данные ребёнка берутся из карты NeoPN (койка, ФИО, № карты, рождение, ГВ, масса,
+// назначения, расчёт ПП) — повторно не вводятся. Записи хранятся на этом устройстве по койке (neopn.diary.<койка>) и
+// переезжают с ребёнком при перемещении между койками. Другой № карты на койке — прежние записи уходят в архив.
+// Всё, что пишет программа, — черновик до подтверждения врачом.
+const diaryKey=b=>'neopn.diary.'+b,DIARY_ARCH='neopn.diary.archive',DIARY_DOC='neopn.diary.doctor';
+// var, а не const: при загрузке страницы NeoPN может вызвать show('diary') раньше, чем выполнится этот блок.
+var DY={b:'',store:null,shift:'',sel:null,t:0,more:false,msg:''},dyReady=false;
+function dyGet(b){try{return JSON.parse(localStorage.getItem(diaryKey(b))||'null')}catch(e){return null}}
+function dyPut(b,s){if(!b)return;try{const empty=!s||(!s.entries.length&&!s.docs.length&&!(s.epi||[]).length&&!Object.values(s.pt||{}).some(v=>v&&String(v).length));if(empty)localStorage.removeItem(diaryKey(b));else localStorage.setItem(diaryKey(b),JSON.stringify(s))}catch(e){DY.msg='Браузер не даёт сохранить дневник на этом устройстве.'}}
+function dyArchive(s,reason){if(!s||!(s.entries.length||s.docs.length||(s.epi||[]).length))return;try{const a=JSON.parse(localStorage.getItem(DIARY_ARCH)||'[]');a.unshift({...s,archivedAt:NeoDiary.nowIso(),reason:reason||''});localStorage.setItem(DIARY_ARCH,JSON.stringify(a.slice(0,200)))}catch(e){}}
+// Вызывается из moveBed после переноса трёх наборов койки: дневники меняются местами вместе с детьми.
+function diarySwap(from,to){try{const a=localStorage.getItem(diaryKey(from)),b=localStorage.getItem(diaryKey(to));
+ b===null?localStorage.removeItem(diaryKey(from)):localStorage.setItem(diaryKey(from),b);a===null?localStorage.removeItem(diaryKey(to)):localStorage.setItem(diaryKey(to),a)}catch(e){DY.msg='Дневники не перенесены: '+e.message}}
+// Вызывается из bedDel: удаление или новый пациент не стирают дневники, а переносят их в архив.
+function diaryArchiveBed(b,reason){const s=dyGet(b);if(s)dyArchive(s,reason);try{localStorage.removeItem(diaryKey(b))}catch(e){}if(DY&&DY.b===b){DY.store=null;DY.sel=null}}
+const dyV=id=>{const e=$(id);return e?String(e.value||'').trim():''};
+function dySave(){clearTimeout(DY.t);const b=DY.b,st=DY.store;DY.t=setTimeout(()=>{DY.t=0;if(DY.b===b&&DY.store===st)dyPut(b,st)},250)}
+// Записать отложенную правку сразу — до смены или перемещения койки, чтобы запись не попала к другому ребёнку.
+function diaryFlush(){if(!dyReady||!DY.t)return;clearTimeout(DY.t);DY.t=0;if(DY.b&&DY.store)dyPut(DY.b,DY.store)}
+function dyLoad(){
+ const b=typeof bedCur!=='undefined'?bedCur:'';clearTimeout(DY.t);DY.t=0;DY.b=b;if(!b){DY.store=null;return}
+ const r=NeoDiary.adopt(dyGet(b),dyV('card'),dyV('name'));
+ if(r.archived){dyArchive(r.archived,'На койке другой ребёнок (№ карты '+(dyV('card')||'—')+')');DY.msg='Записи прежнего ребёнка этой койки перенесены в архив.';DY.sel=null}
+ DY.store=r.store;dyPut(b,DY.store)}
+// Контекст ребёнка из карты NeoPN на выбранную смену.
+function dyCtx(shift){
+ const s=DY.store||{pt:{}},pt=s.pt||{},b=DY.b,day=shift||DY.shift;
+ const cur=day===today()||!daysGet(b)?.days?.[day];
+ let records=[];
+ try{if(cur&&typeof bedCollect==='function'&&b===bedCur&&!bedView)records=bedCollect().records||[];else records=(daysGet(b)?.days?.[day]?.records)||(bedGet(b)?.day===day?bedGet(b).records:[])||[]}catch(e){}
+ const prevRec=(daysGet(b)?.days?.[addDate(day,-1)]?.records)||[];
+ const ord=r=>(r||[]).filter(q=>q&&q.name&&q.state!=='dup').map(q=>({name:q.name,dose:q.dose||'',route:q.route||'',times:q.times||q.periodCount||'',schedule:q.schedule||''}));
+ const h=histGet(b),hd=h?.days||{},wPrev=hd[addDate(day,-1)]?.w;
+ const weights=Object.keys(hd).sort().map(k=>({day:k,w:hd[k].w})).filter(x=>x.w);
+ let pn={};try{const r=last&&last.r;if(r&&!r.error&&!r.errors)pn={total:dyV('total'),aa:r.aaKg!=null?Math.round(r.aaKg*10)/10:'',fat:lipidsOn&&r.fatKg>0?Math.round(r.fatKg*10)/10:'',gir:r.gir!=null?Math.round(r.gir*10)/10:'',iv:r.ivMl!=null&&!r.noIv?Math.round(r.ivMl):'',ent:r.entMl,noIv:!!r.noIv}}catch(e){}
+ let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
+ return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
+  dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
+const dyGetP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+function dySetP(o,p,v){const ks=p.split('.');let x=o;for(const k of ks.slice(0,-1)){if(x[k]==null||typeof x[k]!=='object')x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
+function dySel(){const s=DY.store;if(!s||!DY.sel)return null;if(DY.sel.type==='entry')return s.entries.find(e=>e.id===DY.sel.id)||null;if(DY.sel.type==='doc')return s.docs.find(d=>d.id===DY.sel.id)||null;if(DY.sel.type==='epi')return (s.epi||[]).find(d=>d.id===DY.sel.id)||null;return null}
+function dyCompose(x){
+ const ctx=dyCtx(x.shift||NeoDiary.shiftOf(x.at));
+ if(DY.sel?.type==='doc')return NeoDiary.composeProtocol(x,ctx);
+ if(DY.sel?.type==='epi')return NeoDiary.composeEpicrisis(x.kind,DY.store,ctx,x.at);
+ if(x.kind==='primary')return NeoDiary.composePrimary(x,ctx);
+ return NeoDiary.composeDiary(x,ctx,NeoDiary.prevEntry(DY.store,x.at,x.id))}
+function dyRefreshText(){const x=dySel();if(!x)return;if(!x.manual)x.text=dyCompose(x);const t=$('dy-text');if(t&&document.activeElement!==t)t.value=x.text;dyStatus();dySave()}
+function dyStatus(){const x=dySel(),e=$('dy-state');if(!x||!e)return;const miss=(x.text.match(/___/g)||[]).length;
+ e.innerHTML=(x.status==='confirmed'?'<span class="dy-ok">Подтверждено '+esc(NeoDiary.dateRu(x.confirmedAt))+' '+esc(NeoDiary.hm(x.confirmedAt))+'</span>':'<span class="dy-draft">Черновик</span>')+(miss?' <span class="dy-miss">не заполнено: '+miss+'</span>':'')+(x.manual?' <span class="dy-man">текст правлен вручную</span>':'');
+ const c=$('dy-confirm');if(c){c.textContent=x.status==='confirmed'?'Исправить':'Подтвердить';c.classList.toggle('dy-sec-btn',x.status==='confirmed')}}
+
+/* ---------- элементы формы ---------- */
+function dyChips(path,opts,single,obj,labels){const v=dyGetP(obj,path);return '<div class="dy-chips">'+opts.map((o,i)=>{const on=single?v===o:Array.isArray(v)&&v.includes(o);return '<button type="button" class="dy-chip'+(on?' on':'')+'" data-ck="'+esc(path)+'" data-cv="'+esc(o)+'"'+(single?' data-one="1"':'')+'>'+esc(labels?labels[i]:o)+'</button>'}).join('')+'</div>'}
+function dyIn(path,label,obj,w,ph){const v=dyGetP(obj,path);return '<label class="dy-in"'+(w?' style="--w:'+w+'"':'')+'><span>'+esc(label)+'</span><input data-dp="'+esc(path)+'" value="'+esc(v??'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+' autocomplete="off"></label>'}
+function dyTa(path,label,obj,ph){const v=dyGetP(obj,path);return '<label class="dy-ta"><span>'+esc(label)+'</span><textarea data-dp="'+esc(path)+'" rows="2"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v??'')+'</textarea></label>'}
+function dyTog(path,label,obj){return '<label class="dy-tog"><input type="checkbox" data-dp="'+esc(path)+'"'+(dyGetP(obj,path)?' checked':'')+'>'+esc(label)+'</label>'}
+function dySec(title,body,cls){return '<section class="dy-sec'+(cls?' '+cls:'')+'"><h4>'+title+'</h4>'+body+'</section>'}
+function dyResp(path,obj){const K=NeoDiary.K,r=dyGetP(obj,path)||{},m=r.mode,ps=(K.SUPPORT[m]||{}).params||[];
+ const L={fio2:'FiO₂ %',pip:'PIP',peep:'PEEP',map:'MAP',flow:'Flow л/мин',ti:'Ti с',rate:'ЧД',ie:'I:E',vt:'Vt мл/кг',amp:'Амплитуда',hz:'Гц'};
+ return dyChips(path+'.mode',NeoDiary.MODES,true,obj,NeoDiary.MODES.map(k=>NeoDiary.MODE_SHORT[k]))+(ps.length?'<div class="dy-row">'+ps.map(p=>dyIn(path+'.'+p,L[p]||p,obj,'5.2em')).join('')+'</div>':'')}
+
+function dyEntryForm(x,ctx){
+ const f=x.f,full=NeoDiary.composeDiary&&(x.kind==='joint'||x.kind==='primary'||f.full),prev=NeoDiary.prevEntry(DY.store,x.at,x.id);
+ const o={f};let h='';
+ h+='<div class="dy-tools">'+(prev?'<button type="button" class="dy-btn" data-act="carry">Перенести осмотр из '+esc(NeoDiary.hm(prev.at))+(prev.shift!==x.shift?' '+esc(NeoDiary.dateRu(prev.at).slice(0,5)):'')+'</button>':'')+
+  (x.kind!=='joint'&&x.kind!=='primary'?dyTog('f.full','Развёрнутый осмотр',o):'')+(prev?dyTog('f.useDynamics','Динамика к прошлой записи',o):'')+
+  (x.kind==='extra'?dyIn('f.title','Повод записи',o,'14em','например: осмотр после ухудшения'):'')+'</div>';
+ if(f.carried)h+='<p class="dy-note">Осмотр перенесён из записи '+esc(NeoDiary.dateRu(f.carried))+' '+esc(NeoDiary.hm(f.carried))+'. Проверьте каждую находку перед подтверждением.</p>';
+ if(x.kind==='joint')h+=dySec('Совместный осмотр',dyTog('f.jointDone','Совместный осмотр проведён',o)+dyIn('f.jointWith','С кем',o,'14em','например: заведующей отделением'));
+ if(x.kind==='primary'){const po={p:x.p||(x.p={})};h+=dySec('Первичный осмотр',dyIn('p.apgar','Апгар',po,'5em','5/7')+dyIn('p.length','Рост, см',po,'5em')+dyTa('p.mother','Сведения о матери',po,'анамнез, течение беременности')+dyTa('p.birth','Роды и данные при рождении',po))}
+ h+=dySec('Показатели','<div class="dy-row">'+dyIn('f.vit.t','Т °C',o,'4.4em')+dyIn('f.vit.rr','ЧД',o,'4em')+dyIn('f.vit.hr','ЧСС',o,'4em')+dyIn('f.vit.bp','АД',o,'7em','60/32')+dyIn('f.vit.spo2','Sat %',o,'5em')+'</div>');
+ h+=dySec('Состояние',dyChips('f.sev',NeoDiary.SEV,true,o)+dyChips('f.dyn',NeoDiary.DYN,true,o)+'<small class="dy-sub">За счёт</small>'+dyChips('f.reasons',NeoDiary.REASONS.map(r=>r),false,o,NeoDiary.REASONS.map(r=>r.replace(' с ДН {dn} степени',' (ДН)')))+
+  '<div class="dy-row"><small class="dy-sub">ДН</small>'+dyChips('f.dn',NeoDiary.DN,true,o)+dyTog('f.immature','на фоне незрелости',o)+'</div>'+dyIn('f.reasonText','Своими словами',o,'100%'));
+ h+=dySec('Респираторная поддержка',dyResp('f.resp',o)+dyChips('f.respExtra',NeoDiary.RESP_EXTRA,false,o)+'<div class="dy-row"><small class="dy-sub">Условия</small>'+dyChips('f.env',['kuvez','ors','crib'],true,o,['Кувез','ОРС','Кроватка'])+(f.env==='kuvez'?dyIn('f.hum','Влажность %',o,'5em'):'')+'</div>');
+ const pn=ctx.pn||{},pnHint=[pn.total&&'ФПЖ '+pn.total+' мл/кг',pn.iv!==''&&pn.iv!=null&&'в/в '+pn.iv+' мл',pn.gir&&'СУГ '+pn.gir].filter(Boolean).join(' · ');
+ h+=dySec('Питание','<div class="dy-row"><small class="dy-sub">ПП</small>'+dyChips('f.pnMode',['full','partial','none'],true,o,['Полное','Частичное','Нет'])+'<small class="dy-hint">'+(pnHint?'из расчёта NeoPN: '+esc(pnHint):'расчёт ПП в NeoPN не заполнен')+'</small></div>'+
+  '<div class="dy-row"><small class="dy-sub">Энтерально</small>'+dyTog('f.feed.npo','не кормится',o)+dyIn('f.feed.milk','Смесь / молоко',o,'9em')+dyIn('f.feed.vol','По, мл',o,'4.4em')+dyIn('f.feed.inc','+ мл',o,'3.6em')+dyIn('f.feed.every','Каждые, ч',o,'4.4em')+dyIn('f.feed.day','мл/сут',o,'4.6em')+'</div>'+
+  '<div class="dy-row"><small class="dy-sub">Через</small>'+dyChips('f.feed.route',NeoDiary.FEED_ROUTE,true,o)+'</div>'+dyChips('f.feed.tol',NeoDiary.FEED_TOL,false,o)+
+  ((ctx.milk||ctx.enteral)&&!(f.feed&&(f.feed.milk||f.feed.day))?'<button type="button" class="dy-link" data-act="feedFromCard">Подставить из карты: '+esc([ctx.milk,ctx.enteral&&ctx.enteral+' мл/сут'].filter(Boolean).join(', '))+'</button>':''));
+ const ex=NeoDiary.EXAM.filter(g=>full||DY.more||!g.full).map(g=>'<div class="dy-grp"><small class="dy-sub">'+esc(g.title)+'</small>'+dyChips('f.exam.'+g.id,g.opts,false,o)+'</div>').join('');
+ h+=dySec('Осмотр',ex+'<div class="dy-grp"><small class="dy-sub">Гемодинамика</small>'+dyChips('f.hemo',NeoDiary.HEMO,false,o)+'</div>'+(!full?'<button type="button" class="dy-link" data-act="more">'+(DY.more?'Скрыть ПЖК, слизистые, пупок':'Показать ПЖК, слизистые, пупок')+'</button>':''));
+ h+=dySec('Неврологический статус',dyChips('f.neuro',NeoDiary.NEURO,false,o)+dyIn('f.neuroText','Дополнить',o,'100%'));
+ h+=dySec('Диурез и стул','<div class="dy-row">'+dyIn('f.urine.ml','Диурез, мл',o,'5.4em')+dyIn('f.urine.h','за, ч',o,'3.6em')+dyChips('f.urine.q',NeoDiary.URINE,false,o)+'</div>'+dyChips('f.stool.q',NeoDiary.STOOL,false,o)+dyIn('f.stool.n','Стул, раз',o,'5em'));
+ h+=dySec('Катетеры и линии','<div class="dy-row"><small class="dy-sub">Инфузия через</small>'+dyChips('f.lines.via',NeoDiary.LINES_Q,false,o)+dyTog('f.lines.ok','реакции нет',o)+'</div><div class="dy-row">'+dyIn('f.lines.ett','ЭТТ №',o,'4em')+dyIn('f.lines.ettDepth','глуб., см',o,'4.4em')+dyIn('f.lines.ogt','Ж/зонд №',o,'4.4em')+dyIn('f.lines.ogtDepth','глуб., см',o,'4.4em')+'</div>'+dyIn('f.lines.other','Другое',o,'100%','дренаж, мочевой катетер…'));
+ h+=dySec('Лабораторные и инструментальные',dyTa('f.labs','Лабораторно',o,'только полученные результаты: КОС, ОАК, СРБ, глюкоза…')+dyTa('f.instr','Инструментально',o,'НСГ, ЭхоКГ, рентгенография, УЗИ…'));
+ const orders=ctx.orders||[],diff=NeoDiary.ordersDiff(orders,ctx.ordersPrev);
+ h+=dySec('Назначения','<div class="dy-orders">'+(orders.length?orders.map(q=>'<div>'+esc([q.name,q.dose,q.route,q.schedule||(q.times?q.times+' р/сут':'')].filter(Boolean).join(' · '))+'</div>').join(''):'<i>В листе назначений NeoPN на эту смену назначений нет.</i>')+'</div>'+
+  '<div class="dy-row">'+dyTog('f.given','Назначения получает (выполнены)',o)+(!full?dyTog('f.showOrders','Вписать лист в дневник',o):'')+'</div>'+
+  (diff.length?'<small class="dy-sub">Изменения листа к прошлому дню — отметьте нужные</small>'+dyChips('f.changes',diff,false,o):'')+dyIn('f.changesText','Изменения терапии',o,'100%'));
+ h+=dySec('План',dyChips('f.plan',NeoDiary.PLAN,false,o)+dyTa('f.planText','Дополнить план',o));
+ return h}
+
+const DY_WHY={worsening:[],intubation:['нарастание дыхательной недостаточности','неэффективность неинвазивной поддержки','апноэ с брадикардией','отрицательная динамика по КОС'],extubation:['появление самостоятельного дыхания','стабилизация газообмена'],
+ ivl:['нарастание дыхательной недостаточности','отрицательная динамика по КОС','нарастание кислородозависимости'],hfo:['неэффективность традиционной ИВЛ','синдром утечки воздуха','тяжелая гипоксемия'],
+ surfactant:['РДС','кислородозависимость','рентгенологическая картина РДС'],lisa:['РДС','кислородозависимость на CPAP'],inotrope:['артериальная гипотензия','симптом «белого пятна» более 3 сек','снижение диуреза'],
+ vasopressor:['артериальная гипотензия, рефрактерная к инотропам','септический шок'],abx:['нарастание маркеров воспаления (СРБ, ПКТ)','отрицательная клиническая динамика','результат бак. посева'],
+ line:['необходимость длительного парентерального питания','отсутствие адекватного периферического доступа','введение вазоактивных препаратов','малая масса тела'],transfusion:['анемия','тромбоцитопения','геморрагический синдром'],procedure:[],council:['тяжесть состояния','определение тактики лечения']};
+function dyDocForm(x,ctx){
+ const d=x.d||(x.d={}),o={d},K=NeoDiary.K,k=x.kind;let h='';
+ h+=dySec(esc(NeoDiary.protoTitle(k)),'<div class="dy-row"><label class="dy-in" style="--w:12.5em"><span>Время</span><input type="datetime-local" data-dt="1" value="'+esc(x.at)+'"></label></div>'+
+  (DY_WHY[k]&&DY_WHY[k].length?'<small class="dy-sub">Обоснование</small>'+dyChips('d.whyQ',DY_WHY[k],false,o):'')+(k!=='worsening'?dyIn('d.why','Обоснование своими словами',o,'100%'):''));
+ const modes=k==='hfo'?[]:k==='extubation'?['o2','hfnc','cpap','bipap','nippv']:['simv','acv','vg','hfo','cpap','bipap','nippv'];
+ if(k==='worsening'){const sg=Object.keys(K.SIGNS);h+=dySec('Признаки ухудшения',dyChips('d.signs',sg,false,o,sg.map(s=>K.SIGNS[s].label))+'<div class="dy-row">'+dyIn('d.hr','ЧСС до',o,'4.4em')+dyIn('d.spo2','Sat до %',o,'4.6em')+dyIn('d.fio2','FiO₂ до %',o,'4.6em')+dyIn('d.bp','АД',o,'7em')+dyIn('d.t','Т °C',o,'4em')+'</div><div class="dy-row"><small class="dy-sub">ДН до</small>'+dyChips('d.dn',NeoDiary.DN,true,o)+'</div>'+dyIn('d.signsText','Другое',o,'100%')+dyTa('d.done','Проведено (по времени)',o,'14:30 – интубация…')+'<small class="dy-sub">Состояние после</small>'+dyChips('d.sevAfter',NeoDiary.SEV,true,o))}
+ if(k==='intubation')h+=dySec('Интубация','<div class="dy-row">'+dyIn('d.ett','ЭТТ №',o,'4em')+dyIn('d.depth','Глубина, см',o,'5.4em')+dyIn('d.premed','Премедикация',o,'12em')+'</div>');
+ if(['intubation','extubation','ivl','hfo'].includes(k)){const r=d.mode&&modes.includes(d.mode)?d.mode:null;const ps=k==='hfo'?['fio2','map','amp','hz']:((K.SUPPORT[r]||{}).params||[]);
+  h+=dySec(k==='hfo'?'Параметры ВЧИВЛ':'Режим и параметры',(k==='hfo'?'':dyChips('d.mode',modes,true,o,modes.map(m=>NeoDiary.MODE_SHORT[m])))+'<div class="dy-row">'+ps.map(p=>dyIn('d.'+p,p==='fio2'?'FiO₂ %':p.toUpperCase(),o,'5em')).join('')+'</div>'+(k==='extubation'?dyIn('d.ivlDur','На ИВЛ находился',o,'10em','3 суток 4 часа'):''))}
+ if(k==='surfactant'||k==='lisa')h+=dySec('Сурфактант',dyChips('d.drug',NeoDiary.SURF,true,o)+(k==='surfactant'?dyChips('d.method',['через ЭТТ','INSURE','LISA'],true,o):'')+'<div class="dy-row">'+dyIn('d.dose','Доза, мг/кг',o,'5.4em')+dyIn('d.vials','Флаконов',o,'4.6em')+dyIn('d.fio2','FiO₂ до, %',o,'5em')+(k==='lisa'?dyIn('d.catheter','Катетер',o,'8em','Fr 5'):'')+'</div>'+dyIn('d.premed','Премедикация',o,'100%')+dyIn('d.tolerance','Переносимость',o,'100%','перенес удовлетворительно / эпизод брадикардии…'));
+ if(k==='inotrope'||k==='vasopressor'){const ds=k==='inotrope'?['dobutamine','dopamine','milrinone','adrenaline']:['noradrenaline','adrenaline'];h+=dySec('Препарат',dyChips('d.drug',ds,true,o,ds.map(i=>K.DRUGS[i].name))+'<div class="dy-row">'+dyIn('d.dose','мкг/кг/мин',o,'6em')+dyIn('d.bp','АД',o,'7em','40/22(28)')+'</div>')}
+ if(k==='abx'){const ab=(ctx.orders||[]).map(q=>q.name);h+=dySec('Антибиотики',(ab.length?'<small class="dy-sub">Отменить (из листа)</small>'+dyChips('d.stop',ab,false,o):'')+dyIn('d.startText','Назначить (препарат, доза, кратность)',o,'100%')+dyTog('d.culture','Предварительно взят посев крови',o))}
+ if(k==='line'){const ls=Object.keys(K.LINES);h+=dySec('Катетер',dyChips('d.kind',ls,true,o,ls.map(l=>K.LINES[l].name))+'<div class="dy-row">'+dyIn('d.vein','Вена / сторона',o,'9em')+dyIn('d.size','Размер',o,'5em','Fr 5')+dyIn('d.depth','Глубина, см',o,'5em')+'</div>'+dyIn('d.complications','Осложнения',o,'100%','Без осложнений')+dyIn('d.xray','Контроль положения',o,'100%','R-контроль: …'))}
+ if(k==='transfusion')h+=dySec('Трансфузия',dyChips('d.product',['эритроцитарной взвеси','СЗП','тромбоконцентрата'],true,o)+'<div class="dy-row">'+dyIn('d.volume','мл/кг',o,'5em')+dyIn('d.reaction','Реакция',o,'10em','нет')+'</div>');
+ if(k==='procedure')h+=dySec('Манипуляция',dyIn('d.name','Название',o,'100%')+dyTa('d.descr','Описание',o));
+ if(k==='council')h+=dySec('Консилиум',dyIn('d.members','Состав',o,'100%')+dyTa('d.conclusion','Заключение',o)+dyTa('d.decision','Решение',o));
+ if(k!=='council')h+=dySec('Результат и план',dyTa('d.result','Результат',o)+dyTa('d.plan','Дальнейший план',o));
+ return h}
+
+/* ---------- экран ---------- */
+function dySlotState(e){return !e?'':e.status==='confirmed'?' ok':' draft'}
+function dyRender(){
+ const v=$('view-diary');if(!v)return;
+ if(!DY.b||!DY.store){v.innerHTML='<div class="dy-empty card"><b>Выберите койку</b><p>Дневники ведутся в карте ребёнка. Выберите койку слева (на телефоне — вверху), данные ребёнка подставятся сами.</p></div>';return}
+ const s=DY.store,ctx=dyCtx(DY.shift),now=NeoDiary.currentSlot(NeoDiary.nowIso()),dl=NeoDiary.dayOfLife(ctx.bd,NeoDiary.slotAt(DY.shift,'12:00')),pc=NeoDiary.pca(ctx.ga,ctx.gad,ctx.bd,NeoDiary.slotAt(DY.shift,'12:00'));
+ const miss=[!ctx.name&&'ФИО',!ctx.bd&&'дата рождения',!ctx.ga&&'гестация',!ctx.weight&&'масса сегодня'].filter(Boolean);
+ let h='<div class="dy-pt"><div class="dy-bed"><small>Койка</small>'+esc(String(DY.b).padStart(2,'0'))+'</div><div class="dy-who"><b>'+esc(ctx.name||'Без имени')+'</b><span>'+esc([ctx.card&&'№ '+ctx.card,dl&&dl+' сут. жизни',ctx.ga&&'ГВ '+ctx.ga+(ctx.gad?'+'+ctx.gad:'')+' нед',pc&&'ПКВ '+pc.text,ctx.weight&&ctx.weight+' г'].filter(Boolean).join(' · '))+'</span></div>'+
+  '<button type="button" class="dy-btn" data-act="pt">Данные для дневников'+(ctx.dx.length?'':' ·  диагноз')+'</button></div>';
+ if(miss.length)h+='<p class="dy-note">В карте не заполнено: '+esc(miss.join(', '))+'. <button type="button" class="dy-link" data-act="toCard">Открыть карту</button></p>';
+ if(DY.msg){h+='<p class="dy-note">'+esc(DY.msg)+'</p>';DY.msg=''}
+ if(DY.sel?.type==='pt')h+=dyPtForm(s);
+ const days=[...new Set(s.entries.map(e=>e.shift).concat(s.docs.map(d=>NeoDiary.shiftOf(d.at))))].sort();
+ h+='<div class="dy-day"><button type="button" class="dy-nav" data-act="day" data-n="-1" aria-label="Предыдущая смена">‹</button><b>Смена '+esc(NeoDiary.dateRu(DY.shift).slice(0,5))+' 08:30 – '+esc(NeoDiary.dateRu(NeoDiary.addDays(DY.shift,1)).slice(0,5))+' 08:30</b>'+
+  '<button type="button" class="dy-nav" data-act="day" data-n="1" aria-label="Следующая смена"'+(DY.shift>=now.shift?' disabled':'')+'>›</button>'+(DY.shift!==now.shift?'<button type="button" class="dy-btn" data-act="today">Текущая смена</button>':'')+
+  (days.length?'<select data-act="jump" aria-label="Дни с записями"><option value="">Все дни с записями ('+days.length+')</option>'+days.slice().reverse().map(d=>'<option value="'+d+'">'+NeoDiary.dateRu(d)+'</option>').join('')+'</select>':'')+'</div>';
+ h+='<div class="dy-slots">'+NeoDiary.SLOTS.map(sl=>{const e=NeoDiary.entryFor(s,DY.shift,sl),on=DY.sel?.type==='entry'&&e&&DY.sel.id===e.id,cur=DY.shift===now.shift&&sl===now.slot;
+  return '<button type="button" class="dy-slot'+dySlotState(e)+(on?' on':'')+(cur?' now':'')+'" data-act="slot" data-slot="'+sl+'"><b>'+sl+'</b><small>'+(sl==='08:30'?'совместный':e?(e.status==='confirmed'?'подтверждён':'черновик'):'дневник')+'</small></button>'}).join('')+
+  s.entries.filter(e=>e.shift===DY.shift&&(e.kind==='extra'||e.kind==='primary')).sort((a,b)=>a.at<b.at?-1:1).map(e=>'<button type="button" class="dy-slot'+dySlotState(e)+(DY.sel?.id===e.id?' on':'')+'" data-act="open" data-id="'+e.id+'"><b>'+esc(NeoDiary.hm(e.at))+'</b><small>'+(e.kind==='primary'?'первичный':'запись')+'</small></button>').join('')+
+  '<button type="button" class="dy-slot dy-add" data-act="extra"><b>+</b><small>запись сейчас</small></button></div>';
+ const dd=s.docs.filter(d=>NeoDiary.shiftOf(d.at)===DY.shift).sort((a,b)=>a.at<b.at?-1:1),due=NeoDiary.dueEpicrises(ctx,DY.shift);
+ h+='<div class="dy-docs"><details class="dy-menu"><summary>+ Протокол / обоснование</summary><div>'+[['primary','Первичный осмотр']].concat(NeoDiary.PROTOCOLS.map(p=>[p.id,p.title])).map(([id,t])=>'<button type="button" data-act="newdoc" data-kind="'+id+'">'+esc(t)+'</button>').join('')+'</div></details>'+
+  '<details class="dy-menu"><summary>+ Эпикриз</summary><div>'+NeoDiary.EPI.map(e=>'<button type="button" data-act="newepi" data-kind="'+e.id+'">'+esc(e.title)+'</button>').join('')+'</div></details>'+
+  due.map(k=>'<button type="button" class="dy-due" data-act="newepi" data-kind="'+k+'">Сегодня положен: '+esc(NeoDiary.epiTitle(k).toLowerCase())+'</button>').join('')+
+  dd.map(d=>'<button type="button" class="dy-doc'+dySlotState(d)+(DY.sel?.id===d.id?' on':'')+'" data-act="opendoc" data-id="'+d.id+'">'+esc(NeoDiary.hm(d.at))+' '+esc(NeoDiary.protoTitle(d.kind))+'</button>').join('')+
+  (s.epi||[]).filter(d=>NeoDiary.shiftOf(d.at)===DY.shift).map(d=>'<button type="button" class="dy-doc'+dySlotState(d)+(DY.sel?.id===d.id?' on':'')+'" data-act="openepi" data-id="'+d.id+'">'+esc(NeoDiary.epiTitle(d.kind))+'</button>').join('')+
+  '<button type="button" class="dy-link" data-act="archive">Архив</button></div>';
+ const x=dySel();
+ if(DY.sel?.type==='archive')h+=dyArchiveView();
+ else if(!x)h+='<div class="dy-empty card"><p>Выберите время записи. Текущий интервал отмечен рамкой.</p></div>';
+ else{
+  if(!x.manual)x.text=dyCompose(x);
+  const form=DY.sel.type==='doc'?dyDocForm(x,ctx):DY.sel.type==='epi'?'<section class="dy-sec"><h4>'+esc(NeoDiary.epiTitle(x.kind))+'</h4><p class="dy-hint">Эпикриз собирается из записей этого ребёнка: протоколов, дневников, массы, назначений и расчёта ПП. Недостающее отмечено «___». Допишите текст справа.</p><label class="dy-in" style="--w:12.5em"><span>Дата и время</span><input type="datetime-local" data-dt="1" value="'+esc(x.at)+'"></label></section>':dyEntryForm(x,ctx);
+  h+='<div class="dy-grid"><div class="dy-form">'+form+'</div><div class="dy-out"><div class="dy-outbar"><span id="dy-state"></span><span class="dy-sp"></span>'+
+   '<button type="button" class="dy-btn" data-act="regen"'+(x.manual?'':' hidden')+'>Собрать заново</button><button type="button" class="dy-btn" data-act="del">Удалить</button></div>'+
+   '<textarea id="dy-text" spellcheck="true" aria-label="Текст для Дамумед">'+esc(x.text)+'</textarea>'+
+   '<div class="dy-act"><button type="button" class="dy-copy" data-act="copy">Копировать</button><button type="button" id="dy-confirm" data-act="confirm">Подтвердить</button></div>'+
+   ((x.versions||[]).length?'<details class="dy-ver"><summary>История изменений ('+x.versions.length+')</summary>'+x.versions.slice().reverse().map(v=>'<div><b>'+esc(NeoDiary.dateRu(v.at))+' '+esc(NeoDiary.hm(v.at))+'</b><pre>'+esc(v.text)+'</pre></div>').join('')+'</details>':'')+'</div></div>'}
+ v.innerHTML=h;dyStatus()}
+function dyPtForm(s){const pt=s.pt||(s.pt={}),o={pt},K=NeoDiary.K;let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
+ const groups={resp:'Дыхание',resus:'Асфиксия',neuro:'ЦНС',inf:'Инфекции',gi:'ЖКТ',blood:'Кровь',endo:'Обмен',surg:'Пороки, сердце, почки',care:'Срок и масса'};
+ const dx=K.DIAGNOSES,by={};dx.forEach(d=>{(by[d.group]=by[d.group]||[]).push(d)});
+ return '<div class="dy-ptform card"><div class="dy-row">'+dyChips('pt.sex',['м','ж'],true,o,['Мальчик','Девочка'])+dyIn('pt.bt','Время рождения',o,'6em','02:27')+'<label class="dy-in" style="--w:12.5em"><span>Поступление в ОИТН</span><input type="datetime-local" data-dp="pt.adm" value="'+esc(pt.adm||'')+'"></label>'+
+  '<label class="dy-in" style="--w:12em"><span>Врач (подпись)</span><input data-doc="1" value="'+esc(doctor)+'" placeholder="Фамилия И.О."></label></div>'+
+  '<small class="dy-sub">Диагнозы (первый отмеченный — основной). Ф.И.О., № карты, рождение, гестация и масса берутся из карты NeoPN.</small>'+
+  '<div class="dy-dx">'+Object.keys(by).map(g=>'<div><small class="dy-sub">'+esc(groups[g]||g)+'</small>'+dyChips('pt.dx',by[g].map(d=>d.id),false,o,by[g].map(d=>d.name+(d.icd?' '+d.icd:'')))+'</div>').join('')+'</div>'+dyIn('pt.dxText','Диагноз своими словами',o,'100%')+'<button type="button" class="dy-btn" data-act="ptclose">Готово</button></div>'}
+function dyArchiveView(){let a=[];try{a=JSON.parse(localStorage.getItem(DIARY_ARCH)||'[]')}catch(e){}
+ if(!a.length)return '<div class="dy-empty card"><p>Архив пуст. Сюда попадают дневники выписанных и переведённых детей, когда койку освобождают.</p></div>';
+ return '<div class="card dy-arch"><b>Архив дневников на этом устройстве</b>'+a.map((s,i)=>'<details><summary>'+esc([s.name||'Без имени',s.card&&'№ '+s.card,'записей '+s.entries.length+', протоколов '+s.docs.length,'в архиве с '+NeoDiary.dateRu(s.archivedAt)].filter(Boolean).join(' · '))+'</summary>'+
+  s.entries.concat(s.docs,s.epi||[]).filter(e=>e.text).sort((p,q)=>p.at<q.at?-1:1).map(e=>'<pre>'+esc(e.text)+'</pre>').join('')+'</details>').join('')+'</div>'}
+
+/* ---------- действия ---------- */
+function dyOpenSlot(sl){const s=DY.store;let e=NeoDiary.entryFor(s,DY.shift,sl);if(!e){e=NeoDiary.makeEntry(DY.shift,sl);e.card=s.card;const prev=NeoDiary.prevEntry(s,e.at,e.id);
+  // Новая запись получает из прошлой только поддержку и условия; осмотр переносит врач кнопкой.
+  if(prev&&prev.f){if(prev.f.resp)e.f.resp=JSON.parse(JSON.stringify(prev.f.resp));if(prev.f.env){e.f.env=prev.f.env;e.f.hum=prev.f.hum}if(prev.f.lines)e.f.lines=JSON.parse(JSON.stringify(prev.f.lines));if(prev.f.pnMode)e.f.pnMode=prev.f.pnMode}
+  else{const c=dyCtx(DY.shift);if(c.pn&&(c.pn.total||c.pn.noIv))e.f.pnMode=c.pn.noIv?'none':+c.pn.ent>0?'partial':'full'}
+  s.entries.push(e)}DY.sel={type:'entry',id:e.id};dySave();dyRender()}
+function diaryOpen(){if(!dyReady)return;dyLoad();if(!DY.shift)DY.shift=NeoDiary.currentSlot(NeoDiary.nowIso()).shift;if(DY.sel&&!dySel()&&DY.sel.type!=='archive'&&DY.sel.type!=='pt')DY.sel=null;dyRender()}
+function diaryOnBed(){if(!dyReady)return;if(DY.b!==(typeof bedCur!=='undefined'?bedCur:'')){DY.sel=null;DY.more=false}if(!$('view-diary')||$('view-diary').hidden){DY.b='';return}diaryOpen()}
+async function dyCopy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=$('dy-text');if(!t)return false;t.focus();t.select();try{return document.execCommand('copy')}catch(er){return false}}}
+function dyFlash(msg){const t=document.createElement('div');t.className='pt-flash';t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),1600)}
+document.addEventListener('click',async ev=>{
+ const root=$('view-diary');if(!root||!root.contains(ev.target))return;
+ const chip=ev.target.closest('[data-ck]');
+ if(chip){const x=DY.sel?.type==='pt'?DY.store:dySel();if(!x)return;const path=chip.dataset.ck,v=chip.dataset.cv,base=path.startsWith('pt.')?DY.store:x;
+  if(chip.dataset.one){const cur=dyGetP(base,path);dySetP(base,path,cur===v?'':v)}else{const a=(dyGetP(base,path)||[]).slice();const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);dySetP(base,path,a)}
+  if(x.status==='confirmed'&&!path.startsWith('pt.'))NeoDiary.reopen(x);
+  const rer=/\.mode$|^f\.env$|^d\.kind$/.test(path)||path.startsWith('pt.');
+  if(rer){dySave();dyRender()}else{chip.classList.toggle('on');if(chip.dataset.one)chip.parentNode.querySelectorAll('.dy-chip').forEach(c=>{if(c!==chip)c.classList.remove('on')});dyRefreshText()}return}
+ const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,s=DY.store,x=dySel();
+ if(a==='slot')return dyOpenSlot(b.dataset.slot);
+ if(a==='open'){DY.sel={type:'entry',id:b.dataset.id};return dyRender()}
+ if(a==='opendoc'){DY.sel={type:'doc',id:b.dataset.id};return dyRender()}
+ if(a==='openepi'){DY.sel={type:'epi',id:b.dataset.id};return dyRender()}
+ if(a==='extra'){const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');const e=NeoDiary.makeEntry(DY.shift,'',at);e.card=s.card;const prev=NeoDiary.prevEntry(s,at,e.id);if(prev&&prev.f&&prev.f.resp)e.f.resp=JSON.parse(JSON.stringify(prev.f.resp));s.entries.push(e);DY.sel={type:'entry',id:e.id};dySave();return dyRender()}
+ if(a==='newdoc'){b.closest('details').open=false;const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');
+  if(b.dataset.kind==='primary'){const e=NeoDiary.makeEntry(DY.shift,'',dyCtx().adm||at);e.kind='primary';e.card=s.card;e.p={};s.entries.push(e);DY.sel={type:'entry',id:e.id}}
+  else{const d={id:NeoDiary.uid(),kind:b.dataset.kind,at,d:{},text:'',manual:false,status:'draft',versions:[],card:s.card};s.docs.push(d);DY.sel={type:'doc',id:d.id}}
+  dySave();return dyRender()}
+ if(a==='newepi'){const det=b.closest('details');if(det)det.open=false;s.epi=s.epi||[];const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');
+  const ex=s.epi.find(e=>e.kind===b.dataset.kind&&NeoDiary.shiftOf(e.at)===DY.shift);if(ex){DY.sel={type:'epi',id:ex.id};return dyRender()}
+  const d={id:NeoDiary.uid(),kind:b.dataset.kind,at,text:'',manual:false,status:'draft',versions:[],card:s.card};s.epi.push(d);DY.sel={type:'epi',id:d.id};dySave();return dyRender()}
+ if(a==='day'){DY.shift=NeoDiary.addDays(DY.shift,+b.dataset.n);DY.sel=null;return dyRender()}
+ if(a==='today'){DY.shift=NeoDiary.currentSlot(NeoDiary.nowIso()).shift;DY.sel=null;return dyRender()}
+ if(a==='pt'){DY.sel=DY.sel?.type==='pt'?null:{type:'pt'};return dyRender()}
+ if(a==='ptclose'){DY.sel=null;dySave();return dyRender()}
+ if(a==='archive'){DY.sel={type:'archive'};return dyRender()}
+ if(a==='toCard'){show('calc');return}
+ if(a==='more'){DY.more=!DY.more;return dyRender()}
+ if(a==='carry'&&x){const prev=NeoDiary.prevEntry(s,x.at,x.id);if(!prev)return;const keep={vit:x.f.vit,urine:x.f.urine,stool:x.f.stool,labs:x.f.labs,instr:x.f.instr,jointDone:x.f.jointDone,jointWith:x.f.jointWith,title:x.f.title,full:x.f.full};x.f=Object.assign(NeoDiary.carryFrom(prev),Object.fromEntries(Object.entries(keep).filter(([,v])=>v!=null)));x.manual=false;if(x.status==='confirmed')NeoDiary.reopen(x);dySave();return dyRender()}
+ if(a==='feedFromCard'&&x){const c=dyCtx();x.f.feed=Object.assign({},x.f.feed,{milk:x.f.feed?.milk||c.milk,day:x.f.feed?.day||c.enteral});dySave();return dyRender()}
+ if(a==='regen'&&x){if(!confirm('Собрать текст заново из выбранного? Ручные правки текста будут заменены.'))return;x.manual=false;dySave();return dyRender()}
+ if(a==='del'&&x){if(!confirm(x.status==='confirmed'?'Удалить подтверждённую запись? Её текст останется в архиве устройства.':'Удалить этот черновик?'))return;
+  if(x.status==='confirmed'||(x.versions||[]).length)dyArchive({...NeoDiary.newStore(s.card,s.name),entries:DY.sel.type==='entry'?[x]:[],docs:DY.sel.type==='doc'?[x]:[],epi:DY.sel.type==='epi'?[x]:[]},'Удалена запись');
+  for(const k of ['entries','docs','epi'])if(s[k])s[k]=s[k].filter(e=>e.id!==x.id);DY.sel=null;dySave();return dyRender()}
+ if(a==='copy'&&x){const ok=await dyCopy($('dy-text').value);dyFlash(ok?(x.status==='confirmed'?'Скопировано':'Скопировано. Это черновик — подтвердите запись'):'Не удалось скопировать: выделите текст вручную');return}
+ if(a==='confirm'&&x){if(x.status==='confirmed'){NeoDiary.reopen(x);dySave();return dyRender()}
+  const miss=(x.text.match(/___/g)||[]).length;if(miss&&!confirm('В тексте не заполнено мест: '+miss+' («___»). Подтвердить так?'))return;
+  let by='';try{by=localStorage.getItem(DIARY_DOC)||''}catch(e){}NeoDiary.confirm(x,by);dyPut(DY.b,DY.store);dyFlash('Запись подтверждена');return dyRender()}
+});
+document.addEventListener('input',ev=>{
+ const root=$('view-diary');if(!root||!root.contains(ev.target))return;const t=ev.target;
+ if(t.id==='dy-text'){const x=dySel();if(!x)return;x.text=t.value;x.manual=true;if(x.status==='confirmed')NeoDiary.reopen(x);const r=root.querySelector('[data-act="regen"]');if(r)r.hidden=false;dyStatus();dySave();return}
+ if(t.dataset.doc){try{localStorage.setItem(DIARY_DOC,t.value.trim())}catch(e){}return}
+ if(t.dataset.dt){const x=dySel();if(!x||!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t.value))return;x.at=t.value.slice(0,16);if(x.shift!==undefined&&DY.sel.type==='entry')x.shift=NeoDiary.shiftOf(x.at);dyRefreshText();return}
+ if(t.dataset.dp){const path=t.dataset.dp,val=t.type==='checkbox'?t.checked:t.value;
+  if(path.startsWith('pt.')){dySetP(DY.store,path,val);dySave();return}
+  const x=dySel();if(!x)return;dySetP(x,path,val);if(x.status==='confirmed')NeoDiary.reopen(x);
+  if(t.type==='checkbox'&&/full$/.test(path)){dySave();return dyRender()}dyRefreshText()}
+});
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.act==='jump'&&t.value){DY.shift=t.value;DY.sel=null;dyRender()}});
+window.addEventListener('storage',e=>{if(DY.b&&e.key===diaryKey(DY.b)&&e.newValue!==e.oldValue){DY.store=null;DY.sel=null;DY.msg='Дневник этой койки изменён в другом окне — показан актуальный.';if(!$('view-diary').hidden)diaryOpen()}});
+// Блок выполнен: если при загрузке страницы уже открыт раздел «Дневники», показать его.
+dyReady=true;if($('view-diary')&&!$('view-diary').hidden)diaryOpen();
 
 </script></body></html>

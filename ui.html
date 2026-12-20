@@ -61,7 +61,7 @@ main button:not([class]):hover{background:#CDE5E3}
  #drugstrip::-webkit-scrollbar{display:none}#drugstrip[hidden]{display:none}
  #drugstrip button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
  #drugstrip button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
- #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  #tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#7D8A8E;font:inherit;font-size:11px;font-weight:500;padding:4px 0;min-height:48px;cursor:pointer}
  #tabbar button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
  #tabbar button.on{color:var(--pri)}
@@ -597,6 +597,7 @@ main button:not([class]):hover{background:var(--pri2)}
  #view-naz,#view-ino,#add-meds,#msgs{scroll-margin-top:58px}
 }
 /*DESK_STYLE*/
+/*DIARY_STYLE*/
 /* Обе кнопки меняют один параметр текущей карты. */
 #iv-fat-field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;gap:4px}
 #iv-fat-choice{display:flex;align-items:center;gap:6px;min-width:0}
@@ -699,7 +700,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div class="ward-key"><b></b> Есть записи &nbsp; <i></i> Прошлые дни</div></div>
 <nav aria-label="Разделы"><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Карта ребёнка</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Мониторинг</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
 <button id="tab-naz" hidden>Назначения</button><button id="tab-ino" hidden>Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
-</nav>
+<button id="tab-diary" hidden>Дневники</button></nav>
 <button type="button" class="cot" aria-label="Врач рядом с кувезом" aria-pressed="true" title="Скрыть врача">
  <svg viewBox="8 1 248 165" focusable="false">
   <defs>
@@ -775,7 +776,7 @@ main button:not([class]):hover{background:var(--pri2)}
  <button type="button" id="card-next" aria-label="Следующий ребёнок" disabled>›</button>
 </nav>
 <nav id="drugstrip" class="noprint" aria-label="Модули лекарств" hidden><button data-k="naz">Назначения</button><button data-k="ino">Инотропы</button><button data-k="drugs" hidden>Справочник</button><button data-k="abx" hidden>Антибиотики</button><button data-k="s3" hidden>Лёгкие, ОАП</button><button data-k="ely" hidden>Электролиты</button><button data-k="s5" hidden>Витамины и прочее</button></nav>
-<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button type="button" id="tab-rx" data-g="rx" aria-label="Лист назначений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 10h8m-8 4h8m-8 4h5"/></svg><span>Лист</span></button><button data-g="shift" aria-label="Сводка смены"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка</span></button></nav>
+<nav id="tabbar" class="noprint" aria-label="Основные разделы"><button data-g="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg><span>ПП</span></button><button data-g="drugs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M9.6 9.6l4.8 4.8"/></svg><span>Лекарства</span></button><button type="button" id="tab-rx" data-g="rx" aria-label="Лист назначений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 10h8m-8 4h8m-8 4h5"/></svg><span>Лист</span></button><button data-g="diary" aria-label="Дневники"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg><span>Дневник</span></button><button data-g="shift" aria-label="Сводка смены"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg><span>Сводка</span></button></nav>
 <dialog id="med-edit"><form id="ed-save">
  <h3 id="ed-name"></h3><p id="ed-orig"></p>
  <div class="grid"><label>Разовая доза<input id="ed-dose" inputmode="decimal" maxlength="10" required></label>
@@ -796,6 +797,7 @@ main button:not([class]):hover{background:var(--pri2)}
  <button type="button" class="desk" id="desk-gas">КОС</button>
  <button type="button" id="ward-trend" aria-expanded="false" aria-controls="ward-panel">Динамика</button>
  <button type="button" id="ward-history" aria-expanded="false" aria-controls="ward-panel">История назначений</button>
+ <button type="button" id="ward-diary">Дневники</button>
 </nav>
 <div id="ward-panel" class="noprint card" hidden></div>
 
@@ -916,6 +918,7 @@ main button:not([class]):hover{background:var(--pri2)}
   </div>
  </div>
 </div>
+<div id="view-diary" class="noprint" hidden></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
 <div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="np noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
 <div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
@@ -1789,7 +1792,7 @@ function abxPrepRun(){const e=$('ab-pr-out');if(!e)return;const id=$('ab-d').val
 function abxInit(){const d=$('ab-d');if(d.options.length)return;d.innerHTML=Object.values(ABX).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('ab-i').innerHTML+=INDICATIONS.map(k=>`<option value="${k}">${esc(IND_RU[k])}</option>`).join('')}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||t.id.slice(0,3)!=='ab-')return;if(['ab-tv','ab-tt','ab-tn','ab-tk','ab-tx','ab-td','ab-t1','ab-t2','ab-t3','ab-t4','ab-tc'].includes(t.id))abxTdmRun();else if(['ab-pd','ab-pm','ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun();else abxRender()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&['ab-tt','ab-tc','ab-tk','ab-tx'].includes(t.id))abxTdmRun();if(t&&['ab-pr','ab-pa','ab-ps','ab-po'].includes(t.id))abxPrepRun()});
-const tabs={rx:['view-rx','tab-rx'],calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5']};
+const tabs={rx:['view-rx','tab-rx'],calc:['view-calc','tab-calc'],naz:['view-naz','tab-naz'],mon:['view-mon','tab-mon'],shift:['view-shift','tab-shift'],prn:['view-prn','tab-prn'],drugs:['view-drugs','tab-drugs'],ino:['view-ino','tab-ino'],abx:['view-abx','tab-abx'],s3:['view-s3','tab-s3'],ely:['view-ely','tab-ely'],s5:['view-s5','tab-s5'],diary:['view-diary','tab-diary']};
 /* ── вкладка «Лёгкие · ОАП · флуконазол» (этап 3): ввод → s3Plan (две раздельные схемы), график дексаметазона, объём → s3Prep */
 const S3_YN=[['1','да'],['0','нет']];
 const S3UI={
@@ -1978,11 +1981,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 // Одна страница (решение врача 11.12.2026): «Назначения» и «Инотропы» показаны на странице расчёта питания под вводом; show('naz'|'ino') открывает её на нужном блоке.
 const ONE_PAGE=['naz','ino'];
 const PHONE_Q='screen and (max-width:979px)',isPhone=()=>!!(window.matchMedia&&matchMedia(PHONE_Q).matches),PHONE_OFF=['mon','prn'];
-function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(k==='rx'&&!isPhone())k='calc';if(k!=='rx'&&!$('view-rx').hidden)rxPreview.clear();if((k==='calc'||k==='rx'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='ino'){syncInoW();inoRender()}if(k==='naz'||k==='rx')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
-$('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');
+function show(k){let jump='';if(isPhone()&&PHONE_OFF.includes(k))k='calc';if(k==='rx'&&!isPhone())k='calc';if(k!=='rx'&&!$('view-rx').hidden)rxPreview.clear();if((k==='calc'||k==='rx'||ONE_PAGE.includes(k))&&!bedBusy&&calendarDay!==bedView){calendarDay=bedView;syncCalendar();wardBeds()}if(!isPhone()&&ONE_PAGE.includes(k)){jump='view-'+k;k='calc'}for(const [kk,[v,b]] of Object.entries(tabs)){$(v).hidden=!(kk===k||k==='calc'&&ONE_PAGE.includes(kk));$(b).classList.toggle('on',kk===k)}$('inputs').hidden=k!=='calc';$('phsum').hidden=k!=='calc';if(k==='calc'){render();syncInoW();inoRender()}if(k==='s5'){s5Init();ordPrefillW(k);s5Render()}if(k==='ely'){elyuInit();ordPrefillW(k);elyuRender()}if(k==='abx'){abxInit();ordPrefillW(k);abxRender()}if(k==='s3'){s3Init();ordPrefillW(k);s3Render()}if(k==='drugs')drugsOpen();if(k==='diary')diaryOpen();const wd=$('ward-diary');if(wd)wd.classList.toggle('on',k==='diary');if(k==='ino'){syncInoW();inoRender()}if(k==='naz'||k==='rx')render();prnMount(k==='prn');if(k==='prn')prnOpen();if(k==='shift')shiftRender();fit();navSync(k);if(jump)$(jump).scrollIntoView({block:'start'})}
+$('tab-calc').onclick=()=>show('calc');$('tab-naz').onclick=()=>show('naz');$('tab-mon').onclick=()=>show('mon');$('tab-shift').onclick=()=>show('shift');$('tab-prn').onclick=()=>show('prn');$('tab-drugs').onclick=()=>show('drugs');$('tab-ino').onclick=()=>show('ino');$('tab-abx').onclick=()=>show('abx');$('tab-s5').onclick=()=>show('s5');$('tab-s3').onclick=()=>show('s3');$('tab-ely').onclick=()=>show('ely');$('tab-diary').onclick=()=>show('diary');$('ward-diary').onclick=()=>show('diary');
 
 /* ── навигация v1.3.1: заголовок раздела, нижняя панель, полоса модулей лекарств, запоминание раздела */
-const NAV={rx:['Лист назначений','','rx'],calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
+const NAV={diary:['Дневники','Осмотры, протоколы и эпикризы ребёнка','diary'],rx:['Лист назначений','','rx'],calc:['Расчёт питания','Ребёнок, ПП, лекарства и лист назначений','calc'],mon:['Лист мониторинга','Лист наблюдения к текущему расчёту','mon'],shift:['Сводка смены','Все койки этого браузера на одном листе','shift'],prn:['Проверка и печать','Готовый лист: проверьте, исправьте вручную и печатайте','prn'],
  naz:['Назначения','Масса, гестация, день жизни — доза считается сама','drugs'],
  drugs:['Справочник препаратов','Дозы протокола РК и ANMF рядом, без объединения','drugs'],ino:['Инотропная поддержка','Локальные формулы отделения','drugs'],
  abx:['Антибиотики','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],s3:['Лёгкие, ОАП, флуконазол','Исследовательский расчёт: проверяют врач и фармацевт','drugs'],
@@ -2061,7 +2064,7 @@ $('newpt').onclick=newPatient;
 const BED_KEEP=FIELDS.map(x=>x[0]).filter(k=>k!=='date');let bedCur='',bedBusy=false,bedT=0,bedView='',nightView='';const DAYS_MAX=60,daysKey=b=>'neopn.days.'+b;
 const bedKey=b=>'neopn.bed.'+b;
 function bedGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(bedKey(b))||'null')}catch(e){return null}}
-function bedDel(b){if(!b)return;try{localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
+function bedDel(b){if(!b)return;try{if(typeof diaryArchiveBed==='function')diaryArchiveBed(b,'Койка освобождена');localStorage.removeItem(bedKey(b));localStorage.removeItem(histKey(b));localStorage.removeItem(daysKey(b))}catch(e){}}
 function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipidsOn){f.fat='0';f.fatHours=''}
  // Видимый тип питания без подтверждённого объёма не создаёт запись о кормлении.
  if(milkDefault&&f.milk===DEFAULT_MILK&&!(numStrict(f.enteral)>0))f.milk='';
@@ -2121,10 +2124,10 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  restoreLipids(x);restoreMilk(x,past);
  return old}
 function bedInfo(msg){const b=$('bed').value;$('bedinfo').classList.toggle('routine',!!b&&(!msg||msg.endsWith('продолжаете сегодняшний ввод.')||msg.endsWith('сегодняшний ввод.')));$('bedinfo').textContent=msg||(b?`Ввод запоминается для койки ${b} на этом устройстве.`:'Выберите койку — ввод запомнится на этом устройстве.')}
-function bedOpen(b,first){wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
+function bedOpen(b,first){if(typeof diaryFlush==='function')diaryFlush();wardClose();const prev=bedCur;if(!first&&prev&&!bedSave()){$('bed').value=prev;return}nightView='';clearTimeout(bedT);bedView='';calendarDay='';const x=bedGet(b);bedBusy=true;let msg='';if(x&&x.day&&x.f){const a=daysGet(b);if(!a||!a.days[x.day])try{daysRec(b,x,x.day,false)}catch(e){}}
  try{if(x){clearAll();if(x.day>today())bedView=x.day;const old=bedApply(x,!!bedView);const d=x.day.split('-').reverse().slice(0,2).join('.');msg=old?`Койка ${b}: данные от ${d}. Проверьте перенос на новую смену.`:`Койка ${b}: продолжаете сегодняшний ввод.`}
   else if(prev&&!first)clearAll()}finally{bedBusy=false}
- loadedBed=null;bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember()}
+ loadedBed=null;bedCur=b;try{localStorage.setItem('neopn.bedSel',b)}catch(e){}if(b&&!x)bedSave();render();syncInoW();inoRender();bedInfo(msg);histRender();dayOpts();bedRemember();if(typeof diaryOnBed==='function')diaryOnBed()}
 $('bed').addEventListener('change',e=>{e.stopPropagation();bedOpen($('bed').value)});
 const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(bedSave,300)};
 for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.closest('dialog,.round-date,#mobile-cards'))bedQ()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
@@ -2309,6 +2312,7 @@ function replaceBundles(map){
 function moveBed(from,to){if(calendarDay||bedView)return;
  if(from===to||!bedIds.includes(from)||!bedIds.includes(to))return;
  try{
+  if(typeof diaryFlush==='function')diaryFlush();
   if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error('Текущая карточка не сохранена.')}
   const a=bedBundle(from),b=bedBundle(to);
   if(!a[0])return;
@@ -2316,12 +2320,15 @@ function moveBed(from,to){if(calendarDay||bedView)return;
   if(!confirm(b.some(Boolean)?'Поменять местами койки '+from+' ('+who(a)+') и '+to+' ('+who(b)+') вместе с историей?':'Переместить '+who(a)+' с койки '+from+' на койку '+to+' вместе с историей?'))return;
   if(JSON.stringify(a)!==JSON.stringify(bedBundle(from))||JSON.stringify(b)!==JSON.stringify(bedBundle(to)))throw Error('Данные изменились в другом окне.');
   replaceBundles({[from]:b,[to]:a});
+  // Дневники хранятся отдельно от трёх наборов койки (формат копий и синхронизации не меняется) и переезжают следом.
+  if(typeof diarySwap==='function')diarySwap(from,to);
   if(bedCur===from||bedCur===to){
    bedCur=bedCur===from?to:from;$('bed').value=bedCur;bedRemember();
    localStorage.setItem('neopn.bedSel',bedCur);
    // Открытый пациент остаётся тем же, включая день истории и правки бланка.
    if(prnWho!==null)prnWho=prnWhoNow();
    wardClose();wardSummary(last.o,last.r);deskUpdate();bedInfo('Пациент перемещён на койку '+bedCur+'.');dayOpts();
+   if(typeof diaryOnBed==='function')diaryOnBed();
   }
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}
@@ -2618,4 +2625,5 @@ function showBedStart(){
 if(startAtBeds)showBedStart();
 else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=v}catch(e){}show(t)}
 /*DEVICES*/
+/*DIARY*/
 </script></body></html>

@@ -54,7 +54,7 @@ function deskInit(){
  const tabs=$('ward-tabs');
  const jump=tabs.querySelector('[data-jump]');
  jump.insertAdjacentHTML('afterend','<button class="np-only" type="button" data-np="orders">'+icon('med')+'Препараты</button>');
- for(const [b,key] of [[jump,'drop'],[$('ward-now'),'grid'],[$('desk-gas'),'flask'],[$('ward-trend'),'chart'],[$('desk-time'),'clock']]){
+ for(const [b,key] of [[jump,'drop'],[$('ward-now'),'grid'],[$('desk-gas'),'flask'],[$('ward-trend'),'chart'],[$('desk-time'),'clock'],[$('ward-diary'),'file']]){
   b.insertAdjacentHTML('afterbegin',icon(key,17));
  }
  $('ward-now').onclick=()=>{
