@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: node test.js
       - run: node test-diary.js
+      - run: node test-diary-fuzz.js
       - name: Verify generated HTML matches source
         run: node build.js --check
       - name: Acceptance (ручной расчёт против NeoPN)

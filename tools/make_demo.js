@@ -55,7 +55,7 @@ const seed = `<script>
        plan:['мониторинг показателей гемодинамики (ЧСС, АД, Sat)','контроль КОС, электролитов','контроль глюкозы крови']}],
      [sh,'12:00',false,{sev:'тяжелое',dyn:'стабильное',reasons:[R0,R1],dn:'I',resp:{mode:'cpap',fio2:'25',map:'5',flow:'8'},vit:{rr:'50',hr:'148',spo2:'95'}}]
     ],
-    docs:[{kind:'surfactant',at:D(6)+'T05:10',d:{method:'INSURE',drug:'Куросурф',dose:'200',fio2:'45',whyQ:['нарастание дыхательной недостаточности на CPAP']}}]},
+    docs:[{kind:'surfactant',at:D(6)+'T05:10',d:{sev:'тяжелое',method:'INSURE',drug:'Куросурф',dose:'200',fio2:'45',whyQ:['нарастание дыхательной недостаточности на CPAP']}}]},
    {b:'10',f:{name:'Демо Айым',card:'ДЕМО-002',bd:D(2),ga:34,gad:1,bw:2100,weight:2050,total:100,enteral:90,access:'peripheral'},naz:[],
     pt:{sex:'ж',bt:'11:05',dx:['ttn','jaundice']},
     days:[[sh,'08:30',true,{sev:'средней тяжести',dyn:'с положительной динамикой',reasons:[R1,R4],env:'kuvez',resp:{mode:'none'},

@@ -6,7 +6,7 @@ const D = require('./diary.js');
 let n = 0, failed = 0;
 function t(name, fn) { try { fn(); n++; console.log('PASS ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n  ' + e.message); } }
 
-const ctx = { name: 'Тестовый А', card: 'Т-001', bed: '3', bd: '2026-12-18', bt: '02:27', ga: 31, gad: 3, bw: 1490, weight: 1460, weightPrev: 1475, sex: 'м',
+const ctx = { name: 'Тестовый А', card: 'Т-001', bed: '3', bd: '2026-12-18', bt: '02:27', ga: 31, gad: 3, bw: 1490, weight: 1460, weightPrev: 1475, weights: [{ day: '2026-12-19', w: 1475 }, { day: '2026-12-20', w: 1460 }], sex: 'м',
   adm: '2026-12-18T03:00', doctor: 'Тестов Т.Т.',
   orders: [{ name: 'Ампициллин', dose: '75 мг', route: 'в/в', times: 2 }, { name: 'Кофеина цитрат', dose: '7,5 мг', route: 'в/в', times: 1 }],
   pn: { mode: 'partial', total: 140, aa: 3, fat: 2, gir: 6.1, iv: 150 } };

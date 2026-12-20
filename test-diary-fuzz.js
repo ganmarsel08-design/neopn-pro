@@ -1,0 +1,115 @@
+'use strict';
+/* Дневники: случайные заполнения (тысячи) — текст не содержит того, чего врач не выбрал и не ввёл.
+   Проверяется: фразы осмотра и оценки — только отмеченные; назначенное не выдаётся за выполненное;
+   пустые показатели — «___»; нет «undefined/NaN/null»; масса записи — на её дату.
+   Генератор детерминированный (seed), только вымышленные данные. */
+const assert = require('node:assert');
+const D = require('./diary.js');
+const K = D.K;
+
+let seed = 20261220;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const pick = a => a[Math.floor(rnd() * a.length)];
+const some = (a, p) => a.filter(() => rnd() < (p || 0.25));
+const maybe = (v, p) => (rnd() < (p || 0.5) ? v : undefined);
+const FREE = ['свободный текст альфа', 'заметка бета', 'комментарий гамма'];   // не совпадает ни с одной фразой каталога
+
+const ctx0 = { name: 'Тестовый Ф', card: 'Ф-1', bed: '7', bd: '2026-12-10', bt: '04:10', ga: 29, gad: 2, bw: 1210,
+  weight: 1300, weightPrev: 1290, weights: [{ day: '2026-12-12', w: 1180 }, { day: '2026-12-13', w: 1175 }], doctor: 'Тестов Ф.Ф.',
+  orders: [{ name: 'Ампициллин', dose: '50 мг/кг', route: 'в/в', times: 2 }, { name: 'Кофеин', dose: '5 мг/кг', route: 'в/в', times: 1 }], ordersPrev: [], dx: [] };
+
+// Все фразы, которые программа может вставить только по выбору врача.
+const GROUPS = { sev: D.SEV, dyn: D.DYN, neuro: D.NEURO, hemo: D.HEMO, plan: D.PLAN, respExtra: D.RESP_EXTRA };
+D.EXAM.forEach(g => { GROUPS['exam.' + g.id] = g.opts; });
+GROUPS['feed.tol'] = D.FEED_TOL; GROUPS['urine.q'] = D.URINE; GROUPS['stool.q'] = D.STOOL; GROUPS['lines.via'] = D.LINES_Q;
+const get = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+const ALL = [].concat(...Object.values(GROUPS));
+const norm = s => String(s).toLowerCase();
+
+function randomF() {
+  const f = {};
+  if (rnd() < 0.6) f.sev = pick(D.SEV);
+  if (rnd() < 0.4) f.dyn = pick(D.DYN);
+  f.reasons = some(D.REASONS, 0.15);
+  if (rnd() < 0.3) f.dn = pick(D.DN);
+  f.immature = rnd() < 0.2;
+  f.vit = { t: maybe('36,7'), rr: maybe('48'), hr: maybe('152'), bp: maybe('58/30'), spo2: maybe('94') };
+  if (rnd() < 0.7) { const m = pick(D.MODES); f.resp = { mode: m }; ((K.SUPPORT[m] || {}).params || []).forEach(p => { if (rnd() < 0.5) f.resp[p] = String(Math.round(rnd() * 40 + 1)); }); }
+  f.respExtra = some(D.RESP_EXTRA, 0.2);
+  if (rnd() < 0.5) f.env = pick(['kuvez', 'ors', 'crib']);
+  if (rnd() < 0.5) f.pnMode = pick(['full', 'partial', 'none']);
+  f.feed = { npo: rnd() < 0.2, milk: maybe('смесь «Тест»', 0.3), vol: maybe('4', 0.4), route: maybe(pick(D.FEED_ROUTE), 0.4), tol: some(D.FEED_TOL, 0.2) };
+  f.exam = {}; D.EXAM.forEach(g => { f.exam[g.id] = some(g.opts, 0.15); });
+  f.hemo = some(D.HEMO, 0.2); f.neuro = some(D.NEURO, 0.15);
+  if (rnd() < 0.3) f.neuroText = pick(FREE);
+  f.urine = { ml: maybe('30', 0.4), h: maybe('6', 0.4), q: some(D.URINE, 0.2) };
+  f.stool = { q: some(D.STOOL, 0.2), n: maybe('2', 0.3) };
+  f.lines = { via: some(D.LINES_Q, 0.2), ok: rnd() < 0.3, ett: maybe('3', 0.2), ettDepth: maybe('7', 0.2) };
+  if (rnd() < 0.3) f.labs = pick(FREE);
+  f.given = rnd() < 0.4; f.showOrders = rnd() < 0.4; f.full = rnd() < 0.4;
+  f.plan = some(D.PLAN, 0.15);
+  return f;
+}
+
+function checkDiary(text, f, e) {
+  const sel = [].concat(...Object.keys(GROUPS).map(k => [].concat(get(f, k) || [])));
+  sel.push(...(f.reasons || []));
+  const free = [f.neuroText, f.labs, f.reasonText].filter(Boolean);
+  const T = norm(text);
+  for (const ph of ALL) {
+    if (!T.includes(norm(ph))) continue;
+    const ok = sel.some(s => norm(s).includes(norm(ph))) || free.some(s => norm(s).includes(norm(ph))) ||
+      // устойчивые части шаблонов, не являющиеся находками
+      (ph === 'стул' );
+    assert.ok(ok, 'фраза без выбора врача: «' + ph + '»\n' + text);
+  }
+  assert.ok(!/undefined|NaN|\bnull\b|\[object/.test(text), 'служебные значения в тексте:\n' + text);
+  assert.ok(!/\.\.(?!\.)/.test(text), 'двойная точка:\n' + text);
+  // назначено ≠ выполнено
+  assert.strictEqual(/Назначения получает/.test(text), !!(f.given && (e.kind === 'joint' || f.full || f.showOrders)), '«получает» только по отметке врача');
+  // показатели: не введено — «___», введено — ровно введённое
+  const v = f.vit;
+  assert.ok(v.t ? text.includes('Т – ' + v.t) : text.includes('Т – ___'), 'температура');
+  assert.ok(v.hr ? text.includes('ЧСС – ' + v.hr) : text.includes('ЧСС – ___'), 'ЧСС');
+  assert.ok(v.spo2 ? text.includes('Sat ' + v.spo2 + '%') : text.includes('Sat ___%'), 'Sat');
+  if (!f.sev) assert.ok(text.includes('Состояние ребенка ___'), 'тяжесть не выбрана');
+  if (!(f.lines.ok && f.lines.via.length)) assert.ok(!text.includes('реакции нет'), '«реакции нет» без отметки');
+}
+
+let n = 0;
+for (let i = 0; i < 3000; i++) {
+  const slot = pick(D.SLOTS), shift = pick(['2026-12-12', '2026-12-13', '2026-12-14']);
+  const e = D.makeEntry(shift, rnd() < 0.15 ? '' : slot, rnd() < 0.15 ? shift + 'T10:40' : undefined);
+  e.f = randomF();
+  const text = D.composeDiary(e, ctx0, null);
+  try { checkDiary(text, e.f, e); } catch (er) { console.log('FAIL #' + i + ' ' + er.message.slice(0, 1500)); process.exit(1); }
+  // масса — на дату записи; у записи прошлого дня без массы в истории — не выводится
+  if (D.isFull ? D.isFull(e) : (e.kind === 'joint' || e.f.full)) {
+    const day = e.at.slice(0, 10), w = (ctx0.weights.find(x => x.day === day) || {}).w;
+    if (w) assert.ok(text.includes('Масса тела ' + w + ' г'), 'масса дня записи ' + day + '\n' + text);
+    else assert.ok(!text.includes('Масса тела 1300 г'), 'сегодняшняя масса во вчерашней записи\n' + text);
+  }
+  n++;
+}
+
+// Протоколы: тяжесть, обоснование и результаты — только введённые.
+const KINDS = D.PROTOCOLS.map(p => p.id);
+for (let i = 0; i < 2000; i++) {
+  const kind = pick(KINDS), d = {};
+  if (rnd() < 0.4) d.sev = pick(D.SEV);
+  if (rnd() < 0.4) d.whyQ = [pick(FREE)];
+  if (rnd() < 0.3) d.mode = pick(['simv', 'cpap', 'hfnc']);
+  if (rnd() < 0.3) d.fio2 = '35';
+  if (rnd() < 0.3) d.drug = pick(D.SURF);
+  if (rnd() < 0.3) d.dose = '200';
+  if (rnd() < 0.3) d.sevAfter = pick(D.SEV);
+  const text = D.composeProtocol({ kind, at: '2026-12-13T11:15', d }, ctx0);
+  const used = [d.sev, d.sevAfter].filter(Boolean).map(norm);
+  for (const s of D.SEV) if (norm(text).includes(norm(s) + ' состояние') || norm(text).includes('состояние ребенка ' + norm(s)))
+    assert.ok(used.some(u => u.includes(norm(s))), kind + ': тяжесть «' + s + '» без выбора\n' + text);
+  if (!d.whyQ) assert.ok(!/Учитывая (положительную|появление)/.test(text), kind + ': обоснование без выбора\n' + text);
+  assert.ok(!/undefined|NaN|\bnull\b|\[object/.test(text), kind + ': служебные значения\n' + text);
+  if (/\(\d+(,\d+)? мг\)/.test(text)) assert.ok(d.dose, 'мг без дозы');
+  n++;
+}
+console.log(n + ' random fills passed');

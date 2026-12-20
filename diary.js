@@ -106,7 +106,7 @@ var NeoDiary = (function () {
     if (r.mode === 'none') return 'Дыхание самостоятельное, без дотации кислорода.' + (list(extra).length ? ' ' + sentence(extra) : '');
     var missing = (k.params || []).filter(function (x) { return !has(r[x]) && (x === 'fio2' || x === 'peep' || x === 'pip' || x === 'map'); });
     return (k.invasive ? 'Проводится ' : 'Проводится респираторная поддержка – ') + k.name + (prm ? ' со следующими параметрами: ' + prm : ' со следующими параметрами: ' + BLANK) +
-      (prm && missing.length ? '; ' + missing.map(function (x) { return K.PARAM_LABEL[x].replace('{v}', BLANK); }).join('; ') : '') + '.' + (list(extra).length ? ' ' + sentence(extra) : '');
+      (prm && missing.length ? '; ' + missing.map(function (x) { return K.PARAM_LABEL[x].replace('{v}', BLANK); }).join('; ').replace(/\.$/, '') : '') + '.' + (list(extra).length ? ' ' + sentence(extra) : '');
   }
 
   /* ---------- контекст ребёнка (из карты NeoPN) ---------- */
@@ -120,10 +120,15 @@ var NeoDiary = (function () {
     return 'Т – ' + val(v.t) + ' ЧД – ' + (num(v.rr) || (invasive ? 'ИВЛ' : BLANK)) + ' ЧСС – ' + val(v.hr) + ' АД – ' + (has(v.bp) ? String(v.bp).trim() : BLANK) + ' мм.рт.ст.' +
       (has(v.bp) && v.bpMethod ? ' (' + v.bpMethod + ')' : '') + ' Sat ' + val(v.spo2) + '%.';
   }
-  function weightLine(ctx) {
-    if (!has(ctx.weight)) return '';
-    var d = has(ctx.weightPrev) ? Math.round(+ctx.weight - +ctx.weightPrev) : null;
-    return 'Масса тела ' + ctx.weight + ' г' + (d != null && !isNaN(d) ? ' (за сутки ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + ' г)' : '') + '.';
+  /* Масса — на дату записи (weightAt): у вчерашней записи не появляется сегодняшняя масса. */
+  function isNow(at) { return !at || shiftOf(at) === shiftOf(nowIso()) || String(at).slice(0, 10) === nowIso().slice(0, 10); }
+  function weightLine(ctx, at) {
+    var w = weightAt(ctx, at); if (!has(w)) return '';
+    var pd = addDays(String(at || nowIso()).slice(0, 10), -1), pw = null;
+    (ctx.weights || []).forEach(function (x) { if (x.day === pd && has(x.w)) pw = x.w; });
+    if (pw == null && isNow(at) && has(ctx.weightPrev)) pw = ctx.weightPrev;
+    var d = pw != null ? Math.round(+w - +pw) : null;
+    return 'Масса тела ' + w + ' г' + (d != null && !isNaN(d) ? ' (за сутки ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + ' г)' : '') + '.';
   }
   function stateText(f) {
     var sev = f.sev ? 'Состояние ребенка ' + f.sev : 'Состояние ребенка ' + BLANK;
@@ -167,9 +172,9 @@ var NeoDiary = (function () {
     if (has(L.other)) a.push(dot(L.other));
     return a.join(' ');
   }
-  function urineText(f, ctx) {
+  function urineText(f, ctx, at) {
     var u = f.urine || {}; if (!has(u.ml) && !list(u.q).length) return '';
-    var rate = null, w = +(ctx.weight || 0) / 1000, h = +String(u.h || '').replace(',', '.');
+    var rate = null, w = +(weightAt(ctx, at) || 0) / 1000, h = +String(u.h || '').replace(',', '.');
     if (has(u.ml) && w > 0 && h > 0) rate = Math.round(+String(u.ml).replace(',', '.') / w / h * 10) / 10;
     return 'Диурез ' + (list(u.q).length ? u.q.join(', ') : '') + (has(u.ml) ? (list(u.q).length ? ', ' : '') + 'за ' + (has(u.h) ? num(u.h) + ' ч' : BLANK + ' ч') + ' – ' + num(u.ml) + ' мл' + (rate != null ? ' (' + num(rate) + ' мл/кг/ч)' : '') : '') + '.';
   }
@@ -237,9 +242,9 @@ var NeoDiary = (function () {
     if (entry.kind === 'extra') head.push('Запись ' + hm(at) + (has(f.title) ? '. ' + dot(f.title) : '.'));
     head.push(header(ctx, at, slotTxt));
     var body1 = [vitalsLine(f.vit, inv)];
-    if (full) { var wl = weightLine(ctx); if (wl) body1.push(wl); }
+    if (full) { var wl = weightLine(ctx, at); if (wl) body1.push(wl); }
     var main = [stateText(f), envText(f), respText(f.resp, f.respExtra), pnText(f, ctx), feedText(f, ctx), examText(f, full),
-      (list(f.hemo).length || has(f.hemoText)) ? sentence(list(f.hemo).concat(has(f.hemoText) ? [f.hemoText] : [])) : '', urineText(f, ctx), stoolText(f)].filter(has).join(' ');
+      (list(f.hemo).length || has(f.hemoText)) ? sentence(list(f.hemo).concat(has(f.hemoText) ? [f.hemoText] : [])) : '', urineText(f, ctx, at), stoolText(f)].filter(has).join(' ');
     var dyn = f.useDynamics ? dynamics(prev, f) : [];
     var blocks = [head.join('\n'), body1.join(' ') + '\n' + main];
     if (dyn.length) blocks.push('В сравнении с предыдущим осмотром: ' + dyn.join('; ') + '.');
@@ -299,13 +304,13 @@ var NeoDiary = (function () {
     var day = String(at || '').slice(0, 10), ws = ctx.weights || [];
     for (var i = 0; i < ws.length; i++) if (ws[i].day === day && has(ws[i].w)) return ws[i].w;
     if (has(ctx.bd) && day === String(ctx.bd).slice(0, 10) && has(ctx.bw)) return ctx.bw;
-    if (!at || shiftOf(at) === shiftOf(nowIso()) || day === nowIso().slice(0, 10)) return ctx.weight || ctx.bw;
+    if (isNow(at)) return ctx.weight || ctx.bw;
     return '';
   }
   function composeProtocol(doc, ctx) {
     var d = doc.d || {}, at = doc.at, age = has(ctx.bd) ? ageText(parse(at) - parse(String(ctx.bd).slice(0, 10) + 'T' + (ctx.bt || '00:00'))) : BLANK;
     var J = K.JUSTIFY || {}, w = weightAt(ctx, at, d.w), sup = K.SUPPORT[d.mode] || {}, body = '';
-    var sev = d.sev || ctx.sev || 'тяжелое';
+    var sev = d.sev || BLANK;  // тяжесть — только отмеченная врачом
     switch (doc.kind) {
       case 'worsening':
         body = 'В ' + hm(at) + ' ' + dateRu(at) + ' в возрасте ' + age + ' жизни состояние ребенка с ухудшением за счет ' + (signsText(d) || BLANK) + (has(d.signsText) ? ', ' + d.signsText : '') + '.' +
@@ -316,7 +321,7 @@ var NeoDiary = (function () {
           (has(d.premed) ? ' (премедикация: ' + d.premed + ')' : '') + ' и переведен на ' + (sup.acc || sup.name || BLANK) + ' со следующими параметрами: ' + (paramsText(d) || BLANK) + '.';
         break;
       case 'extubation':
-        body = 'В возрасте ' + age + ' жизни, учитывая ' + (has(d.why) || list(d.whyQ).length ? why(d) : 'положительную динамику: появление самостоятельного дыхания, ребенок активный, реагирует на ЭТТ') +
+        body = 'В возрасте ' + age + ' жизни, учитывая ' + why(d) +
           ', ребенок экстубирован и переведен на ' + (sup.acc || sup.name || BLANK) + ' по заданным параметрам: ' + (paramsText(d) || BLANK) + '.' + (has(d.ivlDur) ? ' На ИВЛ находился ' + d.ivlDur + '.' : '');
         break;
       case 'ivl': case 'hfo':
