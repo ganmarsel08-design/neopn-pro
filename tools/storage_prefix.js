@@ -26,7 +26,9 @@ module.exports = function storagePrefix(prefix, opts) {
  },true);${opts.noNetwork ? `
  var off=function(){throw new Error('Подключение устройств здесь отключено')};
  window.RTCPeerConnection=off;window.WebSocket=off;` : ''}
- window.NEOPN_STORE=P;
+ window.NEOPN_STORE=P;${opts.rawRead ? `
+ /* Только чтение записей рабочей NeoPN (для копирования карт по просьбе врача); записи туда нет. */
+ window.NEOPN_RAW=Object.freeze({get:function(x){return ls?g.call(ls,String(x)):null}});` : ''}
 })();
 </script>`;
 };
