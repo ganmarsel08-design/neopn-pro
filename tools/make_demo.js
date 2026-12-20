@@ -1,7 +1,7 @@
 // Демонстрационная сборка NeoPN с дневниками: node tools/make_demo.js <выход.html>
 // Берёт проверенную сборку NeoPN_Pro.html без изменений и добавляет:
 //  1) изоляцию хранения: все ключи localStorage получают префикс «neopn-demo:», поэтому демо на том же сайте
-//     не читает и не меняет записи рабочей NeoPN; события хранения рабочей страницы демо не принимает;
+//     не читает и не меняет записи рабочей NeoPN (tools/storage_prefix.js);
 //     подключение устройств (сеть) в демо отключено;
 //  2) плашку «ДЕМО · вымышленные данные» с кнопкой сброса;
 //  3) трёх вымышленных детей с назначениями, расчётом ПП и дневниками — через функции самой NeoPN.
@@ -13,22 +13,7 @@ const out = process.argv[2];
 if (!out) { console.error('Укажите файл: node tools/make_demo.js demo/index.html'); process.exit(1); }
 const src = fs.readFileSync(path.join(__dirname, '..', 'NeoPN_Pro.html'), 'utf8');
 
-const shim = `<script>
-/* ДЕМО NeoPN: отдельное хранилище. Ключи рабочей NeoPN (neopn.*) из демо недоступны. */
-(function(){
- var P='neopn-demo:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,ls=null;
- try{ls=window.localStorage}catch(e){}
- function k(t,x){return t===ls?P+String(x):x}
- S.getItem=function(x){return g.call(this,k(this,x))};
- S.setItem=function(x,v){return s.call(this,k(this,x),v)};
- S.removeItem=function(x){return r.call(this,k(this,x))};
- S.clear=function(){if(this!==ls)return;for(var i=this.length-1;i>=0;i--){var x=S.key.call(this,i);if(x&&x.indexOf(P)===0)r.call(this,x)}};
- window.addEventListener('storage',function(e){e.stopImmediatePropagation()},true);
- var off=function(){throw new Error('В демо подключение устройств отключено')};
- window.RTCPeerConnection=off;window.WebSocket=off;
- window.NEOPN_DEMO=true;
-})();
-</script>`;
+const shim = require('./storage_prefix.js')('neopn-demo:', { noNetwork: true });
 
 const badge = `<div id="demo-badge" class="noprint" role="note"><span>ДЕМО<span class="demo-long"> · вымышленные дети · данные только в этом браузере, отдельно от рабочей NeoPN</span></span>
  <button type="button" id="demo-reset" title="Сбросить демо">Сбросить<span class="demo-long"> демо</span></button></div>
