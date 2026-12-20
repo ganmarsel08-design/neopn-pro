@@ -272,7 +272,7 @@ var NeoDiary = (function () {
     { id: 'procedure', title: 'Другая манипуляция' },
     { id: 'council', title: 'Врачебный консилиум' }
   ];
-  var SURF = ['Куросурф', 'Сурванта', 'Кюросурф 120 мг', 'Альвеофакт'];
+  var SURF = ['Куросурф', 'Сурванта', 'Альвеофакт'];
   function protoTitle(id) { for (var i = 0; i < PROTOCOLS.length; i++) if (PROTOCOLS[i].id === id) return PROTOCOLS[i].title; return 'Запись'; }
   function why(d) { var a = list(d.whyQ); if (has(d.why)) a.push(String(d.why).trim().replace(/[.]$/, '')); return a.length ? a.join(', ') : '[укажите обоснование]'; }
   function signsText(d) {
@@ -292,9 +292,19 @@ var NeoDiary = (function () {
     if (has(d.plan)) a.push('Дальнейший план: ' + dot(d.plan));
     return a.join('\n');
   }
+  /* Масса на момент записи (доза на кг в протоколе — по массе того дня): явная масса в протоколе, иначе масса
+     за те сутки из истории NeoPN, в первые сутки жизни — при рождении; текущая — только для сегодняшней записи. */
+  function weightAt(ctx, at, own) {
+    if (has(own)) return own;
+    var day = String(at || '').slice(0, 10), ws = ctx.weights || [];
+    for (var i = 0; i < ws.length; i++) if (ws[i].day === day && has(ws[i].w)) return ws[i].w;
+    if (has(ctx.bd) && day === String(ctx.bd).slice(0, 10) && has(ctx.bw)) return ctx.bw;
+    if (!at || shiftOf(at) === shiftOf(nowIso()) || day === nowIso().slice(0, 10)) return ctx.weight || ctx.bw;
+    return '';
+  }
   function composeProtocol(doc, ctx) {
     var d = doc.d || {}, at = doc.at, age = has(ctx.bd) ? ageText(parse(at) - parse(String(ctx.bd).slice(0, 10) + 'T' + (ctx.bt || '00:00'))) : BLANK;
-    var J = K.JUSTIFY || {}, w = ctx.weight || ctx.bw, sup = K.SUPPORT[d.mode] || {}, body = '';
+    var J = K.JUSTIFY || {}, w = weightAt(ctx, at, d.w), sup = K.SUPPORT[d.mode] || {}, body = '';
     var sev = d.sev || ctx.sev || 'тяжелое';
     switch (doc.kind) {
       case 'worsening':
@@ -315,7 +325,7 @@ var NeoDiary = (function () {
         break;
       case 'surfactant': case 'lisa':
         var method = doc.kind === 'lisa' ? 'LISA' : (d.method || BLANK), mgkg = d.dose, mg = has(mgkg) && +w > 0 ? Math.round(+String(mgkg).replace(',', '.') * +w / 100) / 10 : null;
-        body = 'Учитывая ' + sev + ' состояние ребенка' + (has(ctx.ga) ? ', срок гестации ' + gaText(ctx.ga, ctx.gad) : '') + (+w > 0 ? ', вес ' + w + ' гр.' : '') + ', ' + why(d) +
+        body = 'Учитывая ' + sev + ' состояние ребенка' + (has(ctx.ga) ? ', срок гестации ' + gaText(ctx.ga, ctx.gad) : '') + (+w > 0 ? ', вес ' + w + ' гр.' : ', вес ' + BLANK + ' гр.') + ', ' + why(d) +
           (has(d.fio2) ? ', кислородозависимость (FiO₂ ' + num(d.fio2) + '%)' : '') + ', в асептических условиях ' + (method === 'LISA' ? 'методом LISA (тонкий катетер' + (has(d.catheter) ? ' ' + d.catheter : '') + ')' : method === 'через ЭТТ' ? 'эндотрахеально через ЭТТ' : 'методом ' + method) +
           ' введен экзогенный сурфактант «' + (d.drug || BLANK) + '» из расчета ' + val(mgkg) + ' мг/кг' + (mg != null ? ' (' + num(mg) + ' мг)' : '') + (has(d.vials) ? ', ' + num(d.vials) + ' фл.' : '') + '.' +
           (has(d.premed) ? ' Премедикация: ' + dot(d.premed) : '') + (has(d.tolerance) ? ' ' + dot(d.tolerance) : '');
@@ -463,7 +473,7 @@ var NeoDiary = (function () {
     URINE: URINE, STOOL: STOOL, LINES_Q: LINES_Q, PLAN: PLAN, RESP_EXTRA: RESP_EXTRA, MODES: MODES, MODE_SHORT: MODE_SHORT, PROTOCOLS: PROTOCOLS, SURF: SURF, EPI: EPI, K: K,
     parse: parse, iso: iso, nowIso: nowIso, dateRu: dateRu, hm: hm, addDays: addDays, shiftOf: shiftOf, slotAt: slotAt, slotEnd: slotEnd, slotRange: slotRange, currentSlot: currentSlot,
     dayOfLife: dayOfLife, pca: pca, ageText: ageText, durText: durText, paramsText: paramsText, respText: respText, ordersDiff: ordersDiff, dynamics: dynamics,
-    composeDiary: composeDiary, composePrimary: composePrimary, composeProtocol: composeProtocol, composeEpicrisis: composeEpicrisis, protoTitle: protoTitle, epiTitle: epiTitle,
+    weightAt: weightAt, composeDiary: composeDiary, composePrimary: composePrimary, composeProtocol: composeProtocol, composeEpicrisis: composeEpicrisis, protoTitle: protoTitle, epiTitle: epiTitle,
     dueEpicrises: dueEpicrises, diagnosisText: diagnosisText, newStore: newStore, adopt: adopt, entryFor: entryFor, prevEntry: prevEntry, makeEntry: makeEntry, carryFrom: carryFrom,
     confirm: confirm, reopen: reopen, uid: uid };
   return api;

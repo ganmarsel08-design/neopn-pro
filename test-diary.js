@@ -106,7 +106,7 @@ t('протоколы: интубация, сурфактант LISA, инотр
   assert.match(s, /^Интубация трахеи\n\n19\.12\.2026 г\. 14:30 - 2 - Тестовый А/);
   assert.match(s, /Учитывая нарастание ДН, в возрасте 01 суток 12 часов 03 минут жизни ребенок интубирован ЭТТ №3,0 на глубине 7,5 см и переведен на инвазивную ИВЛ в режиме P\/SIMV/);
   assert.match(s, /Результат: Sat 94%\./);
-  s = D.composeProtocol({ kind: 'lisa', at, d: { drug: 'Куросурф', dose: 200, vials: 2, fio2: 40, whyQ: ['РДС'] } }, ctx);
+  s = D.composeProtocol({ kind: 'lisa', at, d: { drug: 'Куросурф', dose: 200, vials: 2, fio2: 40, whyQ: ['РДС'] } }, Object.assign({}, ctx, { weights: [{ day: '2026-12-19', w: 1460 }] }));
   assert.match(s, /методом LISA/); assert.match(s, /из расчета 200 мг\/кг \(292 мг\), 2 фл\./);
   s = D.composeProtocol({ kind: 'inotrope', at, d: { drug: 'dobutamine', dose: 5, bp: '38/20(26)', whyQ: ['гипотензия'] } }, ctx);
   assert.match(s, /подключена инотропная терапия добутамина из расчета 5 мкг\/кг\/мин методом титрования/);
@@ -156,6 +156,15 @@ t('исправление № карты при той же фамилии не 
   assert.deepStrictEqual(r.store.idLog[0].card, ['Т-001', 'Т-0011']);
   const r2 = D.adopt(r.store, 'Т-999', 'Другой Б');
   assert.strictEqual(r2.archived, r.store); assert.strictEqual(r2.store.entries.length, 0);
+});
+t('доза в протоколе — по массе на момент записи, а не по сегодняшней', () => {
+  const c = Object.assign({}, ctx, { bd: '2026-12-14', bw: 1240, weight: 1190, weights: [{ day: '2026-12-16', w: 1180 }] });
+  const doc = (at, d) => ({ kind: 'surfactant', at, d: Object.assign({ drug: 'Куросурф', method: 'INSURE', dose: '200' }, d || {}) });
+  assert.match(D.composeProtocol(doc('2026-12-14T05:10'), c), /вес 1240 гр\..*200 мг\/кг \(248 мг\)/s, 'сутки рождения — масса при рождении');
+  assert.match(D.composeProtocol(doc('2026-12-16T10:00'), c), /вес 1180 гр\..*\(236 мг\)/s, 'масса того дня из истории');
+  const s = D.composeProtocol(doc('2026-12-15T10:00'), c);
+  assert.match(s, /вес ___ гр\./); assert.ok(!/\(\d+ мг\)/.test(s), 'массы за тот день нет — мг не считаются');
+  assert.match(D.composeProtocol(doc('2026-12-15T10:00', { w: '1210' }), c), /вес 1210 гр\..*\(242 мг\)/s, 'масса, введённая врачом');
 });
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);
