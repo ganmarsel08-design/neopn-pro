@@ -211,9 +211,8 @@ function roundStatus(o,r){
  }
  showKos(r);
 }
-function roundBlocks(forSheetPrint=false){
+function roundBlocks(){
  const a=[];
- if(carryFrom&&!forSheetPrint)a.push('Новый день. Сверьте перенесённые назначения перед печатью из листа.');
  if(workDay!==activeShift())a.push('Дата изменилась. Откройте сегодняшний лист.');
  return a;
 }

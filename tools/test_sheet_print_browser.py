@@ -19,9 +19,10 @@ with sync_playwright() as pw:
         p.clock.install(time='2026-12-14T11:00:00Z')
         p.goto(html.as_uri())
         ev=p.evaluate
-        btn='#rx-print' if mobile else '#edit-print'
+        btn='#rx-print' if mobile else '#prn-go'
         def sheet():
             if mobile: p.tap('#tab-rx')
+            else: p.click('#print')
         ev("""()=>{
           window.printed=[];
           window.print=()=>{
@@ -46,14 +47,26 @@ with sync_playwright() as pw:
         ev("show('prn'); $('prn-ok').checked=true;prnState();$('prn-go').click(); show('calc')")
         assert ev("!printed.length&&!!carryFrom"),errors
         sheet()
+        if not mobile:
+            assert p.locator('#prn-okl').is_hidden()
+            assert 'Новый день' not in p.inner_text('#prn-msgs')
+            p.locator('#prn-sheet td[contenteditable]').first.fill('Временная ручная правка')
+            assert p.locator(btn).is_disabled()
+            assert 'Взять заново из расчёта' in p.inner_text('#prn-attest')
+            p.click('#prn-reload')
+            assert p.locator(btn).is_enabled()
+            assert p.locator('#prn-mon').is_checked()
         assert p.locator(btn).is_enabled()
-        assert 'подтверждает' in p.locator('#rx-attest' if mobile else '#edit-attest').inner_text()
+        assert 'подтверждает' in p.locator('#rx-attest' if mobile else '#prn-attest').inner_text()
         ev(f"document.querySelector('{btn}').click()")
         assert ev("!printed.length&&!!carryFrom")
         # Corrupt a visible snapshot without invalidating the button (e.g. before refresh).
         ev("prnSrc='stale'")
         p.locator(btn).click()
         assert ev("!printed.length&&!!carryFrom")
+        if not mobile:
+            assert p.locator(btn).is_disabled()
+            p.click('#prn-reload')
         # A storage failure restores the draft and cannot reach the print API.
         ev("window._bedSave=bedSave;bedSave=()=>false")
         p.locator(btn).click()
@@ -73,23 +86,27 @@ with sync_playwright() as pw:
           printed[0].mode.includes('prn-mode')"""),errors
         assert ev("JSON.stringify(daysGet('12').days['2026-12-14'])")==prev
         if mobile: p.tap('#rx-back')
+        else: ev("show('calc')")
         ev("$('bed').value='4';bedOpen('4');$('weight').value='';render()")
         sheet()
         assert p.locator(btn).is_disabled()
         assert ev("printed.length===1&&!!carryFrom&&!printOk")
         if mobile: p.tap('#rx-back')
+        else: ev("show('calc')")
         ev("$('weight').value='1510';render()")
         sheet()
         p.locator(btn).click()
         assert ev("""printed.length===2&&printed[1].sheet.includes('TEST-4')&&
           !printed[1].sheet.includes('TEST-12')&&!carryFrom"""),errors
-        if mobile and which('pdftotext'):
+        if which('pdftotext'):
             ev("window.print=()=>{window.nativePrintEntered=true}")
+            if not mobile: ev("show('prn')")
             p.locator(btn).click()
             assert ev("window.nativePrintEntered&&document.body.classList.contains('prn-mode')")
             pdf=p.pdf(prefer_css_page_size=True)
             page_text=subprocess.run(['pdftotext','-','-'],input=pdf,stdout=subprocess.PIPE,check=True).stdout
             assert b'TEST-4' in page_text and b'TEST-12' not in page_text
+            assert page_text.count(b'\f') == (1 if mobile else 2), page_text
         assert not errors,errors
         p.close()
         print('OK', 'mobile' if mobile else 'desktop', html.name)
