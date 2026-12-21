@@ -419,9 +419,9 @@ main button:not([class]):hover{background:var(--pri2)}
 @media print{#prn-sheet,#prn-monsheet{margin-top:0}.sheet [contenteditable]{outline:0!important;caret-color:transparent}}
 @media screen{
  #msgs{margin-top:10px;font-size:13px}
- #msgs .msg,#prn-msgs .msg{padding:5px 10px;margin:3px 0;border:0;border-radius:4px;line-height:1.4;font-size:13px}
+ #msgs .msg{padding:5px 10px;margin:3px 0;border:0;border-radius:4px;line-height:1.4;font-size:13px}
  #msgs .msg.note,#msgs .msg.warn{background:#f2f6f9;color:#405967}
- #msgs .msg.blk,#msgs .msg.err,#prn-msgs .blk{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
+ #msgs .msg.blk,#msgs .msg.err{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
  #msgs .pn-sum{margin:5px 0;padding:6px 10px;font-size:13px}
  #msgs .calc-notes summary,#msgs .pn-more summary{cursor:pointer;color:var(--pri);padding:3px 0;font-size:13px}
  #ward-alert{background:transparent;color:#775126;padding:2px 0 6px;text-align:right;width:auto;margin:0 0 3px auto;font-weight:500;font-size:12px}
@@ -482,6 +482,12 @@ main button:not([class]):hover{background:var(--pri2)}
 #span-info{margin:0 8px}#span-end{white-space:nowrap}
 #carry-box{background:transparent;border:0;padding:4px 0;color:#415d70}
 .sheet-attest{margin:4px 0;color:#415d70;font-size:13px;line-height:1.4}
+.prn-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.prn-tools .chk{margin:0}.prn-tools #prn-msgs summary{cursor:pointer;color:var(--pri);font-size:13px}
+#prn-reasons{font-size:13px;margin:4px 0;padding-left:20px}
+#prn-status{font-weight:600}
+#prn-edits{width:100%;box-sizing:border-box;margin:4px 0}
+#prn-copy[hidden],#prn-edits[hidden],#prn-msgs[hidden]{display:none}
 #carry-prev{white-space:pre-line}
 #carry-error{position:fixed;top:0;right:0;z-index:9999;background:#fff3df;color:#6e3f08;padding:10px;max-width:90vw}
 .previous-dose{font-size:13px;color:#804a15;background:#fff4df;padding:4px 7px;border-radius:5px}
@@ -921,7 +927,7 @@ main button:not([class]):hover{background:var(--pri2)}
 <div id="view-diary" class="noprint" hidden></div>
 <div id="view-mon" hidden><div class="sheet" id="monsheet"></div></div>
 <div id="view-shift" hidden><div id="shift-calendar" class="round-date noprint"></div><div class="card noprint shift-bar"><p style="margin:0 0 8px">Все койки, сохранённые <b>в этом браузере</b>: данные из полей ввода и назначения. Откройте карточку или выберите «Динамика» для просмотра назначений по дням.</p><button id="shift-go" type="button">Печать сводки</button> <button id="shift-up" type="button">Обновить</button> <button id="open-link" type="button">Устройства и копия</button></div><div class="np noprint" id="desk-list"></div><div class="sheet" id="shift"></div><section id="shift-detail" class="card noprint" hidden></section></div>
-<div id="view-prn" hidden><div class="card noprint prn-bar"><div id="prn-msgs"></div><p class="sheet-attest" id="prn-attest" role="status" hidden></p><div class="dg-res"><b>Как править лист.</b> Это лист в том виде, в каком он уйдёт на печать. Нажмите на любую клетку и впишите своё: исправленные клетки подсвечены жёлтым, на бумаге подсветки нет. Расчёт программы при этом не меняется.</div><div class="row"><button id="prn-reload" type="button">Взять заново из расчёта</button><label class="chk"><input type="checkbox" id="prn-mon" checked> Печатать и лист мониторинга</label></div><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил блоки выше, исправил лист сам и отвечаю за назначение</label><div class="row"><button id="prn-go" type="button" class="prn-go" aria-describedby="prn-attest">Печать</button></div></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
+<div id="view-prn" hidden><div class="card noprint prn-bar"><div class="prn-tools"><button id="prn-go" type="button" class="prn-go" aria-describedby="prn-status prn-attest">Печать</button><label class="chk"><input type="checkbox" id="prn-mon" checked> С мониторингом</label><button id="prn-reload" type="button">Обновить лист из расчёта</button><button id="prn-copy" type="button" hidden>Выделить правки для копирования</button><details id="prn-msgs" hidden><summary id="prn-summary">Причины ограничения</summary><ul id="prn-reasons"></ul></details></div><p class="sheet-attest" id="prn-status" role="status" hidden></p><p class="sheet-attest" id="prn-attest" hidden></p><textarea id="prn-edits" aria-label="Ручные правки. Нажмите Ctrl+C, чтобы скопировать" placeholder="Ручные правки" readonly hidden rows="4"></textarea><label class="chk prn-ok" id="prn-okl" hidden><input type="checkbox" id="prn-ok"> Я проверил причины ограничения, исправил лист сам и отвечаю за назначение</label></div><div id="prn-dock"><div class="sheet" id="prn-sheet"></div></div><div class="rv-note" id="prn-note" hidden>Лист проверен и исправлен врачом вручную в программе.</div><div class="sheet" id="prn-monsheet"></div></div>
 <div id="view-abx" class="noprint" hidden><div class="dg-res"><b>Антибиотики.</b> Справочный расчёт, статус <b>pending_validation</b> (clinicalReady: false). Схемы протокола РК и ANMF показаны <b>раздельно</b> и не объединяются; границы источников применяются буквально, спорные случаи не выбираются молча. Значения по умолчанию не подставляются: пока не заполнены все поля, расчёта нет. Доза и интервал назначаются врачом. Готовый расчёт приготовления попадает в лист назначений на вкладке «Расчёт ПП» и входит в расчёт ПП после проверок (масса, пациент, число введений); заблокированный расчёт не передаётся. Результат — кандидат для проверки врачом, не готовое назначение (clinicalReady: false).</div>
 <div class="ab-f"><label>Препарат<select id="ab-d"></select></label><label>Масса, г<input id="ab-w" inputmode="numeric" autocomplete="off"></label><label>ГВ, нед<input id="ab-ga" inputmode="numeric"></label><label>ГВ, дни<input id="ab-gd" inputmode="numeric"></label><label>Возраст, сут<input id="ab-pn" inputmode="numeric"></label>
 <label>Показание<select id="ab-i"><option value="">— выберите —</option></select></label><label>Гипотермия<select id="ab-h"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Одновременно назначен другой аминогликозид (гентамицин/амикацин)<select id="ab-ag"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Ибупрофен/индометацин<select id="ab-c"><option value="">—</option><option value="1">да</option><option value="0">нет</option></select></label><label>Функция почек<select id="ab-r"><option value="">—</option><option value="normal">без нарушения</option><option value="impaired">нарушена</option></select></label>
@@ -1671,13 +1677,14 @@ function freshCalculatedSheet(){
 }
 function sheetPrintState(){
   const valid=freshCalculatedSheet();
-  const message=carryFrom&&prnEd?'Сначала распечатайте лист из расчёта: сохраните нужные правки отдельно и нажмите «Взять заново из расчёта».':
+  const message=carryFrom&&prnEd?'Сначала распечатайте лист из расчёта: сохраните нужные правки отдельно и нажмите «Обновить лист из расчёта».':
    carryFrom&&valid?'Сверьте массу, питание, доступ, дозы и время. Нажатие «Печать» подтверждает сверку.':
    !valid?'Печать недоступна. Проверьте расчёт и обновите лист.':'';
   for(const id of ['rx','edit','prn']){
    const note=$(id+'-attest');
    const editedMobile=id==='rx'&&!!prnEd;
    note.textContent=editedMobile?'Лист с ручными правками можно проверить и распечатать на компьютере.':
+    id==='prn'&&(prnSrc!==prnSig()||prnWho!==prnWhoNow()||!valid&&!prnEd)?'':
     id!=='rx'&&!carryFrom?'':message;
    note.hidden=!note.textContent;
    if(id!=='prn')$(id+'-print').disabled=editedMobile||((id==='rx'||!!carryFrom)&&!valid);
@@ -1707,21 +1714,42 @@ function prnBlocks(){const r=last&&last.r,b=[];if(!r||r.missing)b.push('Расч
  else $('msgs').querySelectorAll('.msg.blk,.msg.err').forEach(m=>{const t=m.textContent.replace(/^Блок:\s*/,'').trim();if(t&&!b.includes(t))b.push(t)});
  if(!calcSheet.textContent.trim())b.push('Лист пустой: его можно заполнить вручную.');return b}
 function prnState(){
- const b=prnBlocks(),old=prnSrc!==null&&prnSig()!==prnSrc;
+ const b=prnBlocks(),keyChanged=prnSrc!==null&&prnWho!==prnWhoNow(),old=prnSrc!==null&&prnSig()!==prnSrc;
+ const dateBlocks=roundBlocks(),periodBlocked=!!last?.o?.periodErrors?.length||!!(last?.o?.admitTime&&(last.r.errors||last.r.error||last.r.noFit));
  $('edit-status').textContent=old?'Расчёт изменился. Обновите лист перед печатью.':prnEd?'Есть ручные правки':'';
  $('edit-reset').hidden=!prnEd;
  $('edit-reset').textContent=old?'Обновить из расчёта':'Сбросить правки листа';
- document.body.classList.toggle('noprint-all',old||!printOk);
- $('prn-msgs').innerHTML=(old?'<div class="msg warn"><b>Расчёт изменился</b> после ручных правок. Скопируйте нужные дополнения и нажмите «Взять заново из расчёта» перед печатью.</div>':'')+(b.length?`<div class="msg blk"><b>Программа не пустила бы этот лист в печать:</b><ul>${b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'<div class="msg note">Блокировок нет.</div>');
- $('prn-okl').hidden=!!carryFrom||!b.length;
- $('prn-go').disabled=!!roundBlocks().length||!!last?.o?.periodErrors?.length||!!(last?.o?.admitTime&&(last.r.errors||last.r.error||last.r.noFit))||old||
+ document.body.classList.toggle('noprint-all',keyChanged||old||!printOk);
+ const reasons=[...new Set([...dateBlocks,...b])],list=$('prn-reasons'),reasonHtml=reasons.map(t=>`<li>${esc(t)}</li>`).join('');
+ if(list.innerHTML!==reasonHtml){list.innerHTML=reasonHtml;$('prn-msgs').open=false}
+ $('prn-summary').textContent='Причины ограничения'+(reasons.length>1?' · '+reasons.length:'');
+ $('prn-msgs').hidden=!reasons.length;
+ $('prn-copy').hidden=!old||!prnEd||keyChanged;
+ if($('prn-copy').hidden){$('prn-edits').hidden=true;$('prn-edits').value=''}
+ const status=$('prn-status');
+ status.textContent=keyChanged?'Откройте лист текущей карты.':dateBlocks.length?dateBlocks[0]:
+  old?'Расчёт изменился. Обновите лист перед печатью.':
+  periodBlocked?'Проверьте данные за период расчёта.':
+  b.some(t=>t.startsWith('Препараты и растворители ')&&t.includes('осмолярность неизвестна'))?
+   'Периферический доступ: совместимость не подтверждена.':b[0]||'';
+ status.hidden=!status.textContent;
+ $('prn-okl').hidden=!!carryFrom||!b.length||old||keyChanged;
+ $('prn-go').disabled=!!dateBlocks.length||periodBlocked||old||keyChanged||
   (carryFrom?!freshCalculatedSheet():!!b.length&&!$('prn-ok').checked);
  $('prn-note').hidden=!(prnEd||b.length);sheetPrintState()}
+$('prn-copy').onclick=()=>{
+ if($('prn-copy').hidden||prnWho!==prnWhoNow())return;
+ const field=$('prn-edits');
+ field.value=['prn-sheet','prn-monsheet'].flatMap(id=>[...$(id).querySelectorAll('.rv-ed')].map(cell=>
+  (id==='prn-sheet'?'Назначения':'Мониторинг')+(cell.dataset.c?' '+cell.dataset.c:'')+': '+(cell.innerText||'(очищено)'))).join('\n');
+ field.hidden=false;field.focus();field.select();
+};
 // Другой ребёнок (имя, карта, койка) — лист берётся заново всегда, даже с правками: чужой лист не печатается.
 function prnOpen(){if(prnSrc===null||prnWho!==prnWhoNow()||(!prnEd&&prnSig()!==prnSrc))prnLoad();else prnState()}
 for(const id of ['prn-sheet','prn-monsheet']){
  $(id).addEventListener('input',e=>{
   e.stopPropagation();
+  $('prn-edits').hidden=true;$('prn-edits').value='';
   const c=e.target.closest('[contenteditable]');
   if(c&&!c.classList.contains('rv-ed')){c.classList.add('rv-ed');prnEd++}
   else if(!$('prn-ok').checked)return;

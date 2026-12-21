@@ -52,7 +52,7 @@ with sync_playwright() as pw:
             assert 'Новый день' not in p.inner_text('#prn-msgs')
             p.locator('#prn-sheet td[contenteditable]').first.fill('Временная ручная правка')
             assert p.locator(btn).is_disabled()
-            assert 'Взять заново из расчёта' in p.inner_text('#prn-attest')
+            assert 'Обновить лист из расчёта' in p.inner_text('#prn-attest')
             p.click('#prn-reload')
             assert p.locator(btn).is_enabled()
             assert p.locator('#prn-mon').is_checked()
