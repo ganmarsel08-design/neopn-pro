@@ -8993,7 +8993,7 @@ function dyRender(){
   h+='<div class="dy-grid"><div class="dy-form">'+form+'</div><div class="dy-out"><div class="dy-outbar"><span id="dy-state"></span><span class="dy-sp"></span>'+
    '<button type="button" class="dy-btn" data-act="regen"'+(x.manual?'':' hidden')+'>Собрать заново</button><button type="button" class="dy-btn" data-act="del">Удалить</button></div>'+
    '<textarea id="dy-text" spellcheck="true" aria-label="Текст для Дамумед">'+esc(x.text)+'</textarea>'+
-   '<div class="dy-act"><button type="button" class="dy-copy" data-act="copy">Копировать</button><button type="button" id="dy-confirm" data-act="confirm">Подтвердить</button></div>'+
+   '<div class="dy-act"><button type="button" class="dy-copy" data-act="copy">Копировать для Дамумед</button><button type="button" id="dy-confirm" data-act="confirm">Подтвердить</button></div>'+
    ((x.versions||[]).length?'<details class="dy-ver"><summary>История изменений ('+x.versions.length+')</summary>'+x.versions.slice().reverse().map(v=>'<div><b>'+esc(NeoDiary.dateRu(v.at))+' '+esc(NeoDiary.hm(v.at))+'</b><pre>'+esc(v.text)+'</pre></div>').join('')+'</details>':'')+'</div></div>'}
  v.innerHTML=h;dyStatus()}
 function dyPtForm(s){const pt=s.pt||(s.pt={}),o={pt},K=NeoDiary.K;let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
@@ -9016,7 +9016,49 @@ function dyOpenSlot(sl){const s=DY.store;let e=NeoDiary.entryFor(s,DY.shift,sl);
   s.entries.push(e)}DY.sel={type:'entry',id:e.id};dySave();dyRender()}
 function diaryOpen(){if(!dyReady)return;dyLoad();if(!DY.shift)DY.shift=NeoDiary.currentSlot(NeoDiary.nowIso()).shift;if(DY.sel&&!dySel()&&DY.sel.type!=='archive'&&DY.sel.type!=='pt')DY.sel=null;dyRender()}
 function diaryOnBed(){if(!dyReady)return;if(DY.b!==(typeof bedCur!=='undefined'?bedCur:'')){DY.sel=null;DY.more=false}if(!$('view-diary')||$('view-diary').hidden){DY.b='';return}diaryOpen()}
-async function dyCopy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=$('dy-text');if(!t)return false;t.focus();t.select();try{return document.execCommand('copy')}catch(er){return false}}}
+// Передаём редактору обычные абзацы, а при вставке без форматирования — исходный текст.
+function dyPasteHtml(text){
+ return text.split(/\r\n|\n|\r/).map(line=>'<p style="margin:0;white-space:normal;overflow-wrap:anywhere">'+(esc(line)||'<br>')+'</p>').join('');
+}
+function dyCopyEvent(e,text){
+ if(!e.clipboardData)return false;
+ try{
+  e.clipboardData.setData('text/plain',text);
+  e.clipboardData.setData('text/html',dyPasteHtml(text));
+  e.preventDefault();return true;
+ }catch(err){return false}
+}
+document.addEventListener('copy',e=>{
+ const t=e.target;
+ if(e.defaultPrevented||t?.id!=='dy-text'||t.selectionStart===t.selectionEnd)return;
+ dyCopyEvent(e,t.value.slice(t.selectionStart,t.selectionEnd));
+});
+async function dyCopy(text){
+ const cb=navigator.clipboard;
+ if(cb?.write&&typeof ClipboardItem==='function'){
+  try{
+   await cb.write([new ClipboardItem({
+    'text/plain':new Blob([text],{type:'text/plain'}),
+    'text/html':new Blob([dyPasteHtml(text)],{type:'text/html'})
+   })]);return true;
+  }catch(e){}
+ }
+ const t=$('dy-text');
+ if(t&&typeof document.execCommand==='function'){
+  const active=document.activeElement, start=t.selectionStart,end=t.selectionEnd,dir=t.selectionDirection;
+  let handled=false;
+  const onCopy=e=>{if(e.target===t)handled=dyCopyEvent(e,text)};
+  try{
+   t.focus();t.select();document.addEventListener('copy',onCopy,true);
+   if(document.execCommand('copy')&&handled)return true;
+  }catch(e){}finally{
+   document.removeEventListener('copy',onCopy,true);t.setSelectionRange(start,end,dir);
+   if(active&&active!==t)active.focus();
+  }
+ }
+ try{if(cb?.writeText){await cb.writeText(text);return true}}catch(e){}
+ return false;
+}
 function dyFlash(msg){const t=document.createElement('div');t.className='pt-flash';t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),1600)}
 document.addEventListener('click',async ev=>{
  const root=$('view-diary');if(!root||!root.contains(ev.target))return;
