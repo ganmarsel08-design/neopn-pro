@@ -98,10 +98,14 @@ main button:not([class]):hover{background:#CDE5E3}
 @media print{#side,#topbar,#tabbar,#drugstrip,.rp{display:none!important}body{padding:0!important}}
 /* Печать листа назначений на весь А4 (замечание врача 13.12.2026: «много свободного места, нужно как в Excel»): строки бланка на бумаге выше примерно на 13%,
    ширина та же (1334 px × 0,8). Высота листа 871,5 px × 0,8 = 697 px из 748 px, остальное на строку подписи и отметку о ручной правке. Экран не меняется. */
-@media print{.sheet .xp tr[style*="height:20px"]{height:22.5px!important}.sheet .xp tr[style*="height:21px"]{height:23.5px!important}.sheet .xp tr[style*="height:22px"]{height:24.5px!important}.sheet .xp tr[style*="height:26px"]{height:29px!important}}
+/* Печать на весь лист (замечание врача 21.12.2026: «мелко печатает буквы, фамилию мелко видно»): строки растянуты так, чтобы лист занял высоту А4 без полей,
+   кегль крупнее, чем в Excel (12px шаблона = 16,5px, на бумаге ×0,8 ≈ 10 пт). Ширина листа по-прежнему задаётся масштабом .pz (0,8). */
+@media print{.sheet .xp tr[style*="height:20px"]{height:22.5px!important}.sheet .xp tr[style*="height:21px"]{height:23.5px!important}.sheet .xp tr[style*="height:22px"]{height:24.5px!important}.sheet .xp tr[style*="height:26px"]{height:29px!important}#prn-sheet table.xp{height:928px}}
 /* Шрифт листа назначений в печати крупнее в 1,25 раза (просьба врача 13.12.2026: «сделай шрифт побольше, как на скринах»). Проверено по метрикам Calibri (Carlito):
    надписи не налезают на соседние клетки ни на пустом бланке, ни на заполненных листах. Подпись под листом тоже крупнее. */
-@media print{.sheet .xp [style*="font-size:13.2px"]{font-size:16.5px!important}.sheet .xp [style*="font-size:12.0px"]{font-size:15px!important}.sheet .xp [style*="font-size:10.8px"]{font-size:13.5px!important}.sheet .xp [style*="font-size:9.6px"]{font-size:12px!important}.sheet .xp [style*="font-size:9.0px"]{font-size:11.25px!important}.sheet .xp [style*="font-size:7.2px"]{font-size:9px!important}}
+@media print{.sheet .xp [style*="font-size:13.2px"]{font-size:18px!important}.sheet .xp [style*="font-size:12.0px"]{font-size:16.5px!important}.sheet .xp [style*="font-size:10.8px"]{font-size:14.8px!important}.sheet .xp [style*="font-size:9.6px"]{font-size:13.2px!important}.sheet .xp [style*="font-size:9.0px"]{font-size:12.4px!important}.sheet .xp [style*="font-size:7.2px"]{font-size:9.9px!important}}
+/* Фамилия ребёнка — крупно и жирно; длинная фамилия уменьшается под ширину ячейки (--nm задаёт nmFit). */
+@media print{.sheet .xp [data-c="H2"]{font-size:var(--nm,23px)!important;font-weight:700!important;white-space:nowrap}.sheet .xp [data-c="H2"].nm-wrap{white-space:normal;line-height:1.05}}
 /* Строки под листом («Версия расчёта…, Назначение подтверждает врач», «Лист проверен и исправлен врачом вручную») на экране остаются, на бумагу не идут (решение врача 13.12.2026: «Убрать»). */
 @media print{.sheet .ps,.rv-note{display:none!important}}
 /* Строки инфузий, в том числе бывшие строки рецептов. */
@@ -462,6 +466,7 @@ main button:not([class]):hover{background:var(--pri2)}
 .sheet .xp td.rx-heading{font-size:12px!important;text-align:center!important;vertical-align:middle}
 @media print{
  .sheet .xp td.rx-text,.sheet .xp td.rx-heading,.sheet .ord-p table :is(td,th){font-size:15px!important}
+ .sheet .xp td.rx-text.rx-big,.sheet .xp td.rx-heading.rx-big{font-size:16.5px!important}
  .sheet .xp td.rx-text[colspan="3"]{letter-spacing:-.04em;padding-inline:0}
  .sheet .xp tr[style]:has(.rx-text){height:20px!important;break-inside:avoid}
 }
@@ -1455,8 +1460,22 @@ function render(){
  const okp=sheetReady&&!carryFrom;printOk=okp;wardNutrition(r,pc.cells);$('print').title=okp?'':PRINT_T_BLK;document.body.classList.toggle('noprint-all',!okp);
  calcSheet.innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...px.filter(x=>x.key!=='refeeding').map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Назначение подтверждает врач: ____________</div>`;
  calcSheet.querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
- periodGrid(calcSheet,r);ordFillSheet();monRender();fit();
+ nmFit(calcSheet);periodGrid(calcSheet,r);ordFillSheet();monRender();fit();
 }
+// Кегль фамилии на печати: 23px (на бумаге ≈ 13 пт), длинная — меньше, чтобы не заходить на «Врач/Медсестра». Ширина ячейки H2 — 252px бланка.
+// Строки препаратов: 16,5px (как растворы), если строка помещается в ячейку одной строкой; иначе прежние 15px —
+// так полный лист препаратов с длинными названиями остаётся на одной странице (проверка: tools/test_print_fill_browser.py).
+function rxFit(t){if(!t)return;const cols=[...t.querySelectorAll('col')].map(c=>parseFloat(c.style.width)||0),occ={},
+ ctx=nmFit.ctx||(nmFit.ctx=document.createElement('canvas').getContext('2d'));ctx.font='16.5px Calibri,Arial,sans-serif';
+ [...t.rows].forEach((tr,ri)=>{let c=0;for(const td of tr.cells){while(occ[ri+','+c])c++;
+  for(let i=0;i<td.rowSpan;i++)for(let j=0;j<td.colSpan;j++)occ[(ri+i)+','+(c+j)]=1;
+  if(td.matches('.rx-text,.rx-heading')){let w=0;for(let j=0;j<td.colSpan;j++)w+=cols[c+j]||0;const v=td.textContent;
+   td.classList.toggle('rx-big',!v.includes('\n')&&ctx.measureText(v).width<=w-6)}
+  c+=td.colSpan}})}
+function nmFit(root){const td=root&&root.querySelector('[data-c="H2"]');if(!td)return;
+ const NM_W=246,NM_MAX=23,NM_MIN=16.5,nmCtx=nmFit.ctx||(nmFit.ctx=document.createElement('canvas').getContext('2d'));nmCtx.font='700 '+NM_MAX+'px Calibri,Arial,sans-serif';// шрифт бланка (.xp); у скрытого листа getComputedStyle пуст
+ const w=nmCtx.measureText(td.textContent.trim()).width,px=w>NM_W?Math.max(NM_MIN,Math.floor(NM_MAX*NM_W/w*10)/10):NM_MAX;
+ td.style.setProperty('--nm',px+'px');td.classList.toggle('nm-wrap',w*px/NM_MAX>NM_W)}
 // Назначения вкладок — в таблицы бланка: «Парентеральные введения» (строки 19–29) и «Текущие назначения» (31–35), как в Excel отделения.
 // Инотропы и растворы остаются в блоке инфузий ПП. Что не поместилось — строкой под бланком.
 const ORD_SHEET={par:[19,29],cur:[31,35]};
@@ -1522,6 +1541,7 @@ function ordFillSheet(){const t=calcSheet.querySelector('table.xp'),ov=calcSheet
  ov.hidden=!rest.length;
  ov.innerHTML=rest.length?`<h3>Назначения · продолжение · ${esc(last.o.name)} № ${esc(last.o.card)} · ${esc(last.o.date)}</h3>
  <table><thead><tr><th>Часы</th><th>Путь</th><th>Препарат</th><th>Доза</th><th>Разведение</th></tr></thead><tbody>${rest.map(x=>'<tr>'+[x.schedule.join(', '),x.route,x.name,x.dose,x.dil].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</tbody></table>`:'';
+ rxFit(t);
 }
 // Исходный бланк отделён от редактируемого. На обоих экранах работает один и тот же лист.
 // На телефоне читаем готовый бланк. Никаких повторных расчётов или редактирования копии.
@@ -1751,6 +1771,8 @@ for(const id of ['prn-sheet','prn-monsheet']){
   e.stopPropagation();
   $('prn-edits').hidden=true;$('prn-edits').value='';
   const c=e.target.closest('[contenteditable]');
+  if(c&&c.dataset&&c.dataset.c==='H2')nmFit($(id));
+  if(c&&c.matches&&c.matches('.rx-text,.rx-heading'))rxFit(c.closest('table'));
   if(c&&!c.classList.contains('rv-ed')){c.classList.add('rv-ed');prnEd++}
   else if(!$('prn-ok').checked)return;
   $('prn-ok').checked=false;

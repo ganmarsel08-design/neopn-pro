@@ -89,8 +89,10 @@ with sync_playwright() as pw:
     assert p.evaluate("""()=>{
        const ref=getComputedStyle(cell('AJ26')).fontSize;
        const fields=document.querySelectorAll('#prn-sheet .rx-heading,#prn-sheet .rx-text');
-       return ref==='15px' && fields.length===5+16*6 &&
-         [...fields].every(td=>getComputedStyle(td).fontSize===ref)
+       // 21.12.2026: растворы 16,5px; строка препарата тем же кеглем, если помещается в одну строку, иначе прежние 15px.
+       return ref==='16.5px' && fields.length===5+16*6 &&
+         [...fields].every(td=>getComputedStyle(td).fontSize===(td.classList.contains('rx-big')?ref:'15px')) &&
+         [...fields].filter(td=>td.textContent).some(td=>td.classList.contains('rx-big'))
     }""")
     def print_pages(n):
         pdf=p.pdf(prefer_css_page_size=True,print_background=True)
