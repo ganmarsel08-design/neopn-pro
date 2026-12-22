@@ -110,6 +110,8 @@ main button:not([class]):hover{background:#CDE5E3}
 @media print{.sheet .ps,.rv-note{display:none!important}}
 /* Общая печать смены: те же размеры, что у #prn-sheet и #prn-monsheet */
 @media print{#shift-sheets td{white-space-collapse:preserve!important}#shift-sheets .ss-rx table.xp{height:928px}#shift-sheets .ss-mon .pz{zoom:.925!important}}
+/* Заготовка на смену: одна страница, крупно */
+#shift-sheets .ss-prep{font-family:Carlito,Calibri,Arial,sans-serif;color:#000}#shift-sheets .ss-prep h2{font-size:24px;margin:0 0 4px}#shift-sheets .ss-prep p{margin:0 0 12px;font-size:14px}#shift-sheets .ss-prep table{border-collapse:collapse;width:calc(100% - 4px);margin:0 2px;font-size:16px;line-height:1.15}#shift-sheets .ss-prep th,#shift-sheets .ss-prep td{border:1px solid #000;padding:3px 8px;text-align:right;font-variant-numeric:tabular-nums}#shift-sheets .ss-prep th{font-size:14px;vertical-align:bottom}#shift-sheets .ss-prep :is(thead,tbody) :is(th,td):nth-child(-n+2),#shift-sheets .ss-prep tfoot td:first-child{text-align:left}#shift-sheets .ss-prep tfoot td{font-weight:700;font-size:20px;border-top:3px solid #000}#shift-sheets .ss-prep tbody td{white-space:nowrap}#shift-sheets .ss-prep tbody td:nth-child(2){max-width:330px;overflow:hidden;text-overflow:ellipsis}#shift-sheets .ss-prep thead{display:table-header-group}#shift-sheets .ss-prep tr{break-inside:avoid}#shift-sheets .ss-prep tfoot{display:table-row-group}
 /* Строки инфузий, в том числе бывшие строки рецептов. */
 @media print{.sheet .xp [data-c="AI34"],.sheet .xp [data-c="AI36"]{font-size:12.5px!important}}
 /* лист мониторинга (решение врача 13.12.2026): шрифт крупнее, как в Excel; ширина подписей проверена по метрикам Calibri */
@@ -270,7 +272,7 @@ main button:not([class]):hover{background:var(--pri2)}
 label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#fffaf2}
 .np-since{display:block;font-size:11px;color:#874d09;font-weight:500}
 #sheets-open{background:var(--pri)!important;border:1px solid var(--pri);border-radius:6px;color:#fff!important;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}#sheets-open[hidden]{display:none}
-#sheets-dlg{width:min(760px,96vw);max-height:90vh;border:0;border-radius:14px;padding:20px;color:var(--ink);box-sizing:border-box}
+#sheets-dlg{width:min(860px,96vw);max-height:90vh;border:0;border-radius:14px;padding:20px;color:var(--ink);box-sizing:border-box}
 #sheets-dlg h3{margin:0 0 4px}#sheets-dlg .ss-list{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:9px;margin:12px 0}
 #sheets-dlg .ss-row{display:grid;grid-template-columns:22px 30px minmax(120px,1fr) minmax(0,2fr);gap:10px;align-items:start;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 #sheets-dlg .ss-row:first-child{border-top:0}#sheets-dlg .ss-row.off{color:var(--mut);cursor:default}#sheets-dlg .ss-row small{display:block;font-size:12.5px;line-height:1.35;color:#703d15;margin-top:2px}
@@ -886,6 +888,8 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  body.np-schedule #side .ward-row:not(:last-child){margin-right:3px}
  body.np-schedule #side .ward-row button{padding:0}
 }
+
+.np .np-gain{margin-left:8px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
 /* Вид: небо смены и спокойная отделка. Только экран: печать этот файл не трогает. */
 .sky,.sky-bar,.np-ico svg{display:none}
 @media screen{
@@ -6310,8 +6314,12 @@ var NeoDiary = (function () {
     parts.push('Течение заболевания (по записям):\n' + (course.length ? course.join('\n') : BLANK));
     var rh = respHistory(store, at); parts.push('Респираторная терапия: ' + (rh.length ? rh.join('; ') + '.' : BLANK));
     var lastResp = entries.filter(function (e) { return e.f && e.f.resp && e.f.resp.mode; }).pop(), dt = daysText(ctx, !!lastResp && !!(K.SUPPORT[lastResp.f.resp.mode] || {}).invasive); if (dt) parts.push(dt);
+    // Назначенное по листам: законченные курсы и дни ПП. Текущие препараты перечислены ниже.
+    var span = function (r) { return dateRu(r.from).slice(0, 5) + (r.to === r.from ? '' : '–' + dateRu(r.to).slice(0, 5)); }, days = function (n) { return ' (' + n + ' ' + plural(n, 'сутки', 'суток', 'суток') + ')'; };
+    if (list(ctx.past).length) parts.push('Законченные курсы (по листам назначений): ' + ctx.past.map(function (c) { return c.name + ' ' + span(c) + days(c.n); }).join('; ') + '.');
+    var fd = ctx.feed || {}; if (list(fd.pn).length) parts.push('Парентеральное питание (по листам назначений): ' + fd.pn.map(function (r) { return (r.to === fd.day ? 'с ' + dateRu(r.from).slice(0, 5) : span(r)) + days(r.n); }).join('; ') + (has(fd.full) ? '; полностью энтерально с ' + dateRu(fd.full).slice(0, 5) : '') + '.');
     var w = list((ctx.weights || []).map(function (x) { return x.day && x.w ? dateRu(x.day) + ' – ' + x.w + ' г' : null; }));
-    parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? (has(ctx.weightFrom) ? '; последняя ' + ctx.weight + ' г (от ' + dateRu(ctx.weightFrom) + ')' : '; текущая ' + ctx.weight + ' г') : '') + '.');
+    parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? (has(ctx.weightFrom) ? '; последняя ' + ctx.weight + ' г (от ' + dateRu(ctx.weightFrom) + ')' : '; текущая ' + ctx.weight + ' г') : '') + (ctx.gain ? '; за неделю ' + (ctx.gain.rate > 0 ? '+' : ctx.gain.rate < 0 ? '−' : '') + Math.abs(ctx.gain.rate) + ' г/кг/сут' : '') + '.');
     var labs = entries.filter(function (e) { return e.f && (has(e.f.labs) || has(e.f.instr)); }).map(function (e) { return dateRu(e.at) + ': ' + [e.f.labs, e.f.instr].filter(has).join('; '); });
     parts.push('Обследования (по записям):\n' + (labs.length ? labs.join('\n') : BLANK));
     var ord = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose].filter(has).join(' ') + (x.day ? ', ' + nth(x.day) + ' сутки' : ''); }));
@@ -6662,6 +6670,61 @@ function courseStart(archive, day, x, who, starts) {
     if (own(q.starts) && own(q.starts) <= d) return own(q.starts);
   }
   return first;
+}
+// Листы этого ребёнка по порядку до дня day включительно. Лист другого ребёнка на той же койке не берётся.
+function ownSheets(archive, day, who) {
+  const norm = s => String(s ?? '').trim().toLowerCase();
+  return Object.keys(archive?.days || {}).filter(d => d <= day && archive.days[d]?.f && ['card','name','bd'].every(k => norm(archive.days[d].f[k]) === norm(who[k]))).sort().map(d => [d, archive.days[d]]);
+}
+// Подряд идущие дни. Не больше двух пропущенных листов отрезок не прерывают, лист без признака прерывает.
+function sheetRuns(sheets, has) {
+  const runs = []; let cur = null, prev = '';
+  for (const [d, q] of sheets) {
+    const v = has(q);
+    if (v === null) continue; // за этот день расчёта нет: ни да, ни нет
+    if (cur && (!v || dayNumber(prev, d) > 4)) cur = null;
+    if (v) { if (cur) cur.to = d; else runs.push(cur = {from: d, to: d}); }
+    prev = d;
+  }
+  return runs.map(r => ({...r, n: dayNumber(r.from, r.to)}));
+}
+// Законченные курсы противомикробных препаратов: были в листах, в листе за day их уже нет.
+function pastCourses(archive, day, who) {
+  const norm = s => String(s ?? '').trim().toLowerCase(), sheets = ownSheets(archive, day, who), names = new Map();
+  if (!sheets.length || sheets.at(-1)[0] !== day) return [];
+  for (const [, q] of sheets) for (const r of q.records || []) if (r.state !== 'dup' && COURSE.test(r.name || '')) names.set(norm(r.name), r.name);
+  const out = [];
+  for (const [key, name] of names) {
+    let after = '';
+    for (const r of sheetRuns(sheets, q => (q.records || []).some(x => x.state !== 'dup' && norm(x.name) === key))) {
+      // Дата начала, которую указал врач: курс мог начаться до первого листа.
+      const own = archive.days[r.to].starts?.[key], from = /^\d{4}-\d\d-\d\d$/.test(own || '') && own <= r.to && own > after ? own : r.from;
+      after = r.to;
+      if (r.to < day) out.push({name, from, to: r.to, n: dayNumber(from, r.to)});
+    }
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name));
+}
+// Дни парентерального питания (в расчёте есть аминокислоты или жиры) и первый день на полном энтеральном: инфузии нет
+// и энтерально не меньше 75% потребности во всех следующих листах.
+function feedingHistory(archive, day, who) {
+  const num = v => Number(String(v ?? '').trim().replace(',', '.')) || 0, sheets = ownSheets(archive, day, who);
+  const part = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? ((540 - m[1] * 60 - m[2] + 1440) % 1440 || 1440) / 1440 : 1; };
+  const pn = q => q.nutrition ? q.nutrition.aa > 0 || q.nutrition.fat > 0 : null;
+  const full = q => !q.nutrition ? null : !Object.values(q.nutrition).some(v => v > 0) && num(q.f.enteral) >= .75 * num(q.f.total) * num(q.f.weight) / 1000 * part(q.admitTime) - 1e-9 && num(q.f.enteral) > 0;
+  const last = sheetRuns(sheets, full).at(-1), known = sheets.filter(([, q]) => q.nutrition).at(-1);
+  const runs = sheetRuns(sheets, pn);
+  return {pn: runs, full: last && runs.length && known && last.to === known[0] ? last.from : ''};
+}
+// Прибавка за неделю, г/кг/сут, по двум измерениям с разницей 5–7 дней. До 4-х суток жизни масса физиологически падает,
+// поэтому такое измерение началом отсчёта не берётся.
+function weekGain(days, day, weight, dol) {
+  if (!(weight > 0) || !Number.isFinite(Date.parse(day))) return null;
+  for (const span of [7, 6, 5]) {
+    const from = new Date(Date.parse(day) - span * 86400000).toISOString().slice(0, 10), w = Number(days?.[from]?.w);
+    if (w > 0) return dol > 0 && dol - span < 4 ? null : {from, w, span, rate: Math.round(1000 * Math.log(weight / w) / span)};
+  }
+  return null;
 }
 // Единственная операция перехода между соседними сменами для браузера и сервера.
 // parts: текущая карта, архив смен, история измерений. Оригиналы не меняются.
@@ -7235,6 +7298,19 @@ function eachBed(beds,fn){
  }
  return out;
 }
+// Заготовка на смену: объёмы берутся из клеток тех же листов, что печатаются, и складываются.
+const PREP=[['AW24','Глюкоза','g10'],['AW31','Глюкоза','g40'],['AW25','Вода'],['AW26','Аминовен','aa'],['AW27','Кальций','ca'],['AW28','NaCl','na'],['AW29','KCl','k'],['AW30','Магний','mg'],['AW37','Смофлипид','fat']].map(([c,t,k])=>[c,t+(k?' '+String(RULES.sol.pct[k]).replace('.',',')+'%':'')]);
+let prepOn=false;
+function prepRow(b,name,sheet,edited){
+ return {b,name,edited,v:PREP.map(([c])=>{const t=(sheet.querySelector('[data-c="'+c+'"]')?.textContent||'').trim();return /^0([.,]0*)?$/.test(t)?'':t})};
+}
+function prepPage(rows){
+ rows=rows.filter(r=>r.v.some(Boolean));if(!rows.length)return '';
+ const cols=PREP.map((c,i)=>i).filter(i=>rows.some(r=>r.v[i])),num=t=>/^\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):NaN;
+ const sum=i=>{const a=rows.map(r=>r.v[i]).filter(Boolean),ok=a.map(num).filter(Number.isFinite);return f(ok.reduce((s,x)=>s+Math.round(x*1e4),0)/1e4,2)+(ok.length<a.length?' + ?':'')};
+ return '<div class="sheet ss-prep"><h2>Заготовка на смену '+dayDm(today())+' 09:00 – '+dayDm(addDate(today(),1))+' 09:00, мл</h2><p>Сумма по напечатанным листам, без запаса.'+(rows.some(r=>r.edited)?' * Лист исправлен вручную, сверьте.':'')+'</p><table><thead><tr><th>Койка</th><th>Ребёнок</th>'+cols.map(i=>'<th>'+PREP[i][1]+'</th>').join('')+'</tr></thead><tbody>'+
+  rows.map(r=>'<tr><td>'+esc(r.b)+(r.edited?' *':'')+'</td><td>'+esc(r.name)+'</td>'+cols.map(i=>'<td>'+esc(r.v[i])+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td colspan="2">Всего</td>'+cols.map(i=>'<td>'+sum(i)+'</td>').join('')+'</tr></tfoot></table></div>';
+}
 function sheetsScan(){
  const beds=bedIds.filter(b=>{const x=bedGet(b);return x?.f&&x.day&&x.day<=today()});
  return eachBed(beds,sheetState).sort((a,b)=>a.b-b.b);
@@ -7256,20 +7332,20 @@ function openSheets(note=''){
  };
  dlg.innerHTML='<h3 id="ss-title">Печать листов назначений</h3><p id="ss-note" role="status">'+esc(note||'Отметьте листы, которые вы проверили. Печать подтверждает сверку переноса и замечаний.')+'</p>'+
   '<div class="ss-list">'+(rows.map(line).join('')||'<p style="padding:10px">Нет карт за сегодня.</p>')+'</div>'+
-  '<div class="ss-foot"><button type="button" data-ss-all>Отметить все без замечаний</button><label class="chk"><input type="checkbox" id="ss-mon"'+($('prn-mon').checked?' checked':'')+'> С мониторингом</label><span class="sp"></span><button type="button" data-ss-close>Отмена</button><button type="button" class="main" id="ss-go"></button></div>';
+  '<div class="ss-foot"><button type="button" data-ss-all>Отметить все без замечаний</button><label class="chk"><input type="checkbox" id="ss-mon"'+($('prn-mon').checked?' checked':'')+'> С мониторингом</label><label class="chk"><input type="checkbox" id="ss-prep"'+(prepOn?' checked':'')+'> Заготовка на смену</label><span class="sp"></span><button type="button" data-ss-close>Отмена</button><button type="button" class="main" id="ss-go"></button></div>';
  const box=b=>dlg.querySelector('[data-ss="'+b+'"]'),chosen=()=>rows.filter(r=>box(r.b).checked);
  const count=()=>{const k=chosen().length;$('ss-go').textContent='Печать · '+k;$('ss-go').disabled=!k};
  dlg.addEventListener('change',e=>{e.stopPropagation();count()});
  dlg.onclick=e=>{
   if(e.target.closest('[data-ss-close]'))dlg.close();
   else if(e.target.closest('[data-ss-all]')){for(const r of rows)if(!r.why&&!r.blocks.length)box(r.b).checked=true;count()}
-  else if(e.target.id==='ss-go'&&e.isTrusted)printSheets(chosen(),$('ss-mon').checked,dlg);
+  else if(e.target.id==='ss-go'&&e.isTrusted){prepOn=$('ss-prep').checked;printSheets(chosen(),$('ss-mon').checked,dlg,prepOn)}
  };
  dlg.onclose=()=>dlg.remove();
  document.body.append(dlg);count();dlg.showModal();
 }
 // Перед печатью каждая карта проверяется ещё раз. Если хоть одна изменилась или не сохранилась, не печатается ничего.
-function printSheets(rows,withMon,dlg){
+function printSheets(rows,withMon,dlg,withPrep=false){
  const bad=[],pages=[],by=Object.fromEntries(rows.map(r=>[r.b,r]));
  if(workDay!==activeShift()){dlg.close();checkDay();return}
  const same=r=>prnSig()===r.sig&&prnWhoNow()===r.who;
@@ -7279,13 +7355,13 @@ function printSheets(rows,withMon,dlg){
    const from=carryFrom;carryFrom='';render();
    if(!same(by[b])||!bedSave(true)){carryFrom=from;render();bad.push(b);return}
   }
-  pages.push({b,rx:now.edited?$('prn-sheet').innerHTML:calcSheet.innerHTML,mon:now.edited?$('prn-monsheet').innerHTML:$('monsheet').innerHTML});
+  pages.push({b,prep:prepRow(b,now.name,now.edited?$('prn-sheet'):calcSheet,now.edited),rx:now.edited?$('prn-sheet').innerHTML:calcSheet.innerHTML,mon:now.edited?$('prn-monsheet').innerHTML:$('monsheet').innerHTML});
  }));
  for(const r of res)if(r?.failed)bad.push(r.b);
  dlg.close();
  if(bad.length||pages.length!==rows.length){openSheets('Не напечатано: карта койки '+bad.join(', ')+' изменилась или не сохранилась. Проверьте список ещё раз.');return}
  const host=$('shift-sheets');
- host.innerHTML=pages.sort((a,b)=>a.b-b.b).map(p=>'<div class="sheet ss-rx" data-bed="'+esc(p.b)+'">'+p.rx+'</div>'+(withMon?'<div class="sheet ss-mon">'+p.mon+'</div>':'')).join('');
+ host.innerHTML=pages.sort((a,b)=>a.b-b.b).map(p=>'<div class="sheet ss-rx" data-bed="'+esc(p.b)+'">'+p.rx+'</div>'+(withMon?'<div class="sheet ss-mon">'+p.mon+'</div>':'')).join('')+(withPrep?prepPage(pages.map(p=>p.prep)):'');
  host.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
  host.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
  host.querySelectorAll('.pz').forEach(e=>e.style.zoom='');
@@ -7585,7 +7661,7 @@ function deskUpdate(){
   const name=row.cells[0].textContent;
   return {name,amount:name==='Основной раствор'?r.mainMl:r.ml?.fat,rate:row.querySelector('td:last-child b').textContent.replace(/ мл.ч$/,'')};
  });
- const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight,o.bw);
+ const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight,o.bw),gain=gainNow();
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
  const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
@@ -7596,7 +7672,7 @@ function deskUpdate(){
  warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
  span&&npButton('period','Период '+esc(span)+' – 09:00','np-note')].filter(Boolean).join('');
  const food=npFood(r,flows);
- const mass='<section class="np-panel np-mass">'+npHead('chart','Масса за 7 дней',npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+(graph.mark?'<div class="np-mark"><span class="np-star">'+neoUI.icon('star',14)+esc(graph.mark)+'</span></div>':'')+graph.chart+'</section>';
+ const mass='<section class="np-panel np-mass">'+npHead('chart','Масса за 7 дней'+(gain?'<small class="np-gain">'+esc(gain)+'</small>':''),npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+(graph.mark?'<div class="np-mark"><span class="np-star">'+neoUI.icon('star',14)+esc(graph.mark)+'</span></div>':'')+graph.chart+'</section>';
  const meds='<section class="np-panel">'+npHead('med','Препараты','<div class="np-line">'+npButton('add','+ Добавить')+npButton('schedule','По часам →')+'</div>')+npMeds(list,true)+'</section>';
  const kos='<section class="np-panel">'+npHead('flask','КОС',npButton('gas','Все пробы →'))+'<div class="np-pad" id="desk-sample"></div></section>';
  const meaningful=o.weight||list.length||samples.length||o.name||o.card||carryFrom;
@@ -8903,11 +8979,13 @@ function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[
  const dots=pts.map(p=>`<g><title>${dm(p.s)}: ${fv(p.v)} ${unit}</title><circle class="hh" cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="10"/><circle class="hp" cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4"/></g>`).join('');
  const xl=`<text x="${L}" y="${H-6}">${dm(pts[0].s)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${dm(pts[pts.length-1].s)}</text>`;
  return `<svg viewBox="0 0 ${W} ${H}" role="img">${grid}${refl}${line}${dots}${xl}</svg>`}
-function histHtml(h,bw){if(!h||!h.days)return '';const ks=Object.keys(h.days).sort();if(ks.length<HIST_MIN)return '';
+// Недельная прибавка открытой карты: только если масса измерена в этот день.
+function gainNow(){const h=bedCur?histGet(bedCur):null,g=h&&h.card===$('card').value.trim()?weekGain(h.days,bedView||today(),weightFrom?0:n($('weight').value),n($('dol').value)):null;return g?(g.rate>0?'+':g.rate<0?'−':'')+Math.abs(g.rate)+' г/кг/сут':''}
+function histHtml(h,bw,gain=''){if(!h||!h.days)return '';const ks=Object.keys(h.days).sort();if(ks.length<HIST_MIN)return '';
  const day=s=>Math.round(new Date(s+'T00:00')/864e5),mk=k=>ks.filter(s=>h.days[s][k]>0).map(s=>({s,d:day(s),v:h.days[s][k]}));
- const w=mk('w'),t=mk('t'),last=a=>a.length?a[a.length-1]:null,fig=(cap,a,ref,unit,dec)=>a.length>=2?`<figure><figcaption>${cap}${last(a)?`: сейчас ${String(last(a).v).replace('.',',')} ${unit}`:''}${ref>0?` · пунктир: при рождении ${String(ref).replace('.',',')} ${unit}`:''}</figcaption>${histSvg(a,ref,unit,dec)}</figure>`:'';
+ const w=mk('w'),t=mk('t'),last=a=>a.length?a[a.length-1]:null,fig=(cap,a,ref,unit,dec)=>a.length>=2?`<figure><figcaption>${cap}${last(a)?`: сейчас ${String(last(a).v).replace('.',',')} ${unit}`:''}${gain&&unit==='г'?` · за неделю ${gain}`:''}${ref>0?` · пунктир: при рождении ${String(ref).replace('.',',')} ${unit}`:''}</figcaption>${histSvg(a,ref,unit,dec)}</figure>`:'';
  return fig('Масса, г',w,bw>0?bw:0,'г',0)+fig('ФПЖ, мл/кг/сут',t,0,'мл/кг/сут',0)}
-function histRender(){const el=$('hist');if(!el)return;const htm=bedCur?histHtml(histGet(bedCur),n($('bw').value)):'';el.innerHTML=htm;el.hidden=!htm}
+function histRender(){const el=$('hist');if(!el)return;const htm=bedCur?histHtml(histGet(bedCur),n($('bw').value),gainNow()):'';el.innerHTML=htm;el.hidden=!htm}
 
 // ── Анализы: только сигналы врачу, без доз. Пороги: гипогликемия — GLU_HYPO_MMOL (допущение разработчика, electrolytes.js); глюкоза >8 «избегать», >10 повторно — решение врача о снижении СУГ (КП РК ПП 2023);
 // калий <3,5 и <1,5 (ANMF); натрий 135–145 — порог отделения (врач, 12.12.2026). Кальций и высокий калий: порогов нет, не оцениваются. Подтверждено врачом 12.12.2026.
@@ -9700,13 +9778,20 @@ function diarySupport(b,x){
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
  return e?NeoDiary.MODE_SHORT[e.f.resp.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':'';
 }
+// Для эпикриза: законченные курсы, дни ПП и прибавка за неделю из сохранённых листов этого ребёнка.
+function dyPast(ctx,day){
+ const b=DY.b,a=daysGet(b),who={card:dyV('card'),name:dyV('name'),bd:dyV('bd')};let now=null;
+ try{if(day===today()&&b===bedCur&&!bedView)now=bedCollect()}catch(e){}
+ const arch={days:{...(a?.days||{}),...(now?{[day]:now}:{})}},h=histGet(b),w=arch.days[day];
+ return {past:pastCourses(arch,day,who),feed:{...feedingHistory(arch,day,who),day},gain:h&&w&&h.card===who.card?weekGain(h.days,day,weightSince(w,b)?0:n(w.f?.weight),NeoDiary.dayOfLife(ctx.bd,day)||0):null};
+}
 const dyGetP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 function dySetP(o,p,v){const ks=p.split('.');let x=o;for(const k of ks.slice(0,-1)){if(x[k]==null||typeof x[k]!=='object')x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
 function dySel(){const s=DY.store;if(!s||!DY.sel)return null;if(DY.sel.type==='entry')return s.entries.find(e=>e.id===DY.sel.id)||null;if(DY.sel.type==='doc')return s.docs.find(d=>d.id===DY.sel.id)||null;if(DY.sel.type==='epi')return (s.epi||[]).find(d=>d.id===DY.sel.id)||null;return null}
 function dyCompose(x){
  const ctx=dyCtx(x.shift||NeoDiary.shiftOf(x.at));
  if(DY.sel?.type==='doc')return NeoDiary.composeProtocol(x,ctx);
- if(DY.sel?.type==='epi')return NeoDiary.composeEpicrisis(x.kind,DY.store,ctx,x.at);
+ if(DY.sel?.type==='epi')return NeoDiary.composeEpicrisis(x.kind,DY.store,{...ctx,...dyPast(ctx,NeoDiary.shiftOf(x.at))},x.at);
  if(x.kind==='primary')return NeoDiary.composePrimary(x,ctx);
  return NeoDiary.composeDiary(x,ctx,NeoDiary.prevEntry(DY.store,x.at,x.id))}
 // Подтверждённый текст не пересобирается: меняется только после «Исправить» (запись снова становится черновиком).

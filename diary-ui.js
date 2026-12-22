@@ -47,13 +47,20 @@ function diarySupport(b,x){
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
  return e?NeoDiary.MODE_SHORT[e.f.resp.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':'';
 }
+// Для эпикриза: законченные курсы, дни ПП и прибавка за неделю из сохранённых листов этого ребёнка.
+function dyPast(ctx,day){
+ const b=DY.b,a=daysGet(b),who={card:dyV('card'),name:dyV('name'),bd:dyV('bd')};let now=null;
+ try{if(day===today()&&b===bedCur&&!bedView)now=bedCollect()}catch(e){}
+ const arch={days:{...(a?.days||{}),...(now?{[day]:now}:{})}},h=histGet(b),w=arch.days[day];
+ return {past:pastCourses(arch,day,who),feed:{...feedingHistory(arch,day,who),day},gain:h&&w&&h.card===who.card?weekGain(h.days,day,weightSince(w,b)?0:n(w.f?.weight),NeoDiary.dayOfLife(ctx.bd,day)||0):null};
+}
 const dyGetP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 function dySetP(o,p,v){const ks=p.split('.');let x=o;for(const k of ks.slice(0,-1)){if(x[k]==null||typeof x[k]!=='object')x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
 function dySel(){const s=DY.store;if(!s||!DY.sel)return null;if(DY.sel.type==='entry')return s.entries.find(e=>e.id===DY.sel.id)||null;if(DY.sel.type==='doc')return s.docs.find(d=>d.id===DY.sel.id)||null;if(DY.sel.type==='epi')return (s.epi||[]).find(d=>d.id===DY.sel.id)||null;return null}
 function dyCompose(x){
  const ctx=dyCtx(x.shift||NeoDiary.shiftOf(x.at));
  if(DY.sel?.type==='doc')return NeoDiary.composeProtocol(x,ctx);
- if(DY.sel?.type==='epi')return NeoDiary.composeEpicrisis(x.kind,DY.store,ctx,x.at);
+ if(DY.sel?.type==='epi')return NeoDiary.composeEpicrisis(x.kind,DY.store,{...ctx,...dyPast(ctx,NeoDiary.shiftOf(x.at))},x.at);
  if(x.kind==='primary')return NeoDiary.composePrimary(x,ctx);
  return NeoDiary.composeDiary(x,ctx,NeoDiary.prevEntry(DY.store,x.at,x.id))}
 // Подтверждённый текст не пересобирается: меняется только после «Исправить» (запись снова становится черновиком).
