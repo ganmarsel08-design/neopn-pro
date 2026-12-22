@@ -177,5 +177,16 @@ t('нет № карты для сравнения, а фамилия друга
   assert.ok(!D.adopt(mk('', 'Тестовый  ё'), '', 'тестовый е').ask, 'регистр, пробелы и ё не считаются другой фамилией');
   assert.ok(!D.adopt(D.newStore('', 'Тестовый А'), 'Т-5', 'Другой Б').ask, 'пустой дневник — спрашивать не о чем');
 });
+t('масса: перенесённая пишется с датой взвешивания, без сегодняшней не подставляется масса при рождении', () => {
+  const now = D.nowIso(), day = now.slice(0, 10), y = D.addDays(day, -1);
+  const base = Object.assign({}, ctx, { bd: D.addDays(day, -9), weights: [{ day: y, w: 1500 }], weightPrev: 1500, weight: 1500 });
+  const e = Object.assign(D.makeEntry(day, '', now), { f: { full: true } }), txt = (c) => D.composeDiary(e, c, null);
+  assert.match(txt(Object.assign({}, base, { weightFrom: y })), new RegExp('Масса тела 1500 г \\(от ' + D.dateRu(y).replace(/\./g, '\\.') + '\\)\\.'));
+  assert.ok(!/за сутки/.test(txt(Object.assign({}, base, { weightFrom: y }))));
+  assert.match(txt(Object.assign({}, base, { weight: 1520 })), /Масса тела 1520 г \(за сутки \+20 г\)\./);
+  assert.ok(!/Масса тела/.test(txt(Object.assign({}, base, { weight: '' }))), 'масса не введена — строки нет');
+  const ep = D.composeEpicrisis('e10', D.newStore(), Object.assign({}, base, { weightFrom: y }), now);
+  assert.ok(!/текущая 1500/.test(ep) && /последняя 1500 г \(от /.test(ep), ep);
+});
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);

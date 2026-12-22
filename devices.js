@@ -11,7 +11,7 @@
  <button id="link-stop">Отключить всех</button>
  <output id="link-status" role="status"></output><div id="link-remote"></div>
  <details id="link-backup"><summary>Зашифрованная копия всех коек</summary>
- <p>На доверенном устройстве центра. Входят сохранённые карточки и история. Правки только на бланке в копию не входят. Храните пароль отдельно.</p>
+ <p>На доверенном устройстве центра. Входят сохранённые карточки, история и дневники. Правки только на бланке в копию не входят. Храните пароль отдельно.</p>
  <label>Пароль для файла, от 12 символов<input type="password" id="link-pass" autocomplete="new-password"></label>
  <button id="link-export">Сохранить копию</button>
  <label>Восстановить из своей копии<input id="link-file" type="file" accept=".neopn"></label>
@@ -38,17 +38,27 @@
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
  };
  const snapshot=()=>Object.fromEntries(bedIds.map(b=>[b,bedBundle(b)]).filter(([,v])=>v.some(Boolean)));
- const flush=()=>{if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error()}};
+ const flush=()=>{if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error()}if(typeof diaryFlush==='function')diaryFlush()};
+ // Дневники (если в этой сборке они есть) входят в копию: формат NPN2 = {v:2,beds,diary}.
+ // Без дневников файл пишется в прежнем формате NPN1 — его открывает и NeoPN без дневников.
+ const hasDiary=()=>typeof diaryKey==='function'&&typeof DIARY_ARCH==='string';
+ const diarySnap=()=>{
+  if(!hasDiary())return null;
+  const beds={};for(const b of bedIds){const v=localStorage.getItem(diaryKey(b));if(v)beds[b]=v}
+  const archive=localStorage.getItem(DIARY_ARCH),doctor=localStorage.getItem(DIARY_DOC);
+  return Object.keys(beds).length||archive?{beds,archive,doctor}:null;
+ };
+ const okStore=v=>{const x=parseSafe(v);return x&&typeof x==='object'&&Array.isArray(x.entries)&&Array.isArray(x.docs)};
  el('export').onclick=async()=>{
   try{
-   flush();const data=snapshot();
-   if(!Object.keys(data).length)return result('Нет сохранённых записей.');
+   flush();const data=snapshot(),dy=diarySnap();
+   if(!Object.keys(data).length&&!dy)return result('Нет сохранённых записей.');
    const salt=bytes(16),iv=bytes(12),key=await fileKey(salt);
-   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(data)));
+   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(dy?{v:2,beds:data,diary:dy}:data)));
    const a=document.createElement('a');a.download='NeoPN-'+today()+'.neopn';
-   a.href=URL.createObjectURL(new Blob(['NPN1',salt,iv,cipher],{type:'application/octet-stream'}));
+   a.href=URL.createObjectURL(new Blob([dy?'NPN2':'NPN1',salt,iv,cipher],{type:'application/octet-stream'}));
    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-   result('Копия подготовлена. Коек с данными — '+Object.keys(data).length+'. Проверьте загрузку файла.');
+   result('Копия подготовлена. Коек с данными — '+Object.keys(data).length+(dy?', дневников — '+Object.keys(dy.beds).length+(dy.archive?', архив дневников':'')+'. Такую копию открывает только NeoPN с Дневниками':'')+'. Проверьте загрузку файла.');
   }catch{result('Не удалось сделать копию. Проверьте пароль, свободное место и сохранение карты.')}
  };
  function parseSafe(text){
@@ -61,9 +71,16 @@
   try{
    const file=el('file').files[0];if(!file||file.size>24*1024*1024)throw Error();
    const buf=new Uint8Array(await file.arrayBuffer());
-   if(dec.decode(buf.slice(0,4))!=='NPN1')throw Error();
+   const magic=dec.decode(buf.slice(0,4));if(magic==='NPN2'&&!hasDiary())return result('Это копия NeoPN с дневниками. Восстановите её там.');if(magic!=='NPN1'&&magic!=='NPN2')throw Error();
    const key=await fileKey(buf.slice(4,20)),iv=buf.slice(20,32);
-   const data=parseSafe(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,buf.slice(32))));
+   const raw=parseSafe(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,buf.slice(32))));
+   let data=raw,dy=null;
+   if(magic==='NPN2'){
+    if(!raw||raw.v!==2||!raw.beds||typeof raw.beds!=='object'||!raw.diary||typeof raw.diary!=='object')throw Error();
+    data=raw.beds;dy=raw.diary;
+    for(const [b,v] of Object.entries(dy.beds||{}))if(!bedIds.includes(b)||typeof v!=='string'||!okStore(v))throw Error();
+    if(dy.archive!=null&&(typeof dy.archive!=='string'||!Array.isArray(parseSafe(dy.archive))))throw Error();
+   }
    flush();const map={},skip=[];
    for(const [b,parts] of Object.entries(data)){
     if(!bedIds.includes(b)||!Array.isArray(parts)||parts.length!==3)throw Error();
@@ -79,8 +96,17 @@
    if(!confirm('Восстановить записи из доверенной копии отделения на койки '+ids.join(', ')+'?'+note))return;
    if(ids.some(b=>bedBundle(b).some(Boolean)))return result('Данные изменились. Повторите восстановление.');
    replaceBundles(map);carryLocal(today());
+   // Дневники — только для восстановленных коек и только если своих записей там нет; архив дополняется.
+   let nd=0,na=0;
+   if(dy){
+    for(const b of ids){const v=(dy.beds||{})[b];if(v&&!localStorage.getItem(diaryKey(b))){localStorage.setItem(diaryKey(b),v);nd++}}
+    if(dy.archive){const mine=parseSafe(localStorage.getItem(DIARY_ARCH)||'[]'),id=a=>[a.archivedAt,a.card,a.name].join('|'),have=new Set(mine.map(id));
+     const add=parseSafe(dy.archive).filter(a=>a&&typeof a==='object'&&!have.has(id(a)));na=add.length;
+     if(na)localStorage.setItem(DIARY_ARCH,JSON.stringify(mine.concat(add).sort((x,y)=>String(y.archivedAt).localeCompare(String(x.archivedAt))).slice(0,200)))}
+    if(dy.doctor&&!localStorage.getItem(DIARY_DOC))localStorage.setItem(DIARY_DOC,String(dy.doctor));
+   }
    if(map[bedCur])bedOpen(bedCur,true);
-   wardBeds();shiftRender();result('Восстановлено коек — '+ids.length+'.'+note);
+   wardBeds();shiftRender();result('Восстановлено коек — '+ids.length+(dy?', дневников — '+nd+(na?', в архив дневников — '+na:''):'')+'.'+note);
   }catch{result('Не удалось восстановить. Проверьте файл, пароль и свободное место.')}
  };
  const peers=new Set();

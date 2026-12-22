@@ -114,7 +114,7 @@ function run(test) {
   test('сводка смены: строка койки из сохранённого ввода, день жизни по дате рождения, старые данные помечены', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
     const src = ui.match(/const SHIFT_ACC=[^\n]*\n/)[0] + ui.match(/function shiftRow\([^]*?\n(?=function )/)[0] + ui.match(/const bedDays=[^\n]*\n/)[0];
-    const vm = require('node:vm'), cx = { NAZ: N.NAZ, n: (v) => Number(String(v).replace(',', '.')) || 0, esc: (t) => String(t).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';') };
+    const vm = require('node:vm'), cx = { NAZ: N.NAZ, n: (v) => Number(String(v).replace(',', '.')) || 0, esc: (t) => String(t).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), weightSince: (x) => x.weightFrom || '', dayDm: (s) => s.split('-').reverse().slice(0, 2).join('.') };
     vm.runInNewContext(src + ';this.shiftRow=shiftRow', cx);
     const x = { day: '2026-12-11', access: 'central', f: { name: 'Тестова', card: '12', bd: '2026-12-01', ga: '30', gad: '2', bw: '1400', weight: '1350', total: '140', enteral: '24', milk: 'Гр.молоко' },
       naz: { ampi: { on: true }, genta: { on: false } }, inf: [{ name: 'Глюкоза 10%', rate: '1.5' }] };
@@ -124,6 +124,7 @@ function run(test) {
     assert.ok(!r.html.includes('Гентамицин'));
     r = cx.shiftRow('5', x, '2026-12-12'); assert.equal(r.old, true); assert.ok(r.html.includes('>12<') && r.html.includes('не сегодня'));
     r = cx.shiftRow('6', { day: '2026-12-10', f: { dol: '3' }, naz: {}, inf: [] }, '2026-12-12'); assert.ok(r.html.includes('>5<'));
+    assert.ok(cx.shiftRow('5', { ...x, weightFrom: '2026-12-10' }, '2026-12-11').html.includes('1350<br>от 10.12'), 'перенесённая масса подписана днём взвешивания');
     assert.match(ui, /<button id="tab-shift">/); assert.match(ui, /if\(k==='shift'\)shiftRender\(\)/);
   });
 

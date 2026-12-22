@@ -45,12 +45,53 @@ function checkDay(){
  carryLocal(td);
  switchWorkDay(td);
 }
+// День, когда ребёнка взвесили, если масса в карте перенесена с прошлой смены. Пусто: масса введена за этот день.
+// У карт, перенесённых прежней версией, пометки нет: смотрим, совпадает ли масса с листом, из которого шёл перенос.
+function weightSince(x,b){
+ const w=String(x?.f?.weight??'').trim();
+ if(!w)return '';
+ if(x.weightFrom!==undefined)return x.weightFrom;
+ return x.carryFrom&&x.day===today()&&String(daysGet(b)?.days?.[x.carryFrom]?.f?.weight??'').trim()===w?x.carryFrom:'';
+}
+const weightTitle=()=>bedView&&!weightFrom?'Масса за день':weightFrom?'Масса от '+dayDm(weightFrom):'Масса сегодня';
+function weightNote(){
+ if(!$('weight').value.trim())weightFrom='';
+ $('weight-from').hidden=!weightFrom;
+ $('weight-day').textContent=weightFrom?'от '+dayDm(weightFrom):'';
+}
 function previousDose(x,previous){
  if(!carryFrom||!bedCur)return '';
  const old=previous?.find(r=>r.key===x.key);
  if(!old||old.dose===x.dose&&old.times===x.times&&old.prep===x.prep)return '';
  return '<div class="previous-dose">Было '+esc(dayDm(carryFrom))+' · '+esc([old.dose,old.times?old.times+' р/сут':'',old.prep].filter(Boolean).join(' · '))+'</div>';
 }
+// Интервал назначает врач: схема предлагает 36–48 ч, но препарат могут вводить и раз в 24 ч.
+// Выбор хранится по строке назначения и переносится на следующую смену вместе с ней.
+const intervals=Object.create(null),INTERVALS=[24,36,48,72,84];
+const everyText=h=>h===84?'2 раза в неделю':'каждые '+f(h,1)+' ч';
+function ownInterval(x){
+ if(x.schemeH!==undefined)return; // строка уже обработана
+ x.schemeH=x.kind==='bolus'?rareHours(x):0;
+ const h=intervals[x.key];
+ if(!INTERVALS.includes(h)||x.kind!=='bolus'||x.times>1)return;
+ x.longH=h>24?h:undefined;x.intervalH=h===84?undefined:h;
+ x.dose=String(x.dose||'').replace(/(каждые [\d,]+ ч|2 раза в неделю)$/,everyText(h));
+ if(h===24&&x.note)x.note=x.note.replace(/введение не каждый день: [^;]*(; )?/,'')||undefined;
+}
+function intervalField(x){
+ const own=intervals[x.key];
+ if(!x.schemeH&&!own)return '';
+ const opt=(v,t,on)=>'<option value="'+v+'"'+(on?' selected':'')+'>'+t+'</option>';
+ return '<label class="rare-int">Вводить <select data-interval="'+esc(x.key)+'" aria-label="Интервал введения · '+esc(x.name)+'">'+
+  opt('',(x.schemeH?everyText(x.schemeH)+' · ':'')+'по схеме',!own)+
+  INTERVALS.filter(h=>h!==x.schemeH||h===own).map(h=>opt(h,everyText(h),h===own)).join('')+'</select></label>';
+}
+// На стадии захвата: общий обработчик формы перерисовывает строку раньше, чем сработает change.
+document.addEventListener('input',e=>{
+ const key=e.target.dataset?.interval;if(key===undefined)return;
+ if(e.target.value)intervals[key]=Number(e.target.value);else delete intervals[key];
+ e.stopPropagation();render();bedQ();
+},true);
 // Интервал больше суток (гентамицин 36–48 ч, флуконазол 2 раза в неделю): время прошлого введения берётся из прежних листов койки.
 // Это время, назначенное в листе. Фактическое введение программа не знает.
 function setRare(x){
@@ -76,7 +117,7 @@ function kzLocal(){return new Date(Date.now()+5*3600000).toISOString().slice(0,1
 function activeShift(){return kzLocal().slice(0,10)}
 function addDate(iso,n){return new Date(Date.parse(iso+'T00:00Z')+86400000*n).toISOString().slice(0,10)}
 const today=()=>workDay;
-let workDay=activeShift(), calendarDay='', carryFrom='', samples=[], periodCounts={};
+let workDay=activeShift(), calendarDay='', carryFrom='', weightFrom='', samples=[], periodCounts={};
 const calendarMarkup=`<button type="button" data-step="-1" aria-label="Предыдущий день">‹</button><input type="date" aria-label="Дата назначений"><button type="button" data-step="1" aria-label="Следующий день">›</button><button type="button" data-step="0">Сегодня</button>`;
 function calRecord(b){
  const x=bedGet(b);
@@ -325,7 +366,7 @@ function copyArchivedOrders(){
  const day=bedView;
  dayLoad('');
  const merged=bedCollect();
- for(const k of ['naz','men','manual','advanced','ino','clocks','counts'])merged[k]=old[k];
+ for(const k of ['naz','men','manual','advanced','ino','clocks','counts','intervals'])merged[k]=old[k];
  merged.carryFrom=day;merged.periodCounts={};merged.clocks=dropRareClocks(old.clocks,old.records);
  bedBusy=true;
  try{clearAll();bedApply(merged,true);render();syncInoW();inoRender()}finally{bedBusy=false}
@@ -375,4 +416,103 @@ function initMobileCards(){
  $('card-prev').onclick=()=>step(-1);
  $('card-next').onclick=()=>step(1);
  $('card-jump').onchange=e=>open(e.target.value);
+}
+
+// ── Печать листов назначений всей смены: список коек с готовностью, печать отмеченных подряд.
+// Лист каждой койки строит тот же расчёт, что и в карте: карты открываются по очереди, затем возвращается исходная.
+let sheetsHold=false;
+function sheetState(b){
+ const day=bedGet(b)?.day,late=!!(last?.o?.periodErrors?.length||last?.o?.admitTime&&(last.r.errors||last.r.error||last.r.noFit));
+ const stale=!!prnEd&&(prnSrc!==prnSig()||prnWho!==prnWhoNow());
+ const why=day!==today()?'Данные от '+dayDm(day)+'. Откройте карту.':stale?'Расчёт изменился после ручных правок листа. Откройте карту.':late||!calcSheet.firstChild?(prnBlocks().find(t=>/^Расчёта нет/.test(t))||'Расчёта нет. '+(prnBlocks()[0]||'Откройте карту.')):'';
+ return {b,name:$('name').value.trim(),card:$('card').value.trim(),weight:$('weight').value,weightFrom,who:prnWhoNow(),sig:prnSig(),carry:carryFrom,why,edited:!!prnEd&&!stale,
+  blocks:why?[]:prnBlocks(),warns:why?[]:[...$('msgs').querySelectorAll('[data-pnw]')].map(m=>m.textContent.replace(/^Предупреждение:\s*/,''))};
+}
+function bedPeek(b){
+ const x=bedGet(b);
+ bedBusy=true;
+ try{clearAll();bedView=nightView=calendarDay='';$('bed').value=b;bedCur=b;if(x)bedApply(x,false)}finally{bedBusy=false}
+ loadedBed=null;render();syncInoW();inoRender();bedRemember();
+}
+function eachBed(beds,fn){
+ const live=bedCur&&!bedView&&!nightView&&beds.includes(bedCur),rest=beds.filter(b=>!live||b!==bedCur),out=[];
+ if(live)out.push(fn(bedCur));
+ if(!rest.length)return out;
+ const h={b:bedCur,view:bedView,night:nightView,cal:calendarDay,gir:$('girAccept').checked,acc:accSig,dup:{...ORD_C},
+  ed:prnEd&&{n:prnEd,src:prnSrc,who:prnWho,ok:$('prn-ok').checked,sheet:$('prn-sheet').innerHTML,mon:$('prn-monsheet').innerHTML}};
+ sheetsHold=true;
+ try{
+  for(const b of rest)try{bedPeek(b);out.push(fn(b))}catch(e){out.push({b,name:bedGet(b)?.f?.name||'',card:'',why:'Карта не открылась. Проверьте её отдельно.',blocks:[],warns:[],failed:true})}
+ }finally{
+  if(h.b){
+   bedPeek(h.b);
+   if(h.view){dayLoad(h.view);if(h.night)nightOpen(h.night)}
+   Object.assign(ORD_C,h.dup);accSig=h.acc;$('girAccept').checked=h.gir;
+  }else{bedBusy=true;bedCur='';$('bed').value='';loadedBed=null;try{clearAll()}finally{bedBusy=false}}
+  calendarDay=h.cal;sheetsHold=false;render();
+  if(h.ed&&prnSig()===h.ed.src&&prnWhoNow()===h.ed.who){
+   $('prn-sheet').innerHTML=h.ed.sheet;$('prn-monsheet').innerHTML=h.ed.mon;prnSrc=h.ed.src;prnWho=h.ed.who;prnEd=h.ed.n;$('prn-ok').checked=h.ed.ok;prnState();
+  }
+  clearTimeout(bedT);bedInfo();histRender();dayOpts();show('shift');
+ }
+ return out;
+}
+function sheetsScan(){
+ const beds=bedIds.filter(b=>{const x=bedGet(b);return x?.f&&x.day&&x.day<=today()});
+ return eachBed(beds,sheetState).sort((a,b)=>a.b-b.b);
+}
+function openSheets(note=''){
+ if(workDay!==activeShift())checkDay();
+ if(calendarDay||workDay!==activeShift())return;
+ if(!bedCur&&hasPatientData()){alert('В карте есть данные без номера койки. Выберите койку, чтобы они не потерялись.');return}
+ if([...document.querySelectorAll('#kos-fields input')].some(e=>e.value.trim())){alert('Проба КОС на койке '+bedCur+' не добавлена. Сохраните её или очистите поля.');return}
+ if(bedCur&&!bedView&&!bedSave()){alert('Карта койки '+bedCur+' не сохранилась. Проверьте её перед печатью.');return}
+ const rows=sheetsScan();
+ $('sheets-dlg')?.remove();
+ const dlg=document.createElement('dialog');dlg.id='sheets-dlg';dlg.setAttribute('aria-labelledby','ss-title');
+ const line=r=>{
+  const off=!!r.why,ready=!off&&!r.carry&&!r.blocks.length;
+  const state=off?'Не печатается':r.blocks.length?'<span class="ss-wait">Есть замечания</span>':r.carry?'<span class="ss-wait">Сверьте перенос с '+esc(dayDm(r.carry))+'</span>':'<span class="ss-ok">Готов</span>';
+  const more=[r.why,r.weightFrom&&!off&&'Масса '+r.weight+' г от '+dayDm(r.weightFrom),r.blocks.length&&r.carry&&'Перенос с '+dayDm(r.carry)+' не сверен',...r.blocks,...r.warns,r.edited&&'С ручными правками листа'].filter(Boolean);
+  return '<label class="ss-row'+(off?' off':'')+'"><input type="checkbox" data-ss="'+esc(r.b)+'"'+(ready?' checked':'')+(off?' disabled':'')+'><b>'+esc(r.b.padStart(2,'0'))+'</b><span>'+esc(r.name||'Без имени')+(r.card?'<br>№ '+esc(r.card):'')+'</span><span>'+state+more.map(t=>'<small>'+esc(t)+'</small>').join('')+'</span></label>';
+ };
+ dlg.innerHTML='<h3 id="ss-title">Печать листов назначений</h3><p id="ss-note" role="status">'+esc(note||'Отметьте листы, которые вы проверили. Печать подтверждает сверку переноса и замечаний.')+'</p>'+
+  '<div class="ss-list">'+(rows.map(line).join('')||'<p style="padding:10px">Нет карт за сегодня.</p>')+'</div>'+
+  '<div class="ss-foot"><button type="button" data-ss-all>Отметить все без замечаний</button><label class="chk"><input type="checkbox" id="ss-mon"'+($('prn-mon').checked?' checked':'')+'> С мониторингом</label><span class="sp"></span><button type="button" data-ss-close>Отмена</button><button type="button" class="main" id="ss-go"></button></div>';
+ const box=b=>dlg.querySelector('[data-ss="'+b+'"]'),chosen=()=>rows.filter(r=>box(r.b).checked);
+ const count=()=>{const k=chosen().length;$('ss-go').textContent='Печать · '+k;$('ss-go').disabled=!k};
+ dlg.addEventListener('change',e=>{e.stopPropagation();count()});
+ dlg.onclick=e=>{
+  if(e.target.closest('[data-ss-close]'))dlg.close();
+  else if(e.target.closest('[data-ss-all]')){for(const r of rows)if(!r.why&&!r.blocks.length)box(r.b).checked=true;count()}
+  else if(e.target.id==='ss-go'&&e.isTrusted)printSheets(chosen(),$('ss-mon').checked,dlg);
+ };
+ dlg.onclose=()=>dlg.remove();
+ document.body.append(dlg);count();dlg.showModal();
+}
+// Перед печатью каждая карта проверяется ещё раз. Если хоть одна изменилась или не сохранилась, не печатается ничего.
+function printSheets(rows,withMon,dlg){
+ const bad=[],pages=[],by=Object.fromEntries(rows.map(r=>[r.b,r]));
+ if(workDay!==activeShift()){dlg.close();checkDay();return}
+ const same=r=>prnSig()===r.sig&&prnWhoNow()===r.who;
+ const check=(b,done)=>{const now=sheetState(b);if(now.failed||now.why||!same(by[b]))bad.push(b);else done?.(now)};
+ const res=eachBed(rows.map(r=>r.b),b=>check(b,now=>{
+  if(carryFrom){
+   const from=carryFrom;carryFrom='';render();
+   if(!same(by[b])||!bedSave(true)){carryFrom=from;render();bad.push(b);return}
+  }
+  pages.push({b,rx:now.edited?$('prn-sheet').innerHTML:calcSheet.innerHTML,mon:now.edited?$('prn-monsheet').innerHTML:$('monsheet').innerHTML});
+ }));
+ for(const r of res)if(r?.failed)bad.push(r.b);
+ dlg.close();
+ if(bad.length||pages.length!==rows.length){openSheets('Не напечатано: карта койки '+bad.join(', ')+' изменилась или не сохранилась. Проверьте список ещё раз.');return}
+ const host=$('shift-sheets');
+ host.innerHTML=pages.sort((a,b)=>a.b-b.b).map(p=>'<div class="sheet ss-rx" data-bed="'+esc(p.b)+'">'+p.rx+'</div>'+(withMon?'<div class="sheet ss-mon">'+p.mon+'</div>':'')).join('');
+ host.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+ host.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+ host.querySelectorAll('.pz').forEach(e=>e.style.zoom='');
+ const B=document.body,was=B.classList.contains('noprint-all');
+ B.classList.remove('noprint-all');B.classList.add('sheets-mode');host.hidden=false;
+ addEventListener('afterprint',()=>{B.classList.remove('sheets-mode');B.classList.toggle('noprint-all',was);host.hidden=true;host.replaceChildren();if(!$('view-shift').hidden)shiftRender()},{once:true});
+ window.print();
 }

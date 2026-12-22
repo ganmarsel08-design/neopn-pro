@@ -159,7 +159,7 @@ function npMeds(list,live){
   const warning=[live?timeWarning(x):'',x.state&&!['ok','info'].includes(x.state)?x.reason||'Проверить':''].filter(Boolean).join(' ');
   const name=esc(x.name),dose=esc(x.dose||'—'),key='data-key="'+esc(x.key)+'"';
   const hours=times.map(t=>'<span class="np-time">'+esc(t)+'</span>').join('')||(live?'+ Время':'—');
-  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+'</td><td>'+
+  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+(live?intervalField(x):'')+'</td><td>'+
    (live?npButton('edit',dose,'np-dose',key+' aria-label="Изменить дозу '+name+'"'):dose)+'</td><td>'+esc((live?ORD_ROUTE_RU[x.route]:x.route)||'—')+'</td><td>'+
    (live?npButton('clock',hours,'np-times',key+' aria-label="Время '+name+'"'):hours)+'</td></tr>';
  }).join('');
@@ -200,12 +200,12 @@ function deskUpdate(){
   const name=row.cells[0].textContent;
   return {name,amount:name==='Основной раствор'?r.mainMl:r.ml?.fat,rate:row.querySelector('td:last-child b').textContent.replace(/ мл.ч$/,'')};
  });
- const graph=npGraph(b,o.card?.trim(),bedView||today(),o.weight);
+ const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight);
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
- const info=[['Масса'+(bedView?'':' сегодня'),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
+ const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
  $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag)+
-  '<div class="np-facts">'+[o.weight&&o.weight+' г',o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
+  '<div class="np-facts">'+[o.weight&&o.weight+' г'+(weightFrom?' от '+dayDm(weightFrom):''),o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
  const metrics='<div class="np-metrics np-panel">'+info.map(([l,v,u])=>npButton('patient','<small>'+l+'</small><strong>'+npNumber(v,u)+'</strong>','np-metric')).join('')+'</div>';
  const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Предыдущие назначения</b> За '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
  warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
@@ -262,17 +262,17 @@ function deskRoster(rows,day){
  const stats=new Map();
  for(const r of visible){
   const x=r.record,v=x.f;
-  const graph=npGraph(r.b,String(v.card||'').trim(),x.day,v.weight);
+  const since=weightSince(x,r.b),graph=npGraph(r.b,String(v.card||'').trim(),x.day,since?'':v.weight);
   const total=n(v.weight)*n(v.total)/1000*windowMinutes(x.admitTime)/1440;
   const pct=total>0&&String(v.enteral??'').trim()!==''&&n(v.enteral)>=0?100*n(v.enteral)/total:null;
   const age=v.bd?1+Math.round((Date.parse(x.day)-Date.parse(v.bd))/86400000):n(v.dol);
-  stats.set(r,{graph,pct,total,age:age>0?age:'—'});
+  stats.set(r,{since,graph,pct,total,age:age>0?age:'—'});
  }
  function details(r){
-  const x=r.record,v=x.f,{graph,pct,total,age}=stats.get(r);
+  const x=r.record,v=x.f,{since,graph,pct,total,age}=stats.get(r);
   const ga=v.ga&&v.ga+'+'+(v.gad||0);
   return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r))+
-   '<div class="np-trio">'+[['Масса, г',v.weight],['За сутки',graph.change],['День жизни',age]].map(([l,z])=>'<div><small>'+l+'</small><b>'+esc(z||'—')+'</b></div>').join('')+'</div>'+
+   '<div class="np-trio">'+[[since?'Масса от '+dayDm(since)+', г':'Масса, г',v.weight],['За сутки',graph.change],['День жизни',age]].map(([l,z])=>'<div><small>'+l+'</small><b>'+esc(z||'—')+'</b></div>').join('')+'</div>'+
    graph.chart+'<div class="np-preview-food"><div class="np-between"><b>Питание</b><b>'+(total>0?f(total,2)+' мл':'—')+'</b></div>'+
    '<div class="np-between"><span>Энтерально '+(pct===null?'':f(pct)+'%')+'</span><span>'+esc(v.enteral||'—')+' мл'+(x.admitTime?' до 09:00':'')+'</span></div>'+
    (pct===null?'':npBar(pct))+'</div>'+
@@ -284,8 +284,8 @@ function deskRoster(rows,day){
  '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Отд. палата'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><small>Детей · '+visible.length+'</small></div>'+
  (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
  visible.map(r=>{
-  const v=r.record.f,{graph,pct,age}=stats.get(r);
-  return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td>'+r.b.padStart(2,'0')+'</td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b></td><td>'+graph.change+'</td><td>'+
+  const v=r.record.f,{since,graph,pct,age}=stats.get(r);
+  return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td>'+r.b.padStart(2,'0')+'</td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b>'+(since?'<small class="np-since">от '+esc(dayDm(since))+'</small>':'')+'</td><td>'+graph.change+'</td><td>'+
   (pct===null?'—':'<div class="np-track"><span><i style="width:'+Math.min(100,pct)+'%"></i></span>'+f(pct)+'%</div>')+'</td><td>'+tag(r)+'</td></tr>';
  }).join('')+'</tbody></table>':'<div class="np-empty">'+(rows.length?'Нет записей по фильтру':'За выбранный день записей нет')+'</div>')+
  '<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div></section>'+

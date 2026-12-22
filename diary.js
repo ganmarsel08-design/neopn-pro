@@ -124,6 +124,9 @@ var NeoDiary = (function () {
   function isNow(at) { return !at || shiftOf(at) === shiftOf(nowIso()) || String(at).slice(0, 10) === nowIso().slice(0, 10); }
   function weightLine(ctx, at) {
     var w = weightAt(ctx, at); if (!has(w)) return '';
+    // Массу, перенесённую с прошлой смены, пишем с датой взвешивания. Без массы за сегодня не подставляем массу при рождении.
+    var day = String(at || nowIso()).slice(0, 10), known = day === String(ctx.bd || '').slice(0, 10) || (ctx.weights || []).some(function (x) { return x.day === day && has(x.w); });
+    if (!known && isNow(at)) { if (!has(ctx.weight)) return ''; if (has(ctx.weightFrom)) return 'Масса тела ' + w + ' г (от ' + dateRu(ctx.weightFrom) + ').'; }
     var pd = addDays(String(at || nowIso()).slice(0, 10), -1), pw = null;
     (ctx.weights || []).forEach(function (x) { if (x.day === pd && has(x.w)) pw = x.w; });
     if (pw == null && isNow(at) && has(ctx.weightPrev)) pw = ctx.weightPrev;
@@ -424,7 +427,7 @@ var NeoDiary = (function () {
     parts.push('Течение заболевания (по записям):\n' + (course.length ? course.join('\n') : BLANK));
     var rh = respHistory(store, at); parts.push('Респираторная терапия: ' + (rh.length ? rh.join('; ') + '.' : BLANK));
     var w = list((ctx.weights || []).map(function (x) { return x.day && x.w ? dateRu(x.day) + ' – ' + x.w + ' г' : null; }));
-    parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? '; текущая ' + ctx.weight + ' г' : '') + '.');
+    parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? (has(ctx.weightFrom) ? '; последняя ' + ctx.weight + ' г (от ' + dateRu(ctx.weightFrom) + ')' : '; текущая ' + ctx.weight + ' г') : '') + '.');
     var labs = entries.filter(function (e) { return e.f && (has(e.f.labs) || has(e.f.instr)); }).map(function (e) { return dateRu(e.at) + ': ' + [e.f.labs, e.f.instr].filter(has).join('; '); });
     parts.push('Обследования (по записям):\n' + (labs.length ? labs.join('\n') : BLANK));
     var ord = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose].filter(has).join(' '); }));

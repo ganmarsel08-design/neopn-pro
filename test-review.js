@@ -36,6 +36,19 @@ test('прошлое введение: последнее время этого 
   assert.equal(new Date(R.doseMoment('2026-12-20', '03:00', '02:00')).toISOString().slice(0, 13), '2026-12-20T03');
 });
 
+test('масса при переносе: хранит день взвешивания, пока врач не введёт новую', () => {
+  const next = (x, day) => JSON.parse(R.nextWardBundle([JSON.stringify(x), null, null], day, 1)[0]);
+  const a = next(card('2026-12-20'), '2026-12-21'); assert.equal(a.weightFrom, '2026-12-20');
+  assert.equal(next(a, '2026-12-22').weightFrom, '2026-12-20', 'два дня без взвешивания: дата первого');
+  assert.equal(next({ ...a, weightFrom: '' }, '2026-12-22').weightFrom, '2026-12-21', 'взвесили 21-го');
+  assert.equal(next(card('2026-12-20', { f: { ...f, weight: '' } }), '2026-12-21').weightFrom, '');
+  assert.equal(next(card('2026-12-20', { calendarDate: false, admitTime: '02:00' }), '2026-12-21').weightFrom, '', 'поступил этой ночью');
+});
+test('интервал врача 24 ч: время гентамицина переносится, выбор сохраняется', () => {
+  const x = JSON.parse(R.nextWardBundle([JSON.stringify(card('2026-12-20', { intervals: { 'naz:genta': 24 }, records: [rec('naz:genta', 'Гентамицин', '4,5 мг каждые 24 ч', ['10:00'], { intervalH: 24 })] })), null, null], '2026-12-21', 1)[0]);
+  assert.deepEqual(x.clocks['naz:genta'], ['10:00']); assert.deepEqual(x.intervals, { 'naz:genta': 24 }); assert.deepEqual(x.records[0].schedule, ['10:00']);
+});
+
 const o = { date: '2026-12-20', name: 'Т', card: 'T1', bd: '2026-12-14', ga: 34, bw: 2000, weight: 2000, weightG: 2000, birthWeightG: 2000, dol: 7, total: 140, enteralMl: 40, milk: 'Гр.молоко', access: 'central' };
 const keys = (orders, over = {}, prevWeight) => { const q = { ...o, ...over }; return C.pnWarnings(q, calculate(q), { orders, prevWeight }).map((x) => x.key); };
 const iv = (name, perDoseMl, route = 'iv') => ({ name, perDoseMl, route, kind: 'bolus', state: 'ok' });
