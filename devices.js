@@ -23,8 +23,9 @@
  badge.style.cssText='position:fixed;right:16px;bottom:16px;padding:10px 16px;border-radius:10px;background:#16556c;border:1px solid white;color:white;cursor:pointer;z-index:1000';
  badge.onclick=()=>dialog.showModal();
  document.body.append(badge);
+ let backupStale=false;
  const el=k=>$('link-'+k),msg=t=>el('status').textContent=t,result=t=>el('result').textContent=t;
- $('open-link').onclick=()=>dialog.showModal();
+ $('open-link').onclick=()=>{if(backupStale)el('backup').open=true;dialog.showModal()};
  el('close').onclick=()=>dialog.close();
  // Не затрагивать формы назначения и автосохранение при работе с подключением.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>e.stopPropagation());
@@ -37,6 +38,17 @@
   const raw=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
  };
+ // Давность последней копии видна на кнопке. Старше суток или её нет — кнопка подсвечена. Печать и ввод это не трогает.
+ const BACKUP_AT='neopn.backupAt';
+ backupMark=()=>{
+  const at=Number(localStorage.getItem(BACKUP_AT))||0,has=bedIds.some(b=>bedGet(b)),b=$('open-link');
+  const s=at?new Date(at+5*3600000).toISOString():'',day=s.slice(0,10),now=kzLocal().slice(0,10);
+  backupStale=has&&Date.now()-at>86400000;
+  b.textContent='Устройства и копия'+(!has?'':at?' · '+(day===now?'сегодня '+s.slice(11,16):day===addDate(now,-1)?'вчера '+s.slice(11,16):dayDm(day)):' · копии нет');
+  b.toggleAttribute('data-stale',backupStale);
+  b.title=has?(at?'Последняя копия '+dayDm(day)+' в '+s.slice(11,16)+'. ':'')+'Карты хранятся только в этом браузере.':'';
+ };
+ backupMark();
  const snapshot=()=>Object.fromEntries(bedIds.map(b=>[b,bedBundle(b)]).filter(([,v])=>v.some(Boolean)));
  const flush=()=>{if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error()}if(typeof diaryFlush==='function')diaryFlush()};
  // Дневники (если в этой сборке они есть) входят в копию: формат NPN2 = {v:2,beds,diary}.
@@ -57,7 +69,7 @@
    const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(dy?{v:2,beds:data,diary:dy}:data)));
    const a=document.createElement('a');a.download='NeoPN-'+today()+'.neopn';
    a.href=URL.createObjectURL(new Blob([dy?'NPN2':'NPN1',salt,iv,cipher],{type:'application/octet-stream'}));
-   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   a.click();try{localStorage.setItem(BACKUP_AT,String(Date.now()))}catch{}backupMark();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    result('Копия подготовлена. Коек с данными — '+Object.keys(data).length+(dy?', дневников — '+Object.keys(dy.beds).length+(dy.archive?', архив дневников':'')+'. Такую копию открывает только NeoPN с Дневниками':'')+'. Проверьте загрузку файла.');
   }catch{result('Не удалось сделать копию. Проверьте пароль, свободное место и сохранение карты.')}
  };
@@ -259,4 +271,14 @@
  }
  el('host').onclick=()=>pair(true);el('join').onclick=()=>pair(false);
  el('copy').onclick=async()=>{el('code').select();try{await navigator.clipboard.writeText(el('code').value)}catch{msg('Скопируйте выделенный код вручную.')}};
+})();
+// Работа без интернета: после первого открытия страница хранится в браузере. При наличии сети всегда берётся свежая.
+(()=>{
+ const m=location.pathname.match(/^(.*\/neopn\/)(?:dnevnik\/)?(?:index\.html)?$/);
+ if(!m||!('serviceWorker' in navigator)||typeof caches==='undefined')return;
+ const page=location.pathname.replace(/index\.html$/,'');
+ navigator.serviceWorker.register(m[1]+'sw.js').then(()=>caches.open('neopn-pages'))
+  .then(c=>c.match(page).then(hit=>hit||c.add(page))).catch(()=>{});
+ // Chrome и Edge без вопроса отмечают данные как постоянные, чтобы браузер не удалял их сам при нехватке места.
+ if(/Chrom/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});
 })();

@@ -32,6 +32,26 @@ function lastRareDose(archive, day, x, who, night) {
   const timed = found.filter(r => r.at).sort((a, b) => b.at - a.at)[0];
   return timed || found.sort((a, b) => b.day.localeCompare(a.day))[0] || null;
 }
+// Противомикробные препараты: у них считаются сутки курса.
+const COURSE = /циллин|бактам|клавулан|цеф(?!екон)|пенем|азтреонам|мицин|микацин|тейкопланин|колист|полимиксин|линезолид|метронидазол|флоксацин|триметоприм|ко-тримоксазол|рифамп|флуконазол|амфотерицин|амфолип|фунгин|цикловир/i;
+const dayNumber = (from, day) => 1 + Math.round((Date.parse(day) - Date.parse(from)) / 86400000);
+// Первый день курса: дата, которую указал врач, иначе — первый из идущих подряд листов этого ребёнка с этим препаратом.
+// Пропущенные листы (карту не открывали) курс не прерывают, если их не больше двух; лист без препарата прерывает.
+function courseStart(archive, day, x, who, starts) {
+  const norm = s => String(s ?? '').trim().toLowerCase(), key = norm(x?.name);
+  if (!key || !COURSE.test(key)) return '';
+  const own = q => { const v = q?.[key]; return /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : ''; };
+  if (own(starts) && own(starts) <= day) return own(starts);
+  let first = day;
+  for (const d of Object.keys(archive?.days || {}).filter(k => k < day).sort().reverse()) {
+    const q = archive.days[d];
+    if (!q?.f || ['card','name','bd'].some(k => norm(q.f[k]) !== norm(who[k])) || dayNumber(d, first) > 4) break;
+    if (!(q.records || []).some(r => norm(r.name) === key && r.state !== 'dup')) break;
+    first = d;
+    if (own(q.starts) && own(q.starts) <= d) return own(q.starts);
+  }
+  return first;
+}
 // Единственная операция перехода между соседними сменами для браузера и сервера.
 // parts: текущая карта, архив смен, история измерений. Оригиналы не меняются.
 function nextWardBundle(parts, today, now) {
@@ -94,4 +114,4 @@ function keepNightSheet(a, day, x) {
   for (const key of Object.keys(a.nights).sort().slice(0,-60)) delete a.nights[key];
   return a;
 }
-if (typeof module !== 'undefined') module.exports = {nextWardBundle, keepNightSheet, rareHours, dropRareClocks, doseMoment, lastRareDose};
+if (typeof module !== 'undefined') module.exports = {nextWardBundle, keepNightSheet, rareHours, dropRareClocks, doseMoment, lastRareDose, COURSE, dayNumber, courseStart};

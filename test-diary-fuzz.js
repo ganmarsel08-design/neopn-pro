@@ -112,4 +112,38 @@ for (let i = 0; i < 2000; i++) {
   if (/\(\d+(,\d+)? мг\)/.test(text)) assert.ok(d.dose, 'мг без дозы');
   n++;
 }
+// Осмотр по диагнозу: заполняется только клиника; показатели, анализы, выполненное и план не появляются; противоречий нет.
+const clash = a => D.ONE_OF.some(g => a.filter(x => g.includes(x)).length > 1);
+for (let i = 0; i < 4000; i++) {
+  const dx = some(K.DIAGNOSES.map(d => d.id), 0.04); if (!dx.length) dx.push(pick(K.DIAGNOSES).id);
+  dx.sort(() => rnd() - 0.5);
+  const ctx = { ...ctx0, dx, ga: pick(['', 26, 34, 40]), enteral: pick(['', '40']), orders: some([{ name: 'Допамин 4%' }, { name: 'Адреналин 0,18%' }, { name: 'Фентанил' }], 0.3) };
+  const store = { entries: [] }, modes = ['', ...D.MODES];
+  const fresh = (shift, slot) => { const e = D.makeEntry(shift, slot), m = pick(modes); if (m) e.f.resp = { mode: m }; assert.ok(D.prefill(e, store, ctx)); store.entries.push(e); return e; };
+  const e1 = fresh('2026-12-13', pick(D.SLOTS)), check = e => {
+    const f = e.f, all = [...Object.entries(f.exam), ['neuro', f.neuro], ['hemo', f.hemo]];
+    for (const [k, a] of all) assert.ok(!clash(a) && new Set(a).size === a.length, dx + ' ' + k + ': ' + a.join(', '));
+    for (const k of ['vit', 'labs', 'instr', 'urine', 'stool', 'lines', 'given', 'plan', 'respExtra', 'dyn', 'changes']) assert.ok(f[k] === undefined, dx + ': заполнено ' + k);
+    assert.ok(!(f.feed && (f.feed.vol || f.feed.day || f.feed.milk)), 'объём кормления');
+    assert.strictEqual(f.sev === undefined, false);
+    const t = D.composeDiary(e, ctx, null);
+    assert.ok(!/undefined|NaN|\bnull\b|\{\w+\}|\[сторона\]|  /.test(t), dx + '\n' + t);
+    assert.ok(/Т – ___/.test(t) && !/Назначения получает|Дренаж|дренаж|Лабораторно|Диурез/.test(t), t);
+    if (/аппаратного дыхания|аппаратное/.test(t)) assert.ok((K.SUPPORT[(f.resp || {}).mode] || {}).invasive, 'аппаратное дыхание без ИВЛ\n' + t);
+  };
+  check(e1); assert.strictEqual(e1.f.auto, 'dx');
+  // врач поправил — следующая запись берёт поправленное, а не типичное
+  e1.f.exam.skin = D.toggle('f.exam.skin', e1.f.exam.skin, 'акроцианоз'); if (!e1.f.exam.skin.includes('акроцианоз')) throw Error('toggle');
+  e1.f.sev = 'крайне тяжелое'; e1.f.given = true; e1.f.vit = { t: '36,9' }; e1.f.labs = 'СРБ 10'; e1.f.plan = [D.PLAN[0]];
+  const e2 = fresh('2026-12-14', pick(D.SLOTS)); check(e2);
+  assert.ok(e2.f.carried === e1.at && !e2.f.auto && e2.f.sev === 'крайне тяжелое' && e2.f.exam.skin.includes('акроцианоз'), dx + '');
+  if (D.isFull(e2)) assert.ok(e2.f.exam.ppc.length && e2.f.exam.umb.length);
+  else assert.ok(!e2.f.exam.ppc && !e2.f.exam.umb);
+  // смена поддержки меняет только слова об аппаратном дыхании
+  e2.f.resp = { mode: pick(D.MODES) }; D.fitSupport(e2.f); check(e2);
+  n++;
+}
+// Без диагноза и без прошлой записи ничего не подставляется; запись старше прошлой смены не переносится.
+{ const e = D.makeEntry('2026-12-14', '08:30'), old = D.makeEntry('2026-12-11', '08:30'); old.f.sev = 'тяжелое';
+  assert.ok(!D.prefill(e, { entries: [old] }, { ...ctx0, dx: [] }) && !Object.keys(e.f).length); }
 console.log(n + ' random fills passed');

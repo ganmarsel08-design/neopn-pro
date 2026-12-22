@@ -85,7 +85,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         print(errors,a.text_content('#link-status'),b.text_content('#link-status'),a.evaluate('signals.length'),b.evaluate('signals.length'))
         raise
     for p in [a,b]:
-        p.click('#link-backup summary')
+        # Где есть карты, а копии ещё нет, раздел копии открыт сразу; без карт — как раньше.
+        assert p.evaluate("document.getElementById('link-backup').open")==(p is a)
+        if p is b:p.click('#link-backup summary')
         p.fill('#link-pass','test-password-file')
     with a.expect_download() as down:
         a.click('#link-export')

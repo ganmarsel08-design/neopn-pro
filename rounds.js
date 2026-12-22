@@ -86,6 +86,56 @@ function intervalField(x){
   opt('',(x.schemeH?everyText(x.schemeH)+' · ':'')+'по схеме',!own)+
   INTERVALS.filter(h=>h!==x.schemeH||h===own).map(h=>opt(h,everyText(h),h===own)).join('')+'</select></label>';
 }
+// Сутки курса, катетера и ИВЛ: короткая подпись в строке. Нажатие открывает поле даты, отдельных полей на экране нет.
+let backupMark=()=>{}; // задаётся в devices.js, в сетевой сборке копии нет
+const starts=Object.create(null),lines={cvc:'',ivl:''};
+const nth=n=>n+(n%10===3&&n%100!==13?'-и':'-е');
+const forgetOrder=k=>{const x=ORD.get(k)||ordLast.list.find(q=>q.key===k);delete intervals[k];if(x)delete starts[x.name.trim().toLowerCase()]};
+function courseOf(x,b=bedCur,day=bedView||today(),who=null,own=starts){
+ if(!b)return null;
+ const from=courseStart(daysGet(b),day,x,who||{card:$('card').value,name:$('name').value,bd:$('bd').value},own);
+ return from?{from,n:dayNumber(from,day)}:null;
+}
+const dateChip=(kind,key,text,from,label)=>'<button type="button" class="day-chip" data-chip="'+kind+'" data-chip-key="'+esc(key)+'" data-from="'+from+'" aria-label="'+esc(label)+'" title="'+(from?'С '+dayDm(from)+'. Нажмите, чтобы изменить дату':'Указать дату')+'">'+text+'</button>';
+function courseField(x){
+ const c=courseOf(x);
+ return c?dateChip('course',x.name.trim().toLowerCase(),nth(c.n)+' сутки',c.from,'Начало курса · '+x.name):'';
+}
+// Сутки катетера и ИВЛ по датам из карты: день установки — первые сутки.
+function lineDays(x){
+ const q=x?.lines||{},n=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&v<=x.day?dayNumber(v,x.day):0;
+ return {cvc:x?.access==='central'?n(q.cvc):0,ivl:n(q.ivl),from:q};
+}
+const lineText=d=>[d.cvc&&'катетер '+nth(d.cvc)+' сут.',d.ivl&&'ИВЛ '+nth(d.ivl)+' сут.'].filter(Boolean);
+const lineNow=()=>lineDays({access:$('access').value,lines,day:bedView||today()});
+function lineChips(){
+ const d=lineNow(),chip=(k,name)=>dateChip('line',k,d[k]?name+' '+nth(d[k])+' сутки':'+ '+name,d[k]?lines[k]:'',name+', дата начала');
+ $('line-days').innerHTML=($('access').value==='central'?chip('cvc','Катетер'):'')+chip('ivl','ИВЛ');
+}
+function chipCommit(box,drop){
+ if(!box||box.dataset.done)return;box.dataset.done='1';
+ const {chip,chipKey:key,from}=box.dataset,v=drop?'':box.querySelector('input').value,day=bedView||today();
+ // Недописанный год и дата позже листа не принимаются: остаётся прежнее значение.
+ if(v!==from&&(!v&&(drop||chip==='course')||v>='2020-01-01'&&v<=day)){
+  if(chip==='line')lines[key]=v;else if(v)starts[key]=v;else delete starts[key];
+ }
+ render();bedQ();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-chip]'),drop=e.target.closest('[data-chip-drop]');
+ if(drop){chipCommit(drop.closest('.day-edit'),true);return}
+ if(!b)return;
+ const {chip,chipKey,from}=b.dataset,box=document.createElement('span');
+ box.className='day-edit';Object.assign(box.dataset,{chip,chipKey,from});
+ box.innerHTML=(chip==='course'?'Начат ':'С ')+'<input type="date" max="'+(bedView||today())+'" value="'+from+'" aria-label="'+esc(b.getAttribute('aria-label'))+'">'+(chip==='line'&&from?'<button type="button" data-chip-drop>Убрать</button>':'');
+ b.replaceWith(box);
+ const i=box.querySelector('input');i.focus();
+ box.addEventListener('focusout',ev=>{if(!box.contains(ev.relatedTarget))chipCommit(box)});
+ box.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();chipCommit(box)}});
+});
+// Пока дату набирают, форма не перерисовывается.
+for(const type of ['input','change'])document.addEventListener(type,e=>{if(e.target.closest?.('.day-edit'))e.stopPropagation()},true);
+$('access').addEventListener('change',()=>{if($('access').value!=='central')lines.cvc=''});
 // На стадии захвата: общий обработчик формы перерисовывает строку раньше, чем сработает change.
 document.addEventListener('input',e=>{
  const key=e.target.dataset?.interval;if(key===undefined)return;

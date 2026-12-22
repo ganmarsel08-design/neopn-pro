@@ -126,9 +126,9 @@ function npHead(symbol,label,action=''){
 function npNumber(value,unit){
  return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
 }
-function npIdentity(b,name,card,ga,tag){
+function npIdentity(b,name,card,ga,tag,days=[]){
  const room=b==='22'?'Отдельная палата':b?'Зал '+Math.ceil(+b/7):'';
- return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед'].filter(Boolean).join('　·　'))+'</small></div></div>';
+ return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед',...days].filter(Boolean).join('　·　'))+'</small></div></div>';
 }
 function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
 function npGraph(b,card,day,weight){
@@ -159,7 +159,7 @@ function npMeds(list,live){
   const warning=[live?timeWarning(x):'',x.state&&!['ok','info'].includes(x.state)?x.reason||'Проверить':''].filter(Boolean).join(' ');
   const name=esc(x.name),dose=esc(x.dose||'—'),key='data-key="'+esc(x.key)+'"';
   const hours=times.map(t=>'<span class="np-time">'+esc(t)+'</span>').join('')||(live?'+ Время':'—');
-  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+(live?intervalField(x):'')+'</td><td>'+
+  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+(live?intervalField(x)+courseField(x):x.course?'<small class="np-since">'+esc(x.course)+'</small>':'')+'</td><td>'+
    (live?npButton('edit',dose,'np-dose',key+' aria-label="Изменить дозу '+name+'"'):dose)+'</td><td>'+esc((live?ORD_ROUTE_RU[x.route]:x.route)||'—')+'</td><td>'+
    (live?npButton('clock',hours,'np-times',key+' aria-label="Время '+name+'"'):hours)+'</td></tr>';
  }).join('');
@@ -204,7 +204,7 @@ function deskUpdate(){
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
  const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
- $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag)+
+ $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag,lineText(lineNow()))+
   '<div class="np-facts">'+[o.weight&&o.weight+' г'+(weightFrom?' от '+dayDm(weightFrom):''),o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
  const metrics='<div class="np-metrics np-panel">'+info.map(([l,v,u])=>npButton('patient','<small>'+l+'</small><strong>'+npNumber(v,u)+'</strong>','np-metric')).join('')+'</div>';
  const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Предыдущие назначения</b> За '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
@@ -271,13 +271,13 @@ function deskRoster(rows,day){
  function details(r){
   const x=r.record,v=x.f,{since,graph,pct,total,age}=stats.get(r);
   const ga=v.ga&&v.ga+'+'+(v.gad||0);
-  return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r))+
+  return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r),lineText(lineDays(x)))+
    '<div class="np-trio">'+[[since?'Масса от '+dayDm(since)+', г':'Масса, г',v.weight],['За сутки',graph.change],['День жизни',age]].map(([l,z])=>'<div><small>'+l+'</small><b>'+esc(z||'—')+'</b></div>').join('')+'</div>'+
    graph.chart+'<div class="np-preview-food"><div class="np-between"><b>Питание</b><b>'+(total>0?f(total,2)+' мл':'—')+'</b></div>'+
    '<div class="np-between"><span>Энтерально '+(pct===null?'':f(pct)+'%')+'</span><span>'+esc(v.enteral||'—')+' мл'+(x.admitTime?' до 09:00':'')+'</span></div>'+
    (pct===null?'':npBar(pct))+'</div>'+
    npHead('med','Назначения',npButton('openSchedule','По часам →'))+
-   npMeds(x.records||[],false)+'<div class="np-open"><button type="button" class="d-open">Открыть карту →</button></div></section>';
+   npMeds((x.records||[]).map(q=>({...q,course:r.more?.course[q.key]})),false)+'<div class="np-open"><button type="button" class="d-open">Открыть карту →</button></div></section>';
  }
  const free=Array.from({length:22},(_,i)=>String(i+1)).filter(b=>!rows.some(r=>r.b===b));
  host.innerHTML='<div class="np-between np-title"><div class="np-line"><h1>Сводка смены</h1>'+npTag(rows.length+' из 22 коек')+'</div><div class="np-filters">'+btn(6,'Все дети · '+rows.length,!deskDraft)+btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div></div>'+

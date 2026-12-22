@@ -140,7 +140,7 @@ main button:not([class]):hover{background:#CDE5E3}
 .naz-h input[type=checkbox]{width:20px;height:20px}.naz-h select{font:inherit;font-size:14px;padding:4px 6px}.naz-v{font-size:14.5px;margin-top:4px}.naz-s{font-size:12.5px;color:#5f6f74;margin-top:2px}.naz-w{font-size:13px;color:#8a5a00;margin-top:2px}
 .naz-tag{font-size:11.5px;color:#5f6f74;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.naz-nf{margin-top:4px;font-size:13px;color:#4A5A5F}.naz-nf summary{display:inline-block;cursor:pointer;list-style:none;font-size:11.5px;border:1px solid #c9d3d6;border-radius:999px;padding:1px 9px;color:#4A5A5F}.naz-nf summary::-webkit-details-marker{display:none}.naz-nf[open] summary{background:#eef3f4}.naz-nf div{margin-top:4px;padding-left:2px}
 @media(max-width:979px){.ord-i{flex-direction:column}.ord-x{align-self:flex-end;padding:8px 14px}}
-.shift-t{width:100%;border-collapse:collapse;font-size:12px}.shift-t th,.shift-t td{border:1px solid #c9d2d6;padding:4px 5px;vertical-align:top;text-align:left}.shift-t th{background:#eef3f4;font-weight:600}.shift-t td.n{text-align:right;white-space:nowrap}.shift-t tr.old td{color:#6b7a80}.shift-h{margin:0 0 6px;font-size:15px}
+.shift-t{width:100%;border-collapse:collapse;font-size:12px}.shift-t th,.shift-t td{border:1px solid #c9d2d6;padding:4px 5px;vertical-align:top;text-align:left}.shift-t th{background:#eef3f4;font-weight:600}.shift-t td.n{text-align:right;white-space:nowrap}.shift-t tr.old td{color:#6b7a80}.hand{display:none}@media print{.shift-t .hand{display:table-cell;width:19%}.shift-t{font-size:11px}.shift-t tr{break-inside:avoid}}#open-link[data-stale]{border-color:#d9a45c!important;background:#fff6e6!important;color:#7a510d!important}.shift-h{margin:0 0 6px;font-size:15px}
 .hist{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px}.hist figure{margin:0;flex:1 1 280px;max-width:420px;border:1px solid var(--line,#d9e0e2);border-radius:4px;padding:6px 8px}.hist figcaption{font-size:12px;font-weight:600;margin-bottom:2px}.hist svg{width:100%;height:auto;display:block}.hist .hl{fill:none;stroke:var(--pri,#0F5A63);stroke-width:2}.hist .hp{fill:var(--pri,#0F5A63);stroke:#fff;stroke-width:2}.hist .hg{stroke:#e3e8ea;stroke-width:1}.hist .hr{stroke:#8a979c;stroke-width:1;stroke-dasharray:4 3}.hist text{font-size:10px;fill:#5d6b70}.hist .hh{fill:transparent}
 .drug-sec{margin:18px 0 14px;scroll-margin-top:90px}
 .sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--pri);font-size:18px;font-weight:600;color:var(--ink)}
@@ -263,6 +263,8 @@ main button:not([class]):hover{background:var(--pri2)}
 .ord-clock button,#manual-form .ord-clock button{border:1px solid #bad2d0;background:#fff;color:var(--pri);border-radius:5px;cursor:pointer;padding:5px 8px;font:inherit}
 .draft-hours{grid-column:span 2;font-size:12px;color:#456}
 .draft-hours .ord-clock{display:flex}
+.day-chip{font:600 12px/1.3 Inter,system-ui,sans-serif!important;padding:2px 7px!important;margin:2px 6px 2px 0;min-height:0!important;vertical-align:baseline;border:1px solid var(--line)!important;border-radius:6px;background:#f1f6f8!important;color:#3c5b68!important;cursor:pointer;white-space:nowrap}.day-edit{display:inline-flex;gap:5px;align-items:center;font-size:12px}.day-edit input{width:auto!important;padding:3px 5px!important}.day-edit button{font:inherit;padding:3px 7px;min-height:0}
+.np-meds .day-chip{margin-left:7px}
 .rare-int{display:block;font-size:12px;color:var(--mut);margin:2px 0 4px}.rare-int select{font:inherit;padding:3px 4px;border:1px solid #b9cbd1;border-radius:6px;background:#fff;color:#174456;max-width:100%}
 #weight-from{display:block;font-size:12px;color:#7a510d;margin-top:3px}#weight-from[hidden]{display:none}#weight-from #weight-same{font:inherit;font-weight:600;padding:0;margin:0 0 0 6px;min-height:0;border:0;background:none;color:var(--pri);text-decoration:underline;white-space:nowrap;cursor:pointer}
 label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#fffaf2}
@@ -1198,7 +1200,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 <div class="growth-fields"><label>Пол<select id="growth-sex"><option value="">Укажите</option><option>Мальчик</option><option>Девочка</option></select></label><label>Длина, см<input id="growth-length" inputmode="decimal"></label><label>ОГ, см<input id="growth-hc" inputmode="decimal"></label><label>Z массы по Fenton (вручную)<input id="growth-z" type="number" step="0.01"></label></div>
 <p><button type="button" id="fenton-copy">Скопировать измерения за день</button> <span id="fenton-state" role="status"></span></p>
 <p><a href="https://fentongrowth.ca/" target="_blank" rel="noopener noreferrer">Открыть график Fenton 2025 ↗</a> · Вставьте измерения в поле «Paste or drop data». Проверьте пол, возраст, единицы и режим оценки. Копируются только пол, ПМВ и измерения за выбранный день. Результат можно записать здесь для сравнения по дням.</p></details>
-<div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="none">Нет</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><label class="chk" id="mode-label" hidden>ПП <select id="pnMode"><option value="auto">По правилу отделения</option><option value="off">Без ПП по решению врача</option><option value="continue">Продолжить ПП</option></select></label><span class="hint" id="mode-info"></span><button id="demo" title="Пример с выдуманными данными" type="button"><span class="wide-only">Пример (выдуманный)</span><span class="phone-only">Демо</span></button></div>
+<div class="row"><label class="chk">Венозный доступ <select id="access"><option value="unknown">не указан</option><option value="none">Нет</option><option value="peripheral">периферический</option><option value="central">центральный</option></select></label><span id="line-days"></span><label class="chk" id="mode-label" hidden>ПП <select id="pnMode"><option value="auto">По правилу отделения</option><option value="off">Без ПП по решению врача</option><option value="continue">Продолжить ПП</option></select></label><span class="hint" id="mode-info"></span><button id="demo" title="Пример с выдуманными данными" type="button"><span class="wide-only">Пример (выдуманный)</span><span class="phone-only">Демо</span></button></div>
 <div style="margin-top:10px"><b style="font-size:13px">Расчёт по шагам</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Программа считает сама; не согласны — впишите своё число в мл, остальное пересчитается.</span></span> <button id="reset" type="button">Сбросить правки</button>
 <table id="steps" class="stp"></table></div>
 
@@ -5776,7 +5778,7 @@ var NeoDiary = (function () {
   function num(v) { return has(v) ? String(v).trim().replace('.', ',') : null; }
   function val(v) { return num(v) || BLANK; }
   function cap(s) { s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  function low(s) { s = String(s || '').trim(); return s && !/^[A-ZА-ЯЁ]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+  function low(s) { s = String(s || '').trim(); return s && !/^([A-ZА-ЯЁ]{2}|Б\.р\.)/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
   function sentence(parts) { var a = (parts || []).filter(has).map(function (x) { return String(x).trim().replace(/[.;,]+$/, ''); }); if (!a.length) return ''; return cap(a.map(function (x, i) { return i ? low(x) : x; }).join(', ')) + '.'; }
   function dot(s) { s = String(s || '').trim(); return !s ? '' : /[.!?:]$/.test(s) ? s : s + '.'; }
   function list(a) { return (a || []).filter(has); }
@@ -5891,11 +5893,23 @@ var NeoDiary = (function () {
     if (has(L.other)) a.push(dot(L.other));
     return a.join(' ');
   }
+  /* Баланс — только по фактически введённому объёму, который вписал врач; назначенный объём сюда не подставляется. */
+  function balanceText(u) {
+    if (!has(u.got)) return '';
+    var a = +String(u.got).replace(',', '.'), b = has(u.ml) ? +String(u.ml).replace(',', '.') : NaN, d = Math.round((a - b) * 10) / 10;
+    return ' Введено' + (has(u.h) ? ' за ' + num(u.h) + ' ч' : '') + ' – ' + num(u.got) + ' мл' + (isFinite(d) ? ', баланс (введено минус моча) ' + (d > 0 ? '+' : d < 0 ? '−' : '') + num(Math.abs(d)) + ' мл' : '') + '.';
+  }
+  function nth(n) { return n + (n % 10 === 3 && n % 100 !== 13 ? '-и' : '-е'); }
+  /* Сутки ИВЛ и катетера — по датам из карты; ИВЛ только если в записи отмечен инвазивный режим. */
+  function daysText(ctx, inv) {
+    var a = []; if (inv && ctx.ivlDays) a.push('ИВЛ ' + nth(ctx.ivlDays) + ' сутки'); if (ctx.cvcDays) a.push('центральный катетер ' + nth(ctx.cvcDays) + ' сутки');
+    return a.length ? sentence(a) : '';
+  }
   function urineText(f, ctx, at) {
-    var u = f.urine || {}; if (!has(u.ml) && !list(u.q).length) return '';
+    var u = f.urine || {}; if (!has(u.ml) && !list(u.q).length) return balanceText(u).trim();
     var rate = null, w = +(weightAt(ctx, at) || 0) / 1000, h = +String(u.h || '').replace(',', '.');
     if (has(u.ml) && w > 0 && h > 0) rate = Math.round(+String(u.ml).replace(',', '.') / w / h * 10) / 10;
-    return 'Диурез ' + (list(u.q).length ? u.q.join(', ') : '') + (has(u.ml) ? (list(u.q).length ? ', ' : '') + 'за ' + (has(u.h) ? num(u.h) + ' ч' : BLANK + ' ч') + ' – ' + num(u.ml) + ' мл' + (rate != null ? ' (' + num(rate) + ' мл/кг/ч)' : '') : '') + '.';
+    return 'Диурез ' + (list(u.q).length ? u.q.join(', ') : '') + (has(u.ml) ? (list(u.q).length ? ', ' : '') + 'за ' + (has(u.h) ? num(u.h) + ' ч' : BLANK + ' ч') + ' – ' + num(u.ml) + ' мл' + (rate != null ? ' (' + num(rate) + ' мл/кг/ч)' : '') : '') + '.' + balanceText(u);
   }
   function stoolText(f) {
     var s = f.stool || {}, a = list(s.q);
@@ -5906,7 +5920,7 @@ var NeoDiary = (function () {
     return a.length ? sentence(a) : '';
   }
   function ordersText(ctx, f) {
-    var o = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose, x.route, x.schedule || (x.times ? x.times + ' р/сут' : '')].filter(has).join(' '); }));
+    var o = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose, x.route, x.schedule || (x.times ? x.times + ' р/сут' : '')].filter(has).join(' ') + (x.day ? ', ' + nth(x.day) + ' сутки' : ''); }));
     if (!o.length) return '';
     return 'Назначено по листу назначений: ' + o.join('; ') + '.' + (f.given ? ' Назначения получает.' : '');
   }
@@ -5927,6 +5941,8 @@ var NeoDiary = (function () {
       if (g.full && !full && !list(x[g.id]).length) return;
       var a = list(x[g.id]); if (has((f.examText || {})[g.id])) a.push(f.examText[g.id]);
       if (!a.length) return;
+      /* «Кожные покровы бледные, кожные покровы иктеричные» → «Кожные покровы бледные, иктеричные». */
+      a = a.map(function (s, i) { var m = /^(кожные покровы|видимые слизистые|тоны сердца|живот) /i.exec(s); return m && i && a.slice(0, i).some(function (q) { return q.toLowerCase().indexOf(m[0].toLowerCase()) === 0; }) ? s.slice(m[0].length) : s; });
       out.push(g.lead ? g.lead + ' ' + low(sentence(a)) : sentence(a));
     });
     return out.join(' ');
@@ -5968,7 +5984,7 @@ var NeoDiary = (function () {
     var blocks = [head.join('\n'), body1.join(' ') + '\n' + main];
     if (dyn.length) blocks.push('В сравнении с предыдущим осмотром: ' + dyn.join('; ') + '.');
     blocks.push(neuroText(f));
-    blocks.push(linesText(f));
+    blocks.push([linesText(f), full ? daysText(ctx, inv) : ''].filter(has).join(' '));
     if (has(f.labs)) blocks.push('Лабораторно: ' + dot(f.labs));
     if (has(f.instr)) blocks.push('Инструментально: ' + dot(f.instr));
     if (full || f.showOrders) blocks.push(ordersText(ctx, f));
@@ -6142,11 +6158,12 @@ var NeoDiary = (function () {
     var course = docs.map(function (d) { return dateRu(d.at) + ' ' + hm(d.at) + ' – ' + protoTitle(d.kind).toLowerCase() + (d.d && (d.d.drug || d.d.name) ? ' (' + (K.DRUGS[d.d.drug] ? K.DRUGS[d.d.drug].name : (d.d.drug || d.d.name)) + ')' : '') + '.'; });
     parts.push('Течение заболевания (по записям):\n' + (course.length ? course.join('\n') : BLANK));
     var rh = respHistory(store, at); parts.push('Респираторная терапия: ' + (rh.length ? rh.join('; ') + '.' : BLANK));
+    var lastResp = entries.filter(function (e) { return e.f && e.f.resp && e.f.resp.mode; }).pop(), dt = daysText(ctx, !!lastResp && !!(K.SUPPORT[lastResp.f.resp.mode] || {}).invasive); if (dt) parts.push(dt);
     var w = list((ctx.weights || []).map(function (x) { return x.day && x.w ? dateRu(x.day) + ' – ' + x.w + ' г' : null; }));
     parts.push('Динамика массы: при рождении ' + (has(ctx.bw) ? ctx.bw + ' г' : BLANK) + (w.length ? '; ' + w.slice(-6).join('; ') : '') + (has(ctx.weight) ? (has(ctx.weightFrom) ? '; последняя ' + ctx.weight + ' г (от ' + dateRu(ctx.weightFrom) + ')' : '; текущая ' + ctx.weight + ' г') : '') + '.');
     var labs = entries.filter(function (e) { return e.f && (has(e.f.labs) || has(e.f.instr)); }).map(function (e) { return dateRu(e.at) + ': ' + [e.f.labs, e.f.instr].filter(has).join('; '); });
     parts.push('Обследования (по записям):\n' + (labs.length ? labs.join('\n') : BLANK));
-    var ord = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose].filter(has).join(' '); }));
+    var ord = list(ctx.orders && ctx.orders.map(function (x) { return [x.name, x.dose].filter(has).join(' ') + (x.day ? ', ' + nth(x.day) + ' сутки' : ''); }));
     parts.push('Текущая терапия (лист назначений): ' + (ord.length ? ord.join('; ') + '.' : BLANK));
     var pn = pnText({ pnMode: ctx.pn && ctx.pn.mode }, ctx); if (pn) parts.push(pn);
     parts.push('Состояние на момент эпикриза: ' + (lastConf && lastConf.f && lastConf.f.sev ? lastConf.f.sev + (lastConf.f.dyn ? ', ' + lastConf.f.dyn : '') + ' (запись ' + dateRu(lastConf.at) + ' ' + hm(lastConf.at) + ')' : BLANK) + '.');
@@ -6183,6 +6200,165 @@ var NeoDiary = (function () {
     if (name) store.name = name;
     return { store: store, archived: null };
   }
+  /* ---------- осмотр по диагнозу (просьба врача 22.12.2026) ----------
+     Программа предлагает типичную клинику, врач меняет то, что не сходится. Базовые фразы — из дневников автора
+     (neo-oritn/pathway/engine.js, systemsText), отличия по диагнозам — из справочника K.DIAGNOSES и CLINIC ниже.
+     Не заполняются никогда: показатели, анализы, диурез, стул, объёмы кормления, выполненные манипуляции, «назначения получает», план. */
+  var SKIN = { rose: 'кожные покровы розовые', pr: 'кожные покровы бледно-розовые', pale: 'кожные покровы бледные', ict: 'кожные покровы иктеричные', red: 'кожные покровы гиперемированы' };
+  var CHEST = 'обе половины симметрично участвуют в акте дыхания', CHEST_V = 'обе половины симметрично участвуют в акте аппаратного дыхания';
+  var CRY = ['на осмотр и манипуляции реагирует эмоциональным плачем', 'на осмотр реагирует слабым плачем'], MOVE = 'на осмотр реагирует двигательной активностью';
+  var EVEN = 'дыхание проводится по всем полям равномерно', RALES = ['выслушиваются крепитирующие хрипы', 'выслушиваются влажные хрипы', 'выслушиваются проводные хрипы'];
+  /* Взаимоисключающие фразы: новая убирает прежнюю. Только то, что вместе не бывает. */
+  var ONE_OF = [
+    [SKIN.rose, SKIN.pr, SKIN.pale, SKIN.red], [SKIN.ict, SKIN.rose], [SKIN.ict, SKIN.pr], [SKIN.ict, SKIN.red],
+    ['конечности теплые', 'конечности прохладные'], ['симптом «белого пятна» менее 3 сек', 'симптом «белого пятна» более 3 сек'], ['чистые от высыпаний', 'петехиальная сыпь'],
+    ['подкожно-жировая клетчатка слабо развита, равномерно распределена', 'подкожно-жировая клетчатка развита умеренно, равномерно распределена'],
+    ['видимые слизистые розовые, влажные, чистые', 'видимые слизистые бледные'], ['видимые слизистые розовые, влажные, чистые', 'видимые слизистые суховатые'],
+    [CHEST, CHEST_V, 'асимметрична'],
+    [EVEN, 'дыхание ослаблено справа', 'дыхание ослаблено слева', 'дыхание на стороне поражения ослаблено', 'дыхание на стороне грыжи не выслушивается'],
+    ['хрипов нет', RALES[0]], ['хрипов нет', RALES[1]], ['хрипов нет', RALES[2]],
+    ['тоны сердца приглушенные', 'тоны сердца ясные', 'тоны сердца глухие'], ['тахикардия', 'брадикардия'], ['патологические шумы не выслушиваются', 'выслушивается систолический шум'],
+    ['живот вздут', 'не вздут', 'запавший, ладьевидный'], ['печень +1,0 см из-под края правой реберной дуги', 'печень +2,0 см из-под края правой реберной дуги'],
+    ['селезенка не пальпируется', 'селезенка +1,0 см из-под края левой реберной дуги'], ['перистальтика выслушивается', 'перистальтика ослаблена', 'перистальтика не выслушивается'],
+    ['пупочный остаток в скобе, признаков воспаления нет', 'пупочная ранка чистая, сухая', 'пупочная ранка под корочкой'],
+    ['угнетен', 'активен', 'возбужден'], ['объем спонтанных движений снижен', 'активен'], ['объем спонтанных движений снижен', 'возбужден'], ['гиподинамия', 'активен'], ['гиподинамия', 'возбужден'],
+    CRY.concat(MOVE), ['мышечная гипотония', 'мышечный тонус удовлетворительный', 'мышечная дистония'],
+    ['рефлексы врожденного автоматизма снижены, D=S', 'рефлексы врожденного автоматизма вызываются, D=S'], ['Б.р. 1,0х1,0 см, не напряжен', 'Б.р. напряжен'],
+    ['реакция зрачков на свет живая', 'реакция зрачков на свет вялая'],
+    HEMO, ['не срыгивает', 'срыгивает'], ['по ж/зонду патологического отделяемого нет', 'по ж/зонду застойное отделяемое'], ['по ж/зонду патологического отделяемого нет', 'по ж/зонду геморрагическое отделяемое'],
+    ['стула не было', 'стул меконий', 'стул переходный', 'стул желтый, кашицеобразный']
+  ];
+  function against(a, b) { return a !== b && ONE_OF.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
+  /* Порядок фраз — как в списке, чтобы замена вставала на своё место; фраза не из списка идёт следом за начинающей предложение. */
+  function phraseOrder(path, a) {
+    var id = path.replace(/^.*\./, ''), g = EXAM.filter(function (x) { return x.id === id; })[0], o = g ? g.opts : /neuro$/.test(path) ? NEURO : null;
+    if (!o) return a;
+    var at = function (x) { var i = o.indexOf(x); return i >= 0 ? i : /^кожные/.test(x) ? 0 : x === 'асимметрична' ? 1.5 : x === 'возбужден' ? 2.5 : /^селезенка/.test(x) ? 7.5 : /зрачков/.test(x) ? 16.5 : /^дыхание/.test(x) ? 0 : /^напряжен/.test(x) ? 3.5 : /^запавший/.test(x) ? 0.5 : 50; };
+    return a.map(function (x, i) { return [at(x), i, x]; }).sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; }).map(function (x) { return x[2]; });
+  }
+  function put(path, a, v) { return phraseOrder(path, list(a).filter(function (x) { return x !== v && !against(x, v); }).concat([v])); }
+  /* Нажатие врача: повторное снимает фразу, новое убирает противоречащую. */
+  function toggle(path, a, v) { a = list(a); return a.indexOf(v) >= 0 ? a.filter(function (x) { return x !== v; }) : put(path, a, v); }
+
+  var LOW_NEURO = ['угнетен', 'объем спонтанных движений снижен', 'мышечная гипотония', 'гиподинамия', 'рефлексы врожденного автоматизма снижены, D=S'];
+  /* Чем клиника отличается от базовой: раздел → что поставить; '-' — что убрать. */
+  var CLINIC = {
+    rds: { chest: ['втяжение нижней апертуры грудной клетки'], ausc: ['ослабленное'] },
+    pneumonia: { ausc: ['ослабленное', RALES[0]] },
+    resp_other: { chest: ['втяжение уступчивых мест грудной клетки'], ausc: ['ослабленное'] },
+    mas: { skin: [SKIN.pr, 'с мекониальным прокрашиванием'], ausc: ['ослабленное', RALES[1]] },
+    pulm_hemorrhage: { ausc: ['ослабленное', RALES[1]] },
+    pneumomediastinum: { ausc: ['ослабленное'] }, atelectasis: { ausc: ['ослабленное'] },
+    pneumothorax: { chest: ['асимметрична'], ausc: ['дыхание на стороне поражения ослаблено'] },
+    pphn: { skin: [SKIN.pr, 'лабильность сатурации'], ausc: ['ослабленное'] }, pphn_comorbid: { skin: [SKIN.pr, 'лабильность сатурации'] },
+    bpd: { chest: ['втяжение уступчивых мест грудной клетки'], ausc: ['жесткое'] },
+    hie: { neuro: LOW_NEURO.concat(CRY[1], 'реакция зрачков на свет вялая') },
+    ivh: { neuro: LOW_NEURO }, cerebral_depression: { neuro: LOW_NEURO },
+    cerebral_excitability: { neuro: ['возбужден', CRY[0], 'мышечная дистония', 'рефлексы врожденного автоматизма вызываются, D=S', 'тремор подбородка и конечностей'] },
+    seizures: { neuro: ['угнетен', 'мышечная дистония', 'рефлексы врожденного автоматизма снижены, D=S', 'судорог нет'], '-': ['гиподинамия', 'объем спонтанных движений снижен'] },
+    sepsis: { skin: [SKIN.pale, 'с мраморным рисунком', 'симптом «белого пятна» более 3 сек', 'конечности прохладные'] },
+    nec: { abd: ['живот вздут', 'напряжен', 'болезненный при пальпации', 'перистальтика ослаблена'], '-': ['живот мягкий', 'доступен поверхностной и глубокой пальпации'], npo: 'по ж/зонду застойное отделяемое' },
+    feeding_intol: { abd: ['живот вздут', 'перистальтика ослаблена'], '-': ['живот мягкий'] },
+    jaundice: { skin: [SKIN.ict] },
+    hdn: { skin: [SKIN.pale, SKIN.ict], abd: ['селезенка +1,0 см из-под края левой реберной дуги'] }, hdn_rh: { skin: [SKIN.pale, SKIN.ict] },
+    dic: { skin: [SKIN.pale, 'петехиальная сыпь'] },
+    anemia: { skin: [SKIN.pale] }, anemia_congenital: { skin: [SKIN.pale] }, hydrops: { skin: [SKIN.pale, 'отечный синдром'] },
+    polycythemia: { skin: [SKIN.red, 'с цианотичным оттенком'] },
+    pda: { heart: ['выслушивается систолический шум'] }, vsd: { heart: ['выслушивается систолический шум'] }, chd: { heart: ['выслушивается систолический шум'] },
+    tga: { skin: [SKIN.pr, 'с цианотичным оттенком'] },
+    cdh: { chest: ['асимметрична'], ausc: ['дыхание на стороне грыжи не выслушивается'], abd: ['запавший, ладьевидный'] },
+    gastroschisis: { abd: ['петли кишечника вне брюшной полости'], '-': ['живот мягкий', 'не вздут', 'доступен поверхностной и глубокой пальпации', 'печень +1,0 см из-под края правой реберной дуги', 'селезенка не пальпируется', 'перистальтика выслушивается'], npo: '' },
+    esophageal_atresia: { npo: '' }, duodenal_atresia: { npo: '' },
+    iugr: { ppc: ['подкожно-жировая клетчатка слабо развита, равномерно распределена'] }
+  };
+  var GRAVE = ['extreme_preterm', 'elbw', 'pulm_hemorrhage', 'pneumomediastinum', 'pphn_comorbid', 'dic', 'gi_bleeding', 'aki'];
+  var FULL_ONLY = ['печень +1,0 см из-под края правой реберной дуги', 'селезенка не пальпируется', 'селезенка +1,0 см из-под края левой реберной дуги'];
+  function supportOf(f) { var m = (f.resp || {}).mode, k = K.SUPPORT[m] || {}; return { inv: !!k.invasive, dn: !m || m === 'none' ? '' : k.invasive ? 'III' : m === 'o2' ? 'I' : 'II' }; }
+  function drugKind(ctx, re) { return (ctx.orders || []).some(function (x) { return re.test(x.name || ''); }); }
+  function hemoOf(ctx) { return drugKind(ctx, /адреналин|эпинефрин|карденор/i) ? HEMO[2] : drugKind(ctx, /д[оа][пф]амин|добутамин|милринон/i) ? HEMO[1] : HEMO[0]; }
+  function clinic(ctx, f, at, full) {
+    var ids = list(ctx.dx).filter(function (id) { return K.diagnosis(id); }); if (!ids.length) return null;
+    var dx = ids.map(function (id) { return K.diagnosis(id); }), sup = supportOf(f), dl = dayOfLife(ctx.bd, at) || 0;
+    var grave = dx.some(function (d) { return !d.comorbid || GRAVE.indexOf(d.id) >= 0; });
+    var sed = drugKind(ctx, /фентанил|морфин|мидазолам/i), g = {
+      skin: [SKIN.rose, 'конечности теплые', 'чистые от высыпаний'],
+      ppc: [EXAM[1].opts[+ctx.ga > 0 && +ctx.ga < 32 ? 0 : 1], 'видимые слизистые розовые, влажные, чистые'],
+      chest: ['грудная клетка цилиндрической формы', sup.inv ? CHEST_V : CHEST], ausc: [EVEN].concat(sup.inv ? ['аппаратное'] : [], ['хрипов нет']),
+      heart: ['тоны сердца приглушенные', 'ритм правильный', 'патологические шумы не выслушиваются'],
+      abd: ['живот мягкий', 'не вздут', 'доступен поверхностной и глубокой пальпации', FULL_ONLY[0], FULL_ONLY[1], 'перистальтика выслушивается'],
+      umb: [list((f.lines || {}).via).indexOf('вену пуповины') >= 0 ? 'пупочный катетер фиксирован, признаков воспаления нет' : dl <= 7 ? 'пупочный остаток в скобе, признаков воспаления нет' : 'пупочная ранка чистая, сухая'],
+      neuro: (sed ? ['на фоне седации', 'объем спонтанных движений снижен', 'мышечная гипотония'] :
+        grave ? ['ребенок в сознании', sup.inv ? MOVE : CRY[0]].concat(LOW_NEURO) : ['ребенок в сознании', 'активен', sup.inv ? MOVE : CRY[0], 'мышечный тонус удовлетворительный', 'рефлексы врожденного автоматизма вызываются, D=S'])
+        .concat(['Б.р. 1,0х1,0 см, не напряжен', 'реакция зрачков на свет живая'], sed ? [] : ['корнеальные рефлексы сохранены']) };
+    var npo = null, focal = false, drop = [];
+    /* Основной диагноз (первый) применяется последним и поэтому главнее; желтушность кожи — всегда поверх. */
+    ids.slice().reverse().sort(function (a, b) { var ic = function (id) { return ((CLINIC[id] || {}).skin || []).indexOf(SKIN.ict) >= 0 ? 1 : 0; }; return ic(a) - ic(b); }).forEach(function (id) {
+      var c = CLINIC[id] || {}; if (c.npo != null) npo = c.npo || npo || '';
+      drop = drop.concat(c['-'] || []); if ((c.chest || []).indexOf('асимметрична') >= 0) focal = true;
+      Object.keys(g).forEach(function (k) { if (k === 'neuro' && sed) return; (c[k] || []).forEach(function (p) { if (k === 'neuro' && sup.inv && CRY.indexOf(p) >= 0) p = MOVE; g[k] = put('exam.' + k, g[k], p); }); });
+    });
+    Object.keys(g).forEach(function (k) { g[k] = phraseOrder(k === 'neuro' ? 'f.neuro' : 'exam.' + k, g[k].filter(function (p) { return drop.indexOf(p) < 0; })); });
+    if (focal) g.ausc = put('exam.ausc', g.ausc.filter(function (p) { return p !== EVEN; }), ids.indexOf('cdh') >= 0 ? 'дыхание на стороне грыжи не выслушивается' : 'дыхание на стороне поражения ослаблено').filter(function (p) { return p !== 'ослабленное'; });
+    var rs = [], pre = false;
+    dx.forEach(function (d) { if (d.id === 'preterm' || d.id === 'extreme_preterm') { pre = true; return; } String(d.reason || '').replace(/ ?\{side_gen\}/g, '').split(/,\s*/).forEach(function (r) { if (r && rs.indexOf(r) < 0) rs.push(r); }); });
+    var hemo = hemoOf(ctx); if (hemo !== HEMO[0] && !rs.some(function (r) { return /гемодинамическ/.test(r); })) rs.push('гемодинамических нарушений');
+    if (!rs.length && pre) rs.push('незрелости органов и систем');
+    var out = { sev: grave ? 'тяжелое' : 'средней тяжести', reasons: rs, immature: pre, hemo: [hemo], neuro: g.neuro, exam: {}, auto: 'dx' };
+    if (rs.some(function (r) { return /\{dn\}/.test(r); })) { out.dn = sup.dn; out.dnAuto = true; }
+    EXAM.forEach(function (x) { out.exam[x.id] = g[x.id]; });
+    if (npo != null && !(+String(ctx.enteral || '').replace(',', '.') > 0)) out.feed = { npo: true, tol: npo ? [npo] : [] };
+    return full ? out : brief(out);
+  }
+  /* Короткий дневник: без ПЖК, пупка, размеров печени и подробной неврологии — как в дневниках автора. */
+  function brief(f) {
+    ['ppc', 'umb'].forEach(function (k) { if (f.exam) delete f.exam[k]; });
+    if (f.auto === 'dx') {
+      f.exam.abd = f.exam.abd.filter(function (p) { return FULL_ONLY.indexOf(p) < 0; });
+      f.neuro = f.neuro.filter(function (p) { return ['ребенок в сознании', 'угнетен', 'активен', 'возбужден', 'на фоне седации', 'судорог нет', 'тремор подбородка и конечностей'].indexOf(p) >= 0; });
+    }
+    return f;
+  }
+  /* Развёрнутый осмотр: добавляются только недостающие подробности, выбранное врачом остаётся. */
+  function detail(f, ctx, at, lastFull) {
+    var c = clinic(ctx, f, at, true), x = f.exam = f.exam || {}, old = (lastFull && lastFull.f.exam) || {};
+    ['ppc', 'umb'].forEach(function (k) { if (!list(x[k]).length) { var a = list(old[k]).length ? clone(old[k]) : c && c.exam[k]; if (a) x[k] = a; } });
+    if (!c) return f;
+    var add = function (path, a, from, only) { from.forEach(function (p) { if (only && only.indexOf(p) < 0) return; if (a.indexOf(p) < 0 && !a.some(function (q) { return against(p, q); })) a = put(path, a, p); }); return a; };
+    if (list(x.abd).length && !lastFull) x.abd = add('exam.abd', x.abd, c.exam.abd, FULL_ONLY);
+    if (list(f.neuro).length && f.neuro.length < 4 && !lastFull) f.neuro = add('f.neuro', f.neuro, c.neuro);
+    return f;
+  }
+  /* Сменили режим поддержки: «аппаратное дыхание» и предложенная степень ДН следуют за ним. */
+  function fitSupport(f) {
+    var s = supportOf(f), x = f.exam || {};
+    if (f.dnAuto) f.dn = s.dn;
+    if (!f.auto && !f.carried) return f;
+    if (list(x.chest).length) x.chest = x.chest.map(function (p) { return p === CHEST || p === CHEST_V ? (s.inv ? CHEST_V : CHEST) : p; });
+    if (list(x.ausc).length) x.ausc = s.inv ? put('exam.ausc', x.ausc, 'аппаратное') : x.ausc.filter(function (p) { return p !== 'аппаратное'; });
+    if (s.inv && list(f.neuro).length) f.neuro = f.neuro.map(function (p) { return CRY.indexOf(p) >= 0 ? MOVE : p; });
+    return f;
+  }
+  function examBlank(f) { return !f.sev && !list(f.reasons).length && !list(f.hemo).length && !list(f.neuro).length && !Object.keys(f.exam || {}).some(function (k) { return list(f.exam[k]).length; }); }
+  /* Новая запись: сначала то, что врач уже выверил в записи этой или прошлой смены, иначе — клиника по диагнозу. */
+  function prefill(entry, store, ctx, byDx) {
+    var f = entry.f, full = isFull(entry), near = (store.entries || []).filter(function (e) { return e.at < entry.at && e.id !== entry.id && e.f && !examBlank(e.f) && e.shift >= addDays(entry.shift, -1); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    var prev = byDx ? null : near[0];
+    if (prev) {
+      var c = carryFrom(prev), keep = ['sev', 'reasons', 'reasonText', 'dn', 'immature', 'exam', 'examText', 'hemo', 'neuro'];
+      keep.forEach(function (k) { if (c[k] != null) f[k] = c[k]; });
+      if (has(prev.f.neuroText)) f.neuroText = prev.f.neuroText;
+      if (prev.f.dnAuto) f.dnAuto = true;
+      if (c.feed) { f.feed = c.feed; if (prev.shift !== entry.shift) ['vol', 'inc', 'day'].forEach(function (k) { delete f.feed[k]; }); }
+      if (list(f.hemo).length === 1 && HEMO.indexOf(f.hemo[0]) < 3) f.hemo = [hemoOf(ctx)];
+      f.carried = prev.at; delete f.auto;
+      if (full) detail(f, ctx, entry.at, near.filter(isFull)[0]); else brief(f);
+      fitSupport(f); return true;
+    }
+    var t = clinic(ctx, f, entry.at, full); if (!t) return false;
+    ['reasonText', 'neuroText', 'examText', 'carried', 'dn', 'dnAuto'].forEach(function (k) { delete f[k]; });
+    if (t.feed && f.feed && !examBlank({ exam: { a: [f.feed.milk, f.feed.vol, f.feed.day] } })) delete t.feed;
+    Object.assign(f, t); return true;
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function entryFor(store, shift, slot) { return (store.entries || []).filter(function (e) { return e.shift === shift && e.slot === slot && e.kind !== 'extra'; })[0] || null; }
   function prevEntry(store, at, id) { return (store.entries || []).filter(function (e) { return e.at < at && e.id !== id && e.f; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0] || null; }
@@ -6208,6 +6384,7 @@ var NeoDiary = (function () {
     dayOfLife: dayOfLife, pca: pca, ageText: ageText, durText: durText, paramsText: paramsText, respText: respText, ordersDiff: ordersDiff, dynamics: dynamics,
     weightAt: weightAt, composeDiary: composeDiary, composePrimary: composePrimary, composeProtocol: composeProtocol, composeEpicrisis: composeEpicrisis, protoTitle: protoTitle, epiTitle: epiTitle,
     dueEpicrises: dueEpicrises, diagnosisText: diagnosisText, newStore: newStore, adopt: adopt, entryFor: entryFor, prevEntry: prevEntry, makeEntry: makeEntry, carryFrom: carryFrom,
+    toggle: toggle, clinic: clinic, prefill: prefill, detail: detail, brief: brief, fitSupport: fitSupport, examBlank: examBlank, isFull: isFull, ONE_OF: ONE_OF, CLINIC: CLINIC,
     confirm: confirm, reopen: reopen, uid: uid };
   return api;
 })();
@@ -6314,6 +6491,26 @@ function lastRareDose(archive, day, x, who, night) {
     }
   const timed = found.filter(r => r.at).sort((a, b) => b.at - a.at)[0];
   return timed || found.sort((a, b) => b.day.localeCompare(a.day))[0] || null;
+}
+// Противомикробные препараты: у них считаются сутки курса.
+const COURSE = /циллин|бактам|клавулан|цеф(?!екон)|пенем|азтреонам|мицин|микацин|тейкопланин|колист|полимиксин|линезолид|метронидазол|флоксацин|триметоприм|ко-тримоксазол|рифамп|флуконазол|амфотерицин|амфолип|фунгин|цикловир/i;
+const dayNumber = (from, day) => 1 + Math.round((Date.parse(day) - Date.parse(from)) / 86400000);
+// Первый день курса: дата, которую указал врач, иначе — первый из идущих подряд листов этого ребёнка с этим препаратом.
+// Пропущенные листы (карту не открывали) курс не прерывают, если их не больше двух; лист без препарата прерывает.
+function courseStart(archive, day, x, who, starts) {
+  const norm = s => String(s ?? '').trim().toLowerCase(), key = norm(x?.name);
+  if (!key || !COURSE.test(key)) return '';
+  const own = q => { const v = q?.[key]; return /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : ''; };
+  if (own(starts) && own(starts) <= day) return own(starts);
+  let first = day;
+  for (const d of Object.keys(archive?.days || {}).filter(k => k < day).sort().reverse()) {
+    const q = archive.days[d];
+    if (!q?.f || ['card','name','bd'].some(k => norm(q.f[k]) !== norm(who[k])) || dayNumber(d, first) > 4) break;
+    if (!(q.records || []).some(r => norm(r.name) === key && r.state !== 'dup')) break;
+    first = d;
+    if (own(q.starts) && own(q.starts) <= d) return own(q.starts);
+  }
+  return first;
 }
 // Единственная операция перехода между соседними сменами для браузера и сервера.
 // parts: текущая карта, архив смен, история измерений. Оригиналы не меняются.
@@ -6466,6 +6663,56 @@ function intervalField(x){
   opt('',(x.schemeH?everyText(x.schemeH)+' · ':'')+'по схеме',!own)+
   INTERVALS.filter(h=>h!==x.schemeH||h===own).map(h=>opt(h,everyText(h),h===own)).join('')+'</select></label>';
 }
+// Сутки курса, катетера и ИВЛ: короткая подпись в строке. Нажатие открывает поле даты, отдельных полей на экране нет.
+let backupMark=()=>{}; // задаётся в devices.js, в сетевой сборке копии нет
+const starts=Object.create(null),lines={cvc:'',ivl:''};
+const nth=n=>n+(n%10===3&&n%100!==13?'-и':'-е');
+const forgetOrder=k=>{const x=ORD.get(k)||ordLast.list.find(q=>q.key===k);delete intervals[k];if(x)delete starts[x.name.trim().toLowerCase()]};
+function courseOf(x,b=bedCur,day=bedView||today(),who=null,own=starts){
+ if(!b)return null;
+ const from=courseStart(daysGet(b),day,x,who||{card:$('card').value,name:$('name').value,bd:$('bd').value},own);
+ return from?{from,n:dayNumber(from,day)}:null;
+}
+const dateChip=(kind,key,text,from,label)=>'<button type="button" class="day-chip" data-chip="'+kind+'" data-chip-key="'+esc(key)+'" data-from="'+from+'" aria-label="'+esc(label)+'" title="'+(from?'С '+dayDm(from)+'. Нажмите, чтобы изменить дату':'Указать дату')+'">'+text+'</button>';
+function courseField(x){
+ const c=courseOf(x);
+ return c?dateChip('course',x.name.trim().toLowerCase(),nth(c.n)+' сутки',c.from,'Начало курса · '+x.name):'';
+}
+// Сутки катетера и ИВЛ по датам из карты: день установки — первые сутки.
+function lineDays(x){
+ const q=x?.lines||{},n=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&v<=x.day?dayNumber(v,x.day):0;
+ return {cvc:x?.access==='central'?n(q.cvc):0,ivl:n(q.ivl),from:q};
+}
+const lineText=d=>[d.cvc&&'катетер '+nth(d.cvc)+' сут.',d.ivl&&'ИВЛ '+nth(d.ivl)+' сут.'].filter(Boolean);
+const lineNow=()=>lineDays({access:$('access').value,lines,day:bedView||today()});
+function lineChips(){
+ const d=lineNow(),chip=(k,name)=>dateChip('line',k,d[k]?name+' '+nth(d[k])+' сутки':'+ '+name,d[k]?lines[k]:'',name+', дата начала');
+ $('line-days').innerHTML=($('access').value==='central'?chip('cvc','Катетер'):'')+chip('ivl','ИВЛ');
+}
+function chipCommit(box,drop){
+ if(!box||box.dataset.done)return;box.dataset.done='1';
+ const {chip,chipKey:key,from}=box.dataset,v=drop?'':box.querySelector('input').value,day=bedView||today();
+ // Недописанный год и дата позже листа не принимаются: остаётся прежнее значение.
+ if(v!==from&&(!v&&(drop||chip==='course')||v>='2020-01-01'&&v<=day)){
+  if(chip==='line')lines[key]=v;else if(v)starts[key]=v;else delete starts[key];
+ }
+ render();bedQ();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-chip]'),drop=e.target.closest('[data-chip-drop]');
+ if(drop){chipCommit(drop.closest('.day-edit'),true);return}
+ if(!b)return;
+ const {chip,chipKey,from}=b.dataset,box=document.createElement('span');
+ box.className='day-edit';Object.assign(box.dataset,{chip,chipKey,from});
+ box.innerHTML=(chip==='course'?'Начат ':'С ')+'<input type="date" max="'+(bedView||today())+'" value="'+from+'" aria-label="'+esc(b.getAttribute('aria-label'))+'">'+(chip==='line'&&from?'<button type="button" data-chip-drop>Убрать</button>':'');
+ b.replaceWith(box);
+ const i=box.querySelector('input');i.focus();
+ box.addEventListener('focusout',ev=>{if(!box.contains(ev.relatedTarget))chipCommit(box)});
+ box.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();chipCommit(box)}});
+});
+// Пока дату набирают, форма не перерисовывается.
+for(const type of ['input','change'])document.addEventListener(type,e=>{if(e.target.closest?.('.day-edit'))e.stopPropagation()},true);
+$('access').addEventListener('change',()=>{if($('access').value!=='central')lines.cvc=''});
 // На стадии захвата: общий обработчик формы перерисовывает строку раньше, чем сработает change.
 document.addEventListener('input',e=>{
  const key=e.target.dataset?.interval;if(key===undefined)return;
@@ -7025,9 +7272,9 @@ function npHead(symbol,label,action=''){
 function npNumber(value,unit){
  return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
 }
-function npIdentity(b,name,card,ga,tag){
+function npIdentity(b,name,card,ga,tag,days=[]){
  const room=b==='22'?'Отдельная палата':b?'Зал '+Math.ceil(+b/7):'';
- return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед'].filter(Boolean).join('　·　'))+'</small></div></div>';
+ return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед',...days].filter(Boolean).join('　·　'))+'</small></div></div>';
 }
 function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
 function npGraph(b,card,day,weight){
@@ -7058,7 +7305,7 @@ function npMeds(list,live){
   const warning=[live?timeWarning(x):'',x.state&&!['ok','info'].includes(x.state)?x.reason||'Проверить':''].filter(Boolean).join(' ');
   const name=esc(x.name),dose=esc(x.dose||'—'),key='data-key="'+esc(x.key)+'"';
   const hours=times.map(t=>'<span class="np-time">'+esc(t)+'</span>').join('')||(live?'+ Время':'—');
-  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+(live?intervalField(x):'')+'</td><td>'+
+  return '<tr><td><b>'+name+'</b>'+(warning?'<small class="np-warning">'+esc(warning)+'</small>':'')+(live?intervalField(x)+courseField(x):x.course?'<small class="np-since">'+esc(x.course)+'</small>':'')+'</td><td>'+
    (live?npButton('edit',dose,'np-dose',key+' aria-label="Изменить дозу '+name+'"'):dose)+'</td><td>'+esc((live?ORD_ROUTE_RU[x.route]:x.route)||'—')+'</td><td>'+
    (live?npButton('clock',hours,'np-times',key+' aria-label="Время '+name+'"'):hours)+'</td></tr>';
  }).join('');
@@ -7103,7 +7350,7 @@ function deskUpdate(){
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
  const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
- $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag)+
+ $('np-id').innerHTML=npIdentity(b,o.name,o.card,ga,tag,lineText(lineNow()))+
   '<div class="np-facts">'+[o.weight&&o.weight+' г'+(weightFrom?' от '+dayDm(weightFrom):''),o.dol&&o.dol+' сут.',o.total&&'ФПЖ '+o.total+' мл/кг/сут'].filter(Boolean).map(esc).join('　·　')+'</div>';
  const metrics='<div class="np-metrics np-panel">'+info.map(([l,v,u])=>npButton('patient','<small>'+l+'</small><strong>'+npNumber(v,u)+'</strong>','np-metric')).join('')+'</div>';
  const notice=[carryFrom&&npButton('carry',neoUI.icon('warn')+'<b>Предыдущие назначения</b> За '+esc(dayDm(carryFrom))+' · Сверить →','np-note'),
@@ -7170,13 +7417,13 @@ function deskRoster(rows,day){
  function details(r){
   const x=r.record,v=x.f,{since,graph,pct,total,age}=stats.get(r);
   const ga=v.ga&&v.ga+'+'+(v.gad||0);
-  return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r))+
+  return '<section class="np-panel d-preview">'+npIdentity(r.b,v.name,v.card,ga,tag(r),lineText(lineDays(x)))+
    '<div class="np-trio">'+[[since?'Масса от '+dayDm(since)+', г':'Масса, г',v.weight],['За сутки',graph.change],['День жизни',age]].map(([l,z])=>'<div><small>'+l+'</small><b>'+esc(z||'—')+'</b></div>').join('')+'</div>'+
    graph.chart+'<div class="np-preview-food"><div class="np-between"><b>Питание</b><b>'+(total>0?f(total,2)+' мл':'—')+'</b></div>'+
    '<div class="np-between"><span>Энтерально '+(pct===null?'':f(pct)+'%')+'</span><span>'+esc(v.enteral||'—')+' мл'+(x.admitTime?' до 09:00':'')+'</span></div>'+
    (pct===null?'':npBar(pct))+'</div>'+
    npHead('med','Назначения',npButton('openSchedule','По часам →'))+
-   npMeds(x.records||[],false)+'<div class="np-open"><button type="button" class="d-open">Открыть карту →</button></div></section>';
+   npMeds((x.records||[]).map(q=>({...q,course:r.more?.course[q.key]})),false)+'<div class="np-open"><button type="button" class="d-open">Открыть карту →</button></div></section>';
  }
  const free=Array.from({length:22},(_,i)=>String(i+1)).filter(b=>!rows.some(r=>r.b===b));
  host.innerHTML='<div class="np-between np-title"><div class="np-line"><h1>Сводка смены</h1>'+npTag(rows.length+' из 22 коек')+'</div><div class="np-filters">'+btn(6,'Все дети · '+rows.length,!deskDraft)+btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div></div>'+
@@ -7247,7 +7494,7 @@ function timeFields(key,name,values,multiple){
  return times.map((v,i)=>`<span class="time-item"><input type="time"${draft&&!i?' id="extra-clock"':''} data-clock="${esc(key)}" aria-label="Время введения ${i+1} · ${esc(name)}" value="${ordClock(v)}">${times.length>1?`<button type="button" data-remove-time="${i}" aria-label="Убрать время ${i+1}">×</button>`:''}</span>`).join('')+(multiple?'<button type="button" data-add-time>+ Время</button>':'');
 }
 function clockField(x){
- return `<div class="ord-clock" data-hours="${esc(x.key)}">Время ${timeFields(x.key,x.name,clocks[x.key],x.kind==='bolus')}</div><span class="time-note" data-time-note="${esc(x.key)}">${timeWarning(x)}</span>${intervalField(x)}`;
+ return `<div class="ord-clock" data-hours="${esc(x.key)}">Время ${timeFields(x.key,x.name,clocks[x.key],x.kind==='bolus')}</div><span class="time-note" data-time-note="${esc(x.key)}">${timeWarning(x)}</span>${intervalField(x)}${courseField(x)}`;
 }
 function timeWarning(x){
  const a=ordSchedule(x),rare=rareNote(x);
@@ -7572,7 +7819,7 @@ function nazState(d){const c=document.querySelector(`[data-naz="${d.id}"]`),k=do
 function nazSync(){nazInit();const v=nazPtV(),men=$('nz-men').checked,ctx=nazCtx();
  for(const d of NAZ){const s=nazState(d);let x=null;if(s.on){const r=nazCalc(d.id,v,{perKg:s.perKg});if(!r.missing)x=ordNaz({id:d.id,name:d.n,calc:r,schema:men&&r.men?'men':'base',ctx})}const key='naz:'+d.id,prior=clocks[key],same=ORD.get(key)?.pt===ordPtNow();
  ordSet(key,x,true);if(s.on&&!x&&prior&&same)clocks[key]=prior;
- if(!s.on){delete clocks[key];delete periodCounts[key];delete intervals[key]}}}
+ if(!s.on){delete clocks[key];delete periodCounts[key];forgetOrder(key)}}}
 function nazView(){nazInit();const v=nazPtV(),p=nazPatient(v),men=$('nz-men').checked,pt=$('nz-pt');
  if(p.missing){pt.className='naz-pt miss';pt.textContent=isPhone()?'Для расчёта заполните в ПП — '+p.missing.join(', '):'Введите выше: '+p.missing.join(', ')+'. Без этого доза не считается.'}
  else{pt.className='naz-pt';pt.innerHTML=`<span class="wide-only">Масса </span><b>${f(p.w,0)} г</b> · ГВ <b>${p.ga}+${p.gad}</b> нед · день жизни <b>${p.dol}</b><span class="wide-only"> (возраст ${p.age} сут)</span> · ПКВ <b>${p.pma}+${p.pmaD}</b> нед`}
@@ -7612,7 +7859,7 @@ function compactNotes(){
 }
 function render(){
  let o=read();if(o.girAccept&&accSig!==sigOf(o)){$('girAccept').checked=false;o=read()}
- weightNote();ordRender();nazView();
+ weightNote();lineChips();ordRender();nazView();
  const growthPatient=nazPatient(nazPtV());
  $('growth-now').textContent=growthPatient.missing?'нужны масса, гестация и день жизни':`ПМВ ${growthPatient.pma}+${growthPatient.pmaD} нед · ${growthPatient.w} г`;const ue=uiErrs(o).concat(o.periodErrors),r=ue.length?{errors:ue,clinicalReady:false,ready:false}:calculate(o); last={o,r};roundStatus(o,r); sheetReady=printOk=false;wardSummary(o,r);if(r.errors||r.error)wardNutrition(r);$('print').title=PRINT_T_BLK;document.body.classList.add('noprint-all'); const m=$('msgs');
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;calcSheet.innerHTML='';phSum(r);monRender();return}
@@ -8277,7 +8524,7 @@ $('ords').addEventListener('input',e=>{const k=e.target.dataset?e.target.dataset
 function ordSync(){const k=()=>ordLast.list.map(x=>x.key+':'+x.state).join('|'),p=k();read();if(k()!==p)render()}
 document.addEventListener('input',()=>setTimeout(ordSync,0));document.addEventListener('change',()=>setTimeout(ordSync,0));
 $('ords').addEventListener('change',e=>{const k=e.target.dataset?e.target.dataset.ordc:undefined;if(k===undefined)return;const tok=k==='manual'?(ordLast.dup&&ordLast.dup.manual?ordLast.dup.manual.token:undefined):(ORD.get(k)||{}).sig;if(e.target.checked&&tok!==undefined)ORD_C[k]=tok;else delete ORD_C[k];render()});
-$('ords').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ordx]');if(!b)return;const k=b.dataset.ordx,x=ORD.get(k);if(x)ORD_OFF[k]=x.sig;ORD.delete(k);delete periodCounts[k];delete ORD_T[k];delete clocks[k];delete intervals[k];if(k.startsWith('naz:')){const c=document.querySelector('[data-naz="'+k.slice(4)+'"]');if(c)c.checked=false;delete ORD_OFF[k]}bedQ();if(k.startsWith('ino:')){const id=k.slice(4),i=$('ir-'+id);if(i)i.value='';$('id-'+id).value='';document.querySelector('[data-ino="'+id+'"]').checked=false;delete ORD_OFF[k];inoRender()}render()});
+$('ords').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ordx]');if(!b)return;const k=b.dataset.ordx,x=ORD.get(k);if(x)ORD_OFF[k]=x.sig;forgetOrder(k);ORD.delete(k);delete periodCounts[k];delete ORD_T[k];delete clocks[k];if(k.startsWith('naz:')){const c=document.querySelector('[data-naz="'+k.slice(4)+'"]');if(c)c.checked=false;delete ORD_OFF[k]}bedQ();if(k.startsWith('ino:')){const id=k.slice(4),i=$('ir-'+id);if(i)i.value='';$('id-'+id).value='';document.querySelector('[data-ino="'+id+'"]').checked=false;delete ORD_OFF[k];inoRender()}render()});
 // аудит AUD-18/24: «Новый пациент» очищает поля всех разделов; при закрытии вкладки с введёнными данными — предупреждение браузера
 const KEEP_SEL=['ab-d','s3-d','ely-d','s5-d','bed','bedday'];
 function hasPatientData(){return ORD.size>0||[...document.querySelectorAll('main input,main select')].some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.id==='date'||e.closest('.round-date')||e.id==='dq'||KEEP_SEL.includes(e.id)||e.tagName==='SELECT'?false:String(e.value).trim()!=='')||Object.keys(s3Vals).concat(Object.keys(elyuVals),Object.keys(s5Vals)).some(k=>String((s3Vals[k]??elyuVals[k]??s5Vals[k])||'').trim()!=='')}
@@ -8285,7 +8532,7 @@ function newPatient(){if(bedView){alert('Вернитесь в текущую с
  bedDel(b);bedView='';loadedBed=null;clearAll();dayOpts();
  const t=document.createElement('div');t.className='pt-flash';t.textContent='Поля очищены — новый пациент';document.body.append(t);setTimeout(()=>t.remove(),1800);bedInfo()}
 function clearAll(){
- for(const k of Object.keys(intervals))delete intervals[k];
+ for(const V of [intervals,starts])for(const k of Object.keys(V))delete V[k];lines.cvc=lines.ivl='';
  milkDefault=true;
  setLipids(false);
  samples=[];carryFrom='';weightFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');$('lab-out').textContent='';
@@ -8315,8 +8562,8 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipids
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
  const growth=Object.fromEntries(['sex','length','hc','z'].map(k=>[k,$('growth-'+k).value]));
- return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
-function bedEmpty(x){return !x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.entries(x.f).some(([k,v])=>(k!=='fat'||x.lipidsOn!==false)&&String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
+ return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},starts:{...starts},lines:{...lines},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+function bedEmpty(x){return !x.lines?.cvc&&!x.lines?.ivl&&!x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.entries(x.f).some(([k,v])=>(k!=='fat'||x.lipidsOn!==false)&&String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
 // Открытие карты и переход к сводке сами по себе не должны заменять прошлый день
 // неполным сегодняшним или менять исходную запись из предыдущей версии.
 let loadedBed=null;
@@ -8339,6 +8586,7 @@ const bedDays=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e
 function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day,1)===today(),short=next&&x.admitTime&&x.admitTime!=='09:00';
  carryFrom=old?x.day:x.carryFrom||'';
  weightFrom=weightSince(x,$('bed').value)||(old&&String(x.f.weight??'').trim()?x.day:'');
+ for(const k of ['cvc','ivl'])lines[k]=x.lines?.[k]||'';
  samples=old?[]:[...(x.samples||[])];periodCounts=old?{}:{...x.periodCounts};
  if($('fhT'))$('fhT').textContent='';
  $('admit').value=old?'':x.admitTime||'';
@@ -8358,6 +8606,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
   if(!old)$('lab-ferritin').value=x.ferritin||'';
   for(const q of [...(x.manual||[]),...(x.advanced||[])])if(q&&q.key&&q.pt===ordPtNow()&&['manual','abx','s3','ely','s5'].includes(q.module))ORD.set(q.key,q);
   for(const [k,h] of Object.entries(x.intervals||{}))if(INTERVALS.includes(h))intervals[k]=h;
+  Object.assign(starts,x.starts);
   for(const [k,v] of Object.entries(kept)){const a=(Array.isArray(v)?v:[v]).map(ordClock).filter(Boolean);if(a.length)clocks[k]=a;}
   for(const [k,v] of Object.entries(x.counts||{}))if(ORD.has(k))ORD_T[k]=v;
   if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(id==='adr'&&!(x.v>=2))$('legacy-adr').hidden=false;if(r&&d&&(id!=='adr'||x.v>=2)){r.value=v.r||'';d.value=v.d||''}}
@@ -8442,7 +8691,7 @@ function labRender(){const e=$('lab-out');if(!e)return;e.innerHTML=labHints({glu
 
 // ── Сводка смены (12.12.2026): все койки из этого браузера на одном листе для передачи смены. Только чтение сохранённого ввода, без расчёта.
 const SHIFT_ACC={none:'нет',central:'центр.',peripheral:'периф.'};
-function shiftRow(b,x,td,archive=false){const f=x.f||{},old=x.day!==td,dm=x.day?x.day.split('-').reverse().slice(0,2).join('.'):'',v=k=>String(f[k]==null?'':f[k]).trim(),since=weightSince(x,b);
+function shiftRow(b,x,td,archive=false,more={}){const f=x.f||{},old=x.day!==td,dm=x.day?x.day.split('-').reverse().slice(0,2).join('.'):'',v=k=>String(f[k]==null?'':f[k]).trim(),since=weightSince(x,b);
  let dol='';if(v('bd')){const d=Math.floor((new Date(td)-new Date(v('bd')))/864e5)+1;if(d>=1)dol=String(d)}else if(n(v('dol'))>0){const d=x.day?bedDays(x.day,td):0;dol=String(n(v('dol'))+(d>0?d:0))}
  const ga=v('ga')?v('ga')+(n(v('gad'))>0?'+'+v('gad'):'')+' нед':'';
  const naz=Object.entries(x.naz||{}).filter(([,q])=>q&&q.on).map(([id])=>{const d=NAZ.find(z=>z.id===id);return d?d.n:id});
@@ -8450,17 +8699,24 @@ function shiftRow(b,x,td,archive=false){const f=x.f||{},old=x.day!==td,dm=x.day?
  const ent=v('enteral')?v('enteral')+(x.admitTime?' · '+x.admitTime+'–09:00':'')+(v('milk')?' ('+v('milk')+')':''):'';
  for(const r of x.records||[]){
   const a=String(r.key).startsWith('ino:')?inf:naz;
-  const label=r.name+(String(r.key).startsWith('ino:')?' '+r.dose.split(' = ')[0]:'')+(r.clock?' · '+(x.v>=3?r.schedule?.join(', ')||r.clock:r.clock):'')+(!['info','ok'].includes(r.state)?' ⚠':'');
+  const label=r.name+(more.course?.[r.key]?' ('+more.course[r.key]+')':'')+(String(r.key).startsWith('ino:')?' '+r.dose.split(' = ')[0]:'')+(r.clock?' · '+(x.v>=3?r.schedule?.join(', ')||r.clock:r.clock):'')+(!['info','ok'].includes(r.state)?' ⚠':'');
   const i=a.indexOf(r.name);if(i<0)a.push(label);else a[i]=label;
  }
  const tools=`<td class="bed-tools noprint"><div class="bed-actions">${[['open','Открыть'],['history','Динамика'],['move','Переместить'],['delete','Удалить']].filter(([k])=>!archive||['open','history'].includes(k)).map(([k,t])=>`<button type="button" data-bed="${esc(b)}" data-bed-action="${k}">${t}</button>`).join('')}</div></td>`;
- return {b,old,html:`<tr${old?' class="old"':''}><td class="n"><b>${esc(b)}</b></td><td>${esc(v('name'))}${v('card')?'<br>№ '+esc(v('card')):''}</td><td>${esc(ga)}${v('bw')?'<br>'+esc(v('bw'))+' г':''}</td><td class="n">${esc(dol)}</td><td class="n">${esc(v('weight'))}${since?'<br>от '+esc(dayDm(since)):''}</td><td class="n">${esc(v('total'))}</td><td>${esc(ent)}</td><td>${esc(SHIFT_ACC[x.access]||'')}</td><td>${esc(naz.join(', '))}</td><td>${esc(inf.join('; '))}</td><td class="n">${esc(dm)}${x.carryFrom?'<br>Черновик':''}${old?'<br>не сегодня':''}</td>${tools}</tr>`}}
-function shiftRender(){
+ return {b,old,html:`<tr${old?' class="old"':''}><td class="n"><b>${esc(b)}</b></td><td>${esc(v('name'))}${v('card')?'<br>№ '+esc(v('card')):''}</td><td>${esc(ga)}${v('bw')?'<br>'+esc(v('bw'))+' г':''}</td><td class="n">${esc(dol)}</td><td class="n">${esc(v('weight'))}${since?'<br>от '+esc(dayDm(since)):more.delta?'<br>'+esc(more.delta):''}</td><td class="n">${esc(v('total'))}</td><td>${esc(ent)}</td><td>${[SHIFT_ACC[x.access],...(more.support||[])].filter(Boolean).map(esc).join('<br>')}</td><td>${esc(naz.join(', '))}</td><td>${esc(inf.join('; '))}</td><td class="n">${esc(dm)}${x.carryFrom?'<br>Черновик':''}${old?'<br>не сегодня':''}</td><td class="hand"></td>${tools}</tr>`}}
+// Для передачи смены: сутки курса, катетера и ИВЛ, изменение массы за сутки. Всё из сохранённых листов.
+function shiftMore(b,x){
+ const v=x.f||{},course={};
+ for(const r of x.records||[]){const c=courseOf(r,b,x.day,v,x.starts);if(c)course[r.key]=nth(c.n)+' сут.'}
+ const g=npGraph(b,String(v.card||'').trim(),x.day,weightSince(x,b)?'':v.weight).change;
+ return {course,delta:g==='—'?'':g,support:[...lineText(lineDays(x)),typeof diarySupport==='function'?diarySupport(b,x):''].filter(Boolean)};
+}
+function shiftRender(){backupMark();
  if(document.body.dataset.pane!=='shift'){deskSelected=bedCur;deskRoom=0;deskDraft=false}
  if(bedCur){clearTimeout(bedT);bedSave()}syncCalendar();const td=calendarDay||today(),rows=[];
- for(const o of $('bed').options){if(!o.value)continue;const x=calRecord(o.value);if(x&&x.f)rows.push({...shiftRow(o.value,x,td,!!calendarDay),record:x})}
+ for(const o of $('bed').options){if(!o.value)continue;const x=calRecord(o.value);if(x&&x.f){const more=shiftMore(o.value,x);rows.push({...shiftRow(o.value,x,td,!!calendarDay,more),record:x,more})}}
  const dd=td.split('-').reverse().join('.'),nOld=rows.filter(r=>r.old).length;
- $('shift').innerHTML=`<h3 class="shift-h"><span class="phone-only">${dd} · Коек с данными ${rows.length}${nOld?" · Прошлые дни "+nOld:""}</span><span class="wide-only">Сводка смены ОРИТН на ${dd}: коек с данными ${rows.length}${nOld?`, из них ${nOld} с данными не за сегодня (серым)`:''}</span></h3>`+(rows.length?`<table class="shift-t"><tr><th>Койка</th><th>Пациент</th><th>ГВ, масса при рождении</th><th>День жизни</th><th>Масса сегодня, г</th><th>ФПЖ, мл/кг/сут</th><th>Энтерально, мл</th><th>Доступ</th><th>Назначения</th><th>Инфузии</th><th>Данные от</th><th class="bed-tools noprint">Карточка</th></tr>${rows.map(r=>r.html).join('')}</table>`:'<p>Пока нет ни одной сохранённой койки. Выберите койку на странице расчёта и введите данные.</p>');
+ $('shift').innerHTML=`<h3 class="shift-h"><span class="phone-only">${dd} · Коек с данными ${rows.length}${nOld?" · Прошлые дни "+nOld:""}</span><span class="wide-only">Сводка смены ОРИТН на ${dd}: коек с данными ${rows.length}${nOld?`, из них ${nOld} с данными не за сегодня (серым)`:''}</span></h3>`+(rows.length?`<table class="shift-t"><tr><th>Койка</th><th>Пациент</th><th>ГВ, масса при рождении</th><th>День жизни</th><th>Масса сегодня, г</th><th>ФПЖ, мл/кг/сут</th><th>Энтерально, мл</th><th>Доступ, дыхание</th><th>Назначения</th><th>Инфузии</th><th>Данные от</th><th class="hand">Пометки</th><th class="bed-tools noprint">Карточка</th></tr>${rows.map(r=>r.html).join('')}</table>`:'<p>Пока нет ни одной сохранённой койки. Выберите койку на странице расчёта и введите данные.</p>');
  const heads=[...$('shift').querySelectorAll('th')];for(const td of $('shift').querySelectorAll('td:not(.bed-tools)'))td.dataset.label=heads[td.cellIndex].textContent;
  $('shift-detail').hidden=true;$('shift-detail').innerHTML='';
  deskRoster(rows,td);
@@ -8896,8 +9152,9 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
  badge.style.cssText='position:fixed;right:16px;bottom:16px;padding:10px 16px;border-radius:10px;background:#16556c;border:1px solid white;color:white;cursor:pointer;z-index:1000';
  badge.onclick=()=>dialog.showModal();
  document.body.append(badge);
+ let backupStale=false;
  const el=k=>$('link-'+k),msg=t=>el('status').textContent=t,result=t=>el('result').textContent=t;
- $('open-link').onclick=()=>dialog.showModal();
+ $('open-link').onclick=()=>{if(backupStale)el('backup').open=true;dialog.showModal()};
  el('close').onclick=()=>dialog.close();
  // Не затрагивать формы назначения и автосохранение при работе с подключением.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>e.stopPropagation());
@@ -8910,6 +9167,17 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
   const raw=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
  };
+ // Давность последней копии видна на кнопке. Старше суток или её нет — кнопка подсвечена. Печать и ввод это не трогает.
+ const BACKUP_AT='neopn.backupAt';
+ backupMark=()=>{
+  const at=Number(localStorage.getItem(BACKUP_AT))||0,has=bedIds.some(b=>bedGet(b)),b=$('open-link');
+  const s=at?new Date(at+5*3600000).toISOString():'',day=s.slice(0,10),now=kzLocal().slice(0,10);
+  backupStale=has&&Date.now()-at>86400000;
+  b.textContent='Устройства и копия'+(!has?'':at?' · '+(day===now?'сегодня '+s.slice(11,16):day===addDate(now,-1)?'вчера '+s.slice(11,16):dayDm(day)):' · копии нет');
+  b.toggleAttribute('data-stale',backupStale);
+  b.title=has?(at?'Последняя копия '+dayDm(day)+' в '+s.slice(11,16)+'. ':'')+'Карты хранятся только в этом браузере.':'';
+ };
+ backupMark();
  const snapshot=()=>Object.fromEntries(bedIds.map(b=>[b,bedBundle(b)]).filter(([,v])=>v.some(Boolean)));
  const flush=()=>{if(bedCur){clearTimeout(bedT);if(!bedSave())throw Error()}if(typeof diaryFlush==='function')diaryFlush()};
  // Дневники (если в этой сборке они есть) входят в копию: формат NPN2 = {v:2,beds,diary}.
@@ -8930,7 +9198,7 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
    const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(dy?{v:2,beds:data,diary:dy}:data)));
    const a=document.createElement('a');a.download='NeoPN-'+today()+'.neopn';
    a.href=URL.createObjectURL(new Blob([dy?'NPN2':'NPN1',salt,iv,cipher],{type:'application/octet-stream'}));
-   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   a.click();try{localStorage.setItem(BACKUP_AT,String(Date.now()))}catch{}backupMark();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    result('Копия подготовлена. Коек с данными — '+Object.keys(data).length+(dy?', дневников — '+Object.keys(dy.beds).length+(dy.archive?', архив дневников':'')+'. Такую копию открывает только NeoPN с Дневниками':'')+'. Проверьте загрузку файла.');
   }catch{result('Не удалось сделать копию. Проверьте пароль, свободное место и сохранение карты.')}
  };
@@ -9133,6 +9401,16 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
  el('host').onclick=()=>pair(true);el('join').onclick=()=>pair(false);
  el('copy').onclick=async()=>{el('code').select();try{await navigator.clipboard.writeText(el('code').value)}catch{msg('Скопируйте выделенный код вручную.')}};
 })();
+// Работа без интернета: после первого открытия страница хранится в браузере. При наличии сети всегда берётся свежая.
+(()=>{
+ const m=location.pathname.match(/^(.*\/neopn\/)(?:dnevnik\/)?(?:index\.html)?$/);
+ if(!m||!('serviceWorker' in navigator)||typeof caches==='undefined')return;
+ const page=location.pathname.replace(/index\.html$/,'');
+ navigator.serviceWorker.register(m[1]+'sw.js').then(()=>caches.open('neopn-pages'))
+  .then(c=>c.match(page).then(hit=>hit||c.add(page))).catch(()=>{});
+ // Chrome и Edge без вопроса отмечают данные как постоянные, чтобы браузер не удалял их сам при нехватке места.
+ if(/Chrom/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});
+})();
 
 // ── Дневники в карте ребёнка (20.12.2026). Данные ребёнка берутся из карты NeoPN (койка, ФИО, № карты, рождение, ГВ, масса,
 // назначения, расчёт ПП) — повторно не вводятся. Записи хранятся на этом устройстве по койке (neopn.diary.<койка>) и
@@ -9164,17 +9442,25 @@ function dyLoad(){
 function dyCtx(shift){
  const s=DY.store||{pt:{}},pt=s.pt||{},b=DY.b,day=shift||DY.shift;
  const cur=day===today()||!daysGet(b)?.days?.[day];
+ let sheet=null;
  let records=[];
- try{if(cur&&typeof bedCollect==='function'&&b===bedCur&&!bedView)records=bedCollect().records||[];else records=(daysGet(b)?.days?.[day]?.records)||(bedGet(b)?.day===day?bedGet(b).records:[])||[]}catch(e){}
+ try{if(cur&&typeof bedCollect==='function'&&b===bedCur&&!bedView)sheet=bedCollect();else sheet=daysGet(b)?.days?.[day]||(bedGet(b)?.day===day?bedGet(b):null);records=sheet?.records||[]}catch(e){}
+ const ld=sheet?lineDays(sheet):{};
  const prevRec=(daysGet(b)?.days?.[addDate(day,-1)]?.records)||[];
- const ord=r=>(r||[]).filter(q=>q&&q.name&&q.state!=='dup').map(q=>({name:q.name,dose:q.dose||'',route:q.route||'',times:q.times||q.periodCount||'',schedule:q.schedule||''}));
+ const ord=r=>(r||[]).filter(q=>q&&q.name&&q.state!=='dup').map(q=>({name:q.name,dose:q.dose||'',route:q.route||'',times:q.times||q.periodCount||'',schedule:q.schedule||'',day:sheet&&r===records?courseOf(q,b,day,sheet.f,sheet.starts)?.n||0:0}));
  const h=histGet(b),hd=h?.days||{},wPrev=hd[addDate(day,-1)]?.w;
  const weights=Object.keys(hd).sort().map(k=>({day:k,w:hd[k].w})).filter(x=>x.w);
  // Расчёт ПП в NeoPN — текущий: в запись прошлой смены не подставляется.
  let pn={};try{const r=last&&last.r;if(r&&!r.error&&!r.errors&&!bedView&&day===NeoDiary.currentSlot(NeoDiary.nowIso()).shift)pn={total:dyV('total'),aa:r.aaKg!=null?Math.round(r.aaKg*10)/10:'',fat:lipidsOn&&r.fatKg>0?Math.round(r.fatKg*10)/10:'',gir:r.gir!=null?Math.round(r.gir*10)/10:'',iv:r.ivMl!=null&&!r.noIv?Math.round(r.ivMl):'',ent:r.entMl,noIv:!!r.noIv}}catch(e){}
  let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
-  dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
+  cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
+// Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
+function diarySupport(b,x){
+ const s=dyGet(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return '';
+ const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
+ return e?NeoDiary.MODE_SHORT[e.f.resp.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':'';
+}
 const dyGetP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 function dySetP(o,p,v){const ks=p.split('.');let x=o;for(const k of ks.slice(0,-1)){if(x[k]==null||typeof x[k]!=='object')x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
 function dySel(){const s=DY.store;if(!s||!DY.sel)return null;if(DY.sel.type==='entry')return s.entries.find(e=>e.id===DY.sel.id)||null;if(DY.sel.type==='doc')return s.docs.find(d=>d.id===DY.sel.id)||null;if(DY.sel.type==='epi')return (s.epi||[]).find(d=>d.id===DY.sel.id)||null;return null}
@@ -9192,6 +9478,8 @@ function dyStatus(){const x=dySel(),e=$('dy-state');if(!x||!e)return;const miss=
 
 /* ---------- элементы формы ---------- */
 function dyChips(path,opts,single,obj,labels){const v=dyGetP(obj,path);return '<div class="dy-chips">'+opts.map((o,i)=>{const on=single?v===o:Array.isArray(v)&&v.includes(o);return '<button type="button" class="dy-chip'+(on?' on':'')+'" data-ck="'+esc(path)+'" data-cv="'+esc(o)+'"'+(single?' data-one="1"':'')+'>'+esc(labels?labels[i]:o)+'</button>'}).join('')+'</div>'}
+// Выбранная фраза не из списка (клиника по диагнозу) показывается отдельной кнопкой: её тоже можно снять.
+function dyPick(path,opts,o,label){const all=opts.concat((dyGetP(o,path)||[]).filter(v=>!opts.includes(v)));return dyChips(path,all,false,o,label?all.map(label):null)}
 function dyIn(path,label,obj,w,ph){const v=dyGetP(obj,path);return '<label class="dy-in"'+(w?' style="--w:'+w+'"':'')+'><span>'+esc(label)+'</span><input data-dp="'+esc(path)+'" value="'+esc(v??'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+' autocomplete="off"></label>'}
 function dyTa(path,label,obj,ph){const v=dyGetP(obj,path);return '<label class="dy-ta"><span>'+esc(label)+'</span><textarea data-dp="'+esc(path)+'" rows="2"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v??'')+'</textarea></label>'}
 function dyTog(path,label,obj){return '<label class="dy-tog"><input type="checkbox" data-dp="'+esc(path)+'"'+(dyGetP(obj,path)?' checked':'')+'>'+esc(label)+'</label>'}
@@ -9203,14 +9491,15 @@ function dyResp(path,obj){const K=NeoDiary.K,r=dyGetP(obj,path)||{},m=r.mode,ps=
 function dyEntryForm(x,ctx){
  const f=x.f,full=NeoDiary.composeDiary&&(x.kind==='joint'||x.kind==='primary'||f.full),prev=NeoDiary.prevEntry(DY.store,x.at,x.id);
  const o={f};let h='';
- h+='<div class="dy-tools">'+(prev?'<button type="button" class="dy-btn" data-act="carry">Перенести осмотр из '+esc(NeoDiary.hm(prev.at))+(prev.shift!==x.shift?' '+esc(NeoDiary.dateRu(prev.at).slice(0,5)):'')+'</button>':'')+
+ h+='<div class="dy-tools">'+(ctx.dx.length?f.auto?'':'<button type="button" class="dy-btn" data-act="byDx">Осмотр по диагнозу</button>':NeoDiary.examBlank(f)?'<button type="button" class="dy-link" data-act="pt">Укажите диагноз — осмотр заполнится сам</button>':'')+(prev&&f.carried!==prev.at?'<button type="button" class="dy-btn" data-act="carry">Перенести осмотр из '+esc(NeoDiary.hm(prev.at))+(prev.shift!==x.shift?' '+esc(NeoDiary.dateRu(prev.at).slice(0,5)):'')+'</button>':'')+
   (x.kind!=='joint'&&x.kind!=='primary'?dyTog('f.full','Развёрнутый осмотр',o):'')+(prev?dyTog('f.useDynamics','Динамика к прошлой записи',o):'')+
   (x.kind==='extra'?dyIn('f.title','Повод записи',o,'14em','например: осмотр после ухудшения'):'')+'</div>';
- if(f.carried)h+='<p class="dy-note">Осмотр перенесён из записи '+esc(NeoDiary.dateRu(f.carried))+' '+esc(NeoDiary.hm(f.carried))+'. Проверьте каждую находку перед подтверждением.</p>';
+ if(f.auto&&x.status!=='confirmed')h+='<p class="dy-note">Осмотр предложен по диагнозу. Проверьте и поменяйте, что не сходится.</p>';
+ if(f.carried&&x.status!=='confirmed')h+='<p class="dy-note">Осмотр перенесён из записи '+esc(NeoDiary.dateRu(f.carried))+' '+esc(NeoDiary.hm(f.carried))+'. Проверьте каждую находку перед подтверждением.</p>';
  if(x.kind==='joint')h+=dySec('Совместный осмотр',dyTog('f.jointDone','Совместный осмотр проведён',o)+dyIn('f.jointWith','С кем',o,'14em','например: заведующей отделением'));
  if(x.kind==='primary'){const po={p:x.p||(x.p={})};h+=dySec('Первичный осмотр',dyIn('p.apgar','Апгар',po,'5em','5/7')+dyIn('p.length','Рост, см',po,'5em')+dyTa('p.mother','Сведения о матери',po,'анамнез, течение беременности')+dyTa('p.birth','Роды и данные при рождении',po))}
  h+=dySec('Показатели','<div class="dy-row">'+dyIn('f.vit.t','Т °C',o,'4.4em')+dyIn('f.vit.rr','ЧД',o,'4em')+dyIn('f.vit.hr','ЧСС',o,'4em')+dyIn('f.vit.bp','АД',o,'7em','60/32')+dyIn('f.vit.spo2','Sat %',o,'5em')+'</div>');
- h+=dySec('Состояние',dyChips('f.sev',NeoDiary.SEV,true,o)+dyChips('f.dyn',NeoDiary.DYN,true,o)+'<small class="dy-sub">За счёт</small>'+dyChips('f.reasons',NeoDiary.REASONS.map(r=>r),false,o,NeoDiary.REASONS.map(r=>r.replace(' с ДН {dn} степени',' (ДН)')))+
+ h+=dySec('Состояние',dyChips('f.sev',NeoDiary.SEV,true,o)+dyChips('f.dyn',NeoDiary.DYN,true,o)+'<small class="dy-sub">За счёт</small>'+dyPick('f.reasons',NeoDiary.REASONS,o,r=>r.replace(' с ДН {dn} степени',' (ДН)').replace(' {dn} степени',''))+
   '<div class="dy-row"><small class="dy-sub">ДН</small>'+dyChips('f.dn',NeoDiary.DN,true,o)+dyTog('f.immature','на фоне незрелости',o)+'</div>'+dyIn('f.reasonText','Своими словами',o,'100%'));
  h+=dySec('Респираторная поддержка',dyResp('f.resp',o)+dyChips('f.respExtra',NeoDiary.RESP_EXTRA,false,o)+'<div class="dy-row"><small class="dy-sub">Условия</small>'+dyChips('f.env',['kuvez','ors','crib'],true,o,['Кувез','ОРС','Кроватка'])+(f.env==='kuvez'?dyIn('f.hum','Влажность %',o,'5em'):'')+'</div>');
  const pn=ctx.pn||{},pnHint=[pn.total&&'ФПЖ '+pn.total+' мл/кг',pn.iv!==''&&pn.iv!=null&&'в/в '+pn.iv+' мл',pn.gir&&'СУГ '+pn.gir].filter(Boolean).join(' · ');
@@ -9218,10 +9507,10 @@ function dyEntryForm(x,ctx){
   '<div class="dy-row"><small class="dy-sub">Энтерально</small>'+dyTog('f.feed.npo','не кормится',o)+dyIn('f.feed.milk','Смесь / молоко',o,'9em')+dyIn('f.feed.vol','По, мл',o,'4.4em')+dyIn('f.feed.inc','+ мл',o,'3.6em')+dyIn('f.feed.every','Каждые, ч',o,'4.4em')+dyIn('f.feed.day','мл/сут',o,'4.6em')+'</div>'+
   '<div class="dy-row"><small class="dy-sub">Через</small>'+dyChips('f.feed.route',NeoDiary.FEED_ROUTE,true,o)+'</div>'+dyChips('f.feed.tol',NeoDiary.FEED_TOL,false,o)+
   ((ctx.milk||ctx.enteral)&&!(f.feed&&(f.feed.milk||f.feed.day))?'<button type="button" class="dy-link" data-act="feedFromCard">Подставить из карты: '+esc([ctx.milk,ctx.enteral&&ctx.enteral+' мл/сут'].filter(Boolean).join(', '))+'</button>':''));
- const ex=NeoDiary.EXAM.filter(g=>full||DY.more||!g.full).map(g=>'<div class="dy-grp"><small class="dy-sub">'+esc(g.title)+'</small>'+dyChips('f.exam.'+g.id,g.opts,false,o)+'</div>').join('');
+ const ex=NeoDiary.EXAM.filter(g=>full||DY.more||!g.full).map(g=>'<div class="dy-grp"><small class="dy-sub">'+esc(g.title)+'</small>'+dyPick('f.exam.'+g.id,g.opts,o)+'</div>').join('');
  h+=dySec('Осмотр',ex+'<div class="dy-grp"><small class="dy-sub">Гемодинамика</small>'+dyChips('f.hemo',NeoDiary.HEMO,false,o)+'</div>'+(!full?'<button type="button" class="dy-link" data-act="more">'+(DY.more?'Скрыть ПЖК, слизистые, пупок':'Показать ПЖК, слизистые, пупок')+'</button>':''));
- h+=dySec('Неврологический статус',dyChips('f.neuro',NeoDiary.NEURO,false,o)+dyIn('f.neuroText','Дополнить',o,'100%'));
- h+=dySec('Диурез и стул','<div class="dy-row">'+dyIn('f.urine.ml','Диурез, мл',o,'5.4em')+dyIn('f.urine.h','за, ч',o,'3.6em')+dyChips('f.urine.q',NeoDiary.URINE,false,o)+'</div>'+dyChips('f.stool.q',NeoDiary.STOOL,false,o)+dyIn('f.stool.n','Стул, раз',o,'5em'));
+ h+=dySec('Неврологический статус',dyPick('f.neuro',NeoDiary.NEURO,o)+dyIn('f.neuroText','Дополнить',o,'100%'));
+ h+=dySec('Диурез и стул','<div class="dy-row">'+dyIn('f.urine.ml','Диурез, мл',o,'5.4em')+dyIn('f.urine.got','Введено, мл',o,'5.6em')+dyIn('f.urine.h','за, ч',o,'3.6em')+dyChips('f.urine.q',NeoDiary.URINE,false,o)+'</div>'+dyChips('f.stool.q',NeoDiary.STOOL,false,o)+dyIn('f.stool.n','Стул, раз',o,'5em'));
  h+=dySec('Катетеры и линии','<div class="dy-row"><small class="dy-sub">Инфузия через</small>'+dyChips('f.lines.via',NeoDiary.LINES_Q,false,o)+dyTog('f.lines.ok','реакции нет',o)+'</div><div class="dy-row">'+dyIn('f.lines.ett','ЭТТ №',o,'4em')+dyIn('f.lines.ettDepth','глуб., см',o,'4.4em')+dyIn('f.lines.ogt','Ж/зонд №',o,'4.4em')+dyIn('f.lines.ogtDepth','глуб., см',o,'4.4em')+'</div>'+dyIn('f.lines.other','Другое',o,'100%','дренаж, мочевой катетер…'));
  h+=dySec('Лабораторные и инструментальные',dyTa('f.labs','Лабораторно',o,'только полученные результаты: КОС, ОАК, СРБ, глюкоза…')+dyTa('f.instr','Инструментально',o,'НСГ, ЭхоКГ, рентгенография, УЗИ…'));
  const orders=ctx.orders||[],diff=NeoDiary.ordersDiff(orders,ctx.ordersPrev);
@@ -9308,11 +9597,12 @@ function dyArchiveView(){let a=[];try{a=JSON.parse(localStorage.getItem(DIARY_AR
   s.entries.concat(s.docs,s.epi||[]).filter(e=>e.text).sort((p,q)=>p.at<q.at?-1:1).map(e=>'<pre>'+esc(e.text)+'</pre>').join('')+'</details>').join('')+'</div>'}
 
 /* ---------- действия ---------- */
+// Пустой осмотр заполняется сам: из прошлой записи, которую врач уже выверил, а если её нет — по диагнозу.
+function dyFill(e){if(e.status!=='confirmed'&&!e.manual&&!e.f.auto&&!e.f.carried&&NeoDiary.examBlank(e.f))NeoDiary.prefill(e,DY.store,dyCtx(e.shift))}
 function dyOpenSlot(sl){const s=DY.store;let e=NeoDiary.entryFor(s,DY.shift,sl);if(!e){e=NeoDiary.makeEntry(DY.shift,sl);e.card=s.card;const prev=NeoDiary.prevEntry(s,e.at,e.id);
-  // Новая запись получает из прошлой только поддержку и условия; осмотр переносит врач кнопкой.
   if(prev&&prev.f){if(prev.f.resp)e.f.resp=JSON.parse(JSON.stringify(prev.f.resp));if(prev.f.env){e.f.env=prev.f.env;e.f.hum=prev.f.hum}if(prev.f.lines){e.f.lines=JSON.parse(JSON.stringify(prev.f.lines));delete e.f.lines.ok}if(prev.f.pnMode)e.f.pnMode=prev.f.pnMode}
   else{const c=dyCtx(DY.shift);if(c.pn&&(c.pn.total||c.pn.noIv))e.f.pnMode=c.pn.noIv?'none':+c.pn.ent>0?'partial':'full'}
-  s.entries.push(e)}DY.sel={type:'entry',id:e.id};dySave();dyRender()}
+  s.entries.push(e)}dyFill(e);DY.sel={type:'entry',id:e.id};dySave();dyRender()}
 function diaryOpen(){if(!dyReady)return;dyLoad();if(!DY.shift)DY.shift=NeoDiary.currentSlot(NeoDiary.nowIso()).shift;if(DY.sel&&!dySel()&&DY.sel.type!=='archive'&&DY.sel.type!=='pt')DY.sel=null;dyRender()}
 function diaryOnBed(){if(!dyReady)return;if(DY.b!==(typeof bedCur!=='undefined'?bedCur:'')){DY.sel=null;DY.more=false}if(!$('view-diary')||$('view-diary').hidden){DY.b='';return}diaryOpen()}
 // Передаём редактору обычные абзацы, а при вставке без форматирования — исходный текст.
@@ -9363,18 +9653,20 @@ document.addEventListener('click',async ev=>{
  const root=$('view-diary');if(!root||!root.contains(ev.target))return;
  const chip=ev.target.closest('[data-ck]');
  if(chip){const x=DY.sel?.type==='pt'?DY.store:dySel();if(!x)return;const path=chip.dataset.ck,v=chip.dataset.cv,base=path.startsWith('pt.')?DY.store:x;
-  if(chip.dataset.one){const cur=dyGetP(base,path);dySetP(base,path,cur===v?'':v)}else{const a=(dyGetP(base,path)||[]).slice();const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);dySetP(base,path,a)}
+  if(chip.dataset.one){const cur=dyGetP(base,path);dySetP(base,path,cur===v?'':v)}else if(/^f\.(exam\.|hemo$|neuro$|feed\.tol$|stool\.q$)/.test(path))dySetP(base,path,NeoDiary.toggle(path,dyGetP(base,path),v));
+  else{const a=(dyGetP(base,path)||[]).slice();const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);dySetP(base,path,a)}
+  if(path==='f.dn')delete x.f.dnAuto;if(path==='f.resp.mode')NeoDiary.fitSupport(x.f);
   if(x.status==='confirmed'&&!path.startsWith('pt.'))NeoDiary.reopen(x);
   const rer=/\.mode$|^f\.env$|^d\.kind$/.test(path)||path.startsWith('pt.');
-  if(rer){dySave();dyRender()}else{chip.classList.toggle('on');if(chip.dataset.one)chip.parentNode.querySelectorAll('.dy-chip').forEach(c=>{if(c!==chip)c.classList.remove('on')});dyRefreshText()}return}
+  if(rer){dySave();dyRender()}else{const now=dyGetP(base,path);chip.parentNode.querySelectorAll('.dy-chip').forEach(c=>c.classList.toggle('on',chip.dataset.one?now===c.dataset.cv:now.includes(c.dataset.cv)));dyRefreshText()}return}
  const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,s=DY.store,x=dySel();
  if(a==='slot')return dyOpenSlot(b.dataset.slot);
  if(a==='open'){DY.sel={type:'entry',id:b.dataset.id};return dyRender()}
  if(a==='opendoc'){DY.sel={type:'doc',id:b.dataset.id};return dyRender()}
  if(a==='openepi'){DY.sel={type:'epi',id:b.dataset.id};return dyRender()}
- if(a==='extra'){const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');const e=NeoDiary.makeEntry(DY.shift,'',at);e.card=s.card;const prev=NeoDiary.prevEntry(s,at,e.id);if(prev&&prev.f&&prev.f.resp)e.f.resp=JSON.parse(JSON.stringify(prev.f.resp));s.entries.push(e);DY.sel={type:'entry',id:e.id};dySave();return dyRender()}
+ if(a==='extra'){const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');const e=NeoDiary.makeEntry(DY.shift,'',at);e.card=s.card;const prev=NeoDiary.prevEntry(s,at,e.id);if(prev&&prev.f&&prev.f.resp)e.f.resp=JSON.parse(JSON.stringify(prev.f.resp));s.entries.push(e);dyFill(e);DY.sel={type:'entry',id:e.id};dySave();return dyRender()}
  if(a==='newdoc'){b.closest('details').open=false;const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');
-  if(b.dataset.kind==='primary'){const e=NeoDiary.makeEntry(DY.shift,'',dyCtx().adm||at);e.kind='primary';e.card=s.card;e.p={};s.entries.push(e);DY.sel={type:'entry',id:e.id}}
+  if(b.dataset.kind==='primary'){const e=NeoDiary.makeEntry(DY.shift,'',dyCtx().adm||at);e.kind='primary';e.card=s.card;e.p={};s.entries.push(e);dyFill(e);DY.sel={type:'entry',id:e.id}}
   else{const d={id:NeoDiary.uid(),kind:b.dataset.kind,at,d:{},text:'',manual:false,status:'draft',versions:[],card:s.card};s.docs.push(d);DY.sel={type:'doc',id:d.id}}
   dySave();return dyRender()}
  if(a==='newepi'){const det=b.closest('details');if(det)det.open=false;s.epi=s.epi||[];const now=NeoDiary.nowIso(),at=NeoDiary.shiftOf(now)===DY.shift?now:NeoDiary.slotAt(DY.shift,'10:00');
@@ -9388,6 +9680,7 @@ document.addEventListener('click',async ev=>{
  if(a==='toCard'){show('calc');return}
  if(a==='more'){DY.more=!DY.more;return dyRender()}
  if(a==='carry'&&x){const prev=NeoDiary.prevEntry(s,x.at,x.id);if(!prev)return;const keep={vit:x.f.vit,urine:x.f.urine,stool:x.f.stool,labs:x.f.labs,instr:x.f.instr,jointDone:x.f.jointDone,jointWith:x.f.jointWith,title:x.f.title,full:x.f.full};x.f=Object.assign(NeoDiary.carryFrom(prev),Object.fromEntries(Object.entries(keep).filter(([,v])=>v!=null)));x.manual=false;if(x.status==='confirmed')NeoDiary.reopen(x);dySave();return dyRender()}
+ if(a==='byDx'&&x){if(!NeoDiary.examBlank(x.f)&&!confirm('Заменить осмотр в этой записи на типичный по диагнозу? Показатели, анализы и поддержка останутся.'))return;if(x.status==='confirmed')NeoDiary.reopen(x);if(x.manual&&!confirm('Текст правлен вручную. Собрать его заново?'))return;x.manual=false;NeoDiary.prefill(x,s,dyCtx(x.shift),true);dySave();return dyRender()}
  if(a==='feedFromCard'&&x){const c=dyCtx();if(x.status==='confirmed')NeoDiary.reopen(x);x.f.feed=Object.assign({},x.f.feed,{milk:x.f.feed?.milk||c.milk,day:x.f.feed?.day||c.enteral});dySave();return dyRender()}
  if(a==='regen'&&x){if(!confirm('Собрать текст заново из выбранного? Ручные правки текста будут заменены.'))return;x.manual=false;dySave();return dyRender()}
  if(a==='del'&&x){if(!confirm(x.status==='confirmed'?'Удалить подтверждённую запись? Её текст останется в архиве устройства.':'Удалить этот черновик?'))return;
@@ -9406,7 +9699,7 @@ document.addEventListener('input',ev=>{
  if(t.dataset.dp){const path=t.dataset.dp,val=t.type==='checkbox'?t.checked:t.value;
   if(path.startsWith('pt.')){dySetP(DY.store,path,val);dySave();return}
   const x=dySel();if(!x)return;dySetP(x,path,val);if(x.status==='confirmed')NeoDiary.reopen(x);
-  if(t.type==='checkbox'&&/full$/.test(path)){dySave();return dyRender()}dyRefreshText()}
+  if(t.type==='checkbox'&&/full$/.test(path)){if(x.f.auto||x.f.carried){if(val)NeoDiary.detail(x.f,dyCtx(x.shift),x.at);else NeoDiary.brief(x.f)}dySave();return dyRender()}dyRefreshText()}
 });
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.act==='jump'&&t.value){DY.shift=t.value;DY.sel=null;dyRender()}});
 window.addEventListener('storage',e=>{if(DY.b&&e.key===diaryKey(DY.b)&&e.newValue!==e.oldValue){DY.store=null;DY.sel=null;DY.msg='Дневник этой койки изменён в другом окне — показан актуальный.';if(!$('view-diary').hidden)diaryOpen()}});
