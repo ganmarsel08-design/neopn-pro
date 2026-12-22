@@ -11,7 +11,7 @@ const paths={
  file:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6',
  arr:'M4 12h16m-6-6 6 6-6 6',
  close:'M6 6l12 12M6 18 18 6',warn:'M12 3 2 21h20ZM12 10v4m0 3v.1',
- tick:'M4 12l5 5L20 6',
+ tick:'M4 12l5 5L20 6',star:'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8Z',
  bed:'M3 6v14m18 0v-6a3 3 0 0 0-3-3H9v6m-6 0h18M6 11a1 1 0 1 0 0 .1',
  flask:'M9 3h6m-5 0v7l-6 9q0 2 2 2h12q2 0 2-2l-6-9V3M8 14h8',
  pump:'M6 3h12v15H6zM9 6h6v5H9zM9 14h.1M13 14h2M12 18v4',
@@ -25,6 +25,7 @@ return {icon,brand};
 // Presenter only. The calculator, the editable rows and the printed sheet remain authoritative.
 const deskWide=matchMedia('(min-width:980px)');
 function deskInit(){
+ neoLook.start();
  const cot=document.querySelector('#side .cot'),scene=cot.querySelector('svg');
  const wide=scene.getAttribute('viewBox'),pref='neopn.ui.cotDoctor';
  function setDoctor(visible){
@@ -121,7 +122,7 @@ function npButton(key,text,cls='np-link',attrs=''){
  return '<button type="button" class="'+cls+'" data-np="'+key+'" '+attrs+'>'+text+'</button>';
 }
 function npHead(symbol,label,action=''){
- return '<div class="np-head"><h3>'+neoUI.icon(symbol,20)+label+'</h3>'+action+'</div>';
+ return '<div class="np-head"><h3><i class="np-ico np-ico-'+symbol+'">'+neoUI.icon(symbol,19)+'</i>'+label+'</h3>'+action+'</div>';
 }
 function npNumber(value,unit){
  return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
@@ -131,7 +132,8 @@ function npIdentity(b,name,card,ga,tag,days=[]){
  return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед',...days].filter(Boolean).join('　·　'))+'</small></div></div>';
 }
 function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
-function npGraph(b,card,day,weight){
+let npGraphs=0;
+function npGraph(b,card,day,weight,birth){
  const h=histGet(b),points=[];
  if(card&&h?.card===card&&Number.isFinite(Date.parse(day+'T00:00Z'))){
   for(let i=6;i>=0;i--){
@@ -141,16 +143,19 @@ function npGraph(b,card,day,weight){
  }
  const first=points.find(t=>t.i===5),now=points.find(t=>t.i===6);
  const delta=first&&now?now.v-first.v:null;
+ const mark=first&&now?neoLook.milestone(first.v,now.v,n(birth)):'';
  const change=delta===null?'—':(delta>0?'+':'')+f(delta)+' г';
  const none='<small class="np-empty">Для графика нужны измерения за два дня</small>';
- if(points.length<2)return {change,chart:none};
+ if(points.length<2)return {change,mark,chart:none};
  const values=points.map(t=>t.v),lo=Math.min(...values),range=Math.max(...values)-lo;
  const coords=points.map(t=>[10+400*(t.i-points[0].i)/(points.at(-1).i-points[0].i),range?62-48*(t.v-lo)/range:38]);
- const line=coords.join(' ');
- return {change,chart:'<div class="np-plot"><svg role="img" aria-label="Масса в граммах" viewBox="0 0 420 78" preserveAspectRatio="none">'+
-  '<path d="M10 14H410M10 38H410M10 62H410" stroke="var(--line)" stroke-dasharray="4 4"/>'+
-  '<polygon points="10,76 '+line+' 410,76" fill="currentColor" opacity=".08"/><polyline points="'+line+'" stroke="currentColor" fill="none" stroke-width="2.6"/>'+
-  coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===coords.length-1?5:3.3)+'" stroke="currentColor" stroke-width="2" fill="'+(i===coords.length-1?'currentColor':'white')+'"><title>'+esc(dayDm(points[i].s))+' · '+f(points[i].v)+' г</title></circle>').join('')+
+ const line=neoLook.curve(coords),id='np-area-'+(++npGraphs%50),end=coords.length-1;
+ return {change,mark,chart:'<div class="np-plot"><svg role="img" aria-label="Масса в граммах" viewBox="0 0 420 78" preserveAspectRatio="none">'+
+  '<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>'+
+  '<path class="np-rule" d="M10 14H410M10 38H410M10 62H410" stroke="var(--line)" stroke-dasharray="4 4"/>'+
+  '<path d="'+line+'L410 78L10 78Z" fill="url(#'+id+')"/><path class="np-curve" d="'+line+'" stroke="currentColor" fill="none"/>'+
+  coords.map(([x,y],i)=>'<path class="np-dot'+(i===end?' np-dot-now':'')+'" d="M'+x+' '+y.toFixed(2)+'h.01"/>'+(i===end?'':'<path class="np-dot np-dot-in" d="M'+x+' '+y.toFixed(2)+'h.01"/>')+
+   '<path class="np-dot np-dot-hit" d="M'+x+' '+y.toFixed(2)+'h.01"><title>'+esc(dayDm(points[i].s))+' · '+f(points[i].v)+' г</title></path>').join('')+
   '</svg><div class="np-between">'+points.map(p=>'<small>'+esc(dayDm(p.s))+'</small>').join('')+'</div></div>'};
 }
 function npMeds(list,live){
@@ -200,7 +205,7 @@ function deskUpdate(){
   const name=row.cells[0].textContent;
   return {name,amount:name==='Основной раствор'?r.mainMl:r.ml?.fat,rate:row.querySelector('td:last-child b').textContent.replace(/ мл.ч$/,'')};
  });
- const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight);
+ const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight,o.bw);
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
  const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
@@ -211,7 +216,7 @@ function deskUpdate(){
  warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
  span&&npButton('period','Период '+esc(span)+' – 09:00','np-note')].filter(Boolean).join('');
  const food=npFood(r,flows);
- const mass='<section class="np-panel">'+npHead('chart','Масса за 7 дней',npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+graph.chart+'</section>';
+ const mass='<section class="np-panel np-mass">'+npHead('chart','Масса за 7 дней',npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+(graph.mark?'<div class="np-mark"><span class="np-star">'+neoUI.icon('star',14)+esc(graph.mark)+'</span></div>':'')+graph.chart+'</section>';
  const meds='<section class="np-panel">'+npHead('med','Препараты','<div class="np-line">'+npButton('add','+ Добавить')+npButton('schedule','По часам →')+'</div>')+npMeds(list,true)+'</section>';
  const kos='<section class="np-panel">'+npHead('flask','КОС',npButton('gas','Все пробы →'))+'<div class="np-pad" id="desk-sample"></div></section>';
  const meaningful=o.weight||list.length||samples.length||o.name||o.card||carryFrom;
@@ -258,11 +263,11 @@ function deskRoster(rows,day){
  const visible=rows.filter(r=>(!deskRoom||Math.ceil(+r.b/7)===deskRoom)&&(!deskDraft||draft(r)));
  const current=visible.find(r=>r.b===(deskSelected||bedCur))||visible[0];
  const btn=(i,t,on)=>'<button class="np-filter" type="button" data-room="'+i+'" aria-pressed="'+on+'">'+t+'</button>';
- const tag=r=>r.old?npTag('От '+dayDm(r.record.day),true):draft(r)?npTag('Черновик',true):npTag('Сохранено');
+ const tag=r=>r.old?npTag('От '+dayDm(r.record.day),true):draft(r)?npTag('Черновик',true):'<span class="np-tag np-quiet">'+neoUI.icon('tick',13)+'Сохранено</span>';
  const stats=new Map();
  for(const r of visible){
   const x=r.record,v=x.f;
-  const since=weightSince(x,r.b),graph=npGraph(r.b,String(v.card||'').trim(),x.day,since?'':v.weight);
+  const since=weightSince(x,r.b),graph=npGraph(r.b,String(v.card||'').trim(),x.day,since?'':v.weight,v.bw);
   const total=n(v.weight)*n(v.total)/1000*windowMinutes(x.admitTime)/1440;
   const pct=total>0&&String(v.enteral??'').trim()!==''&&n(v.enteral)>=0?100*n(v.enteral)/total:null;
   const age=v.bd?1+Math.round((Date.parse(x.day)-Date.parse(v.bd))/86400000):n(v.dol);
@@ -285,7 +290,7 @@ function deskRoster(rows,day){
  (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
  visible.map(r=>{
   const v=r.record.f,{since,graph,pct,age}=stats.get(r);
-  return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td>'+r.b.padStart(2,'0')+'</td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b>'+(since?'<small class="np-since">от '+esc(dayDm(since))+'</small>':'')+'</td><td>'+graph.change+'</td><td>'+
+  return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td><span class="d-bed">'+r.b.padStart(2,'0')+'</span></td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b>'+(since?'<small class="np-since">от '+esc(dayDm(since))+'</small>':'')+'</td><td>'+graph.change+'</td><td>'+
   (pct===null?'—':'<div class="np-track"><span><i style="width:'+Math.min(100,pct)+'%"></i></span>'+f(pct)+'%</div>')+'</td><td>'+tag(r)+'</td></tr>';
  }).join('')+'</tbody></table>':'<div class="np-empty">'+(rows.length?'Нет записей по фильтру':'За выбранный день записей нет')+'</div>')+
  '<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div></section>'+

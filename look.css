@@ -1,0 +1,146 @@
+/* Вид: небо смены и спокойная отделка. Только экран: печать этот файл не трогает. */
+.sky,.sky-bar,.np-ico svg{display:none}
+@media screen{
+ :root{--sky-top:#0e2539;--sky-mid:#152d52;--sky-low:#2c568a;--sky-glow:44 86 138;--sky-edge:#1f406b;--sky-stars:1;--sky-path:.5;--sky-height:.8;--lift:0 1px 2px #1230440d,0 6px 20px -8px #1230441f}
+ input[type=checkbox],input[type=radio]{accent-color:var(--pri)}
+ #prn-go{background:var(--pri);color:#fff;border:1px solid var(--pri);border-radius:8px;padding:9px 20px;font:600 15px/1.3 Inter,"Segoe UI",Arial,sans-serif;cursor:pointer}
+ #prn-go:disabled{opacity:.5;cursor:default}
+ .sky-stars{position:absolute;inset:0;opacity:var(--sky-stars);background-repeat:no-repeat;
+  background-image:radial-gradient(circle at 8% 26%,#fff 0 1.1px,transparent 1.7px),radial-gradient(circle at 21% 9%,#dff3ff 0 .8px,transparent 1.4px),radial-gradient(circle at 34% 31%,#fff 0 .7px,transparent 1.3px),radial-gradient(circle at 47% 7%,#fff 0 1.1px,transparent 1.7px),radial-gradient(circle at 58% 22%,#cfeaff 0 .8px,transparent 1.4px),radial-gradient(circle at 69% 6%,#fff 0 .7px,transparent 1.3px),radial-gradient(circle at 81% 33%,#fff 0 .8px,transparent 1.4px),radial-gradient(circle at 93% 12%,#e9f7ff 0 1.1px,transparent 1.7px),radial-gradient(circle at 5% 55%,#fff 0 .7px,transparent 1.3px),radial-gradient(circle at 96% 58%,#fff 0 .8px,transparent 1.4px)}
+ .sky-orb{position:absolute;width:20px;height:20px;border-radius:50%}
+ body[data-orb=sun] .sky-orb{background:radial-gradient(circle at 40% 38%,#fffbe6,#ffd676 70%);box-shadow:0 0 16px 5px #ffd67666}
+ body[data-orb=moon] .sky-orb{background:transparent;box-shadow:inset -5px -2px 0 1px #f4f0dc;transform:rotate(18deg);filter:drop-shadow(0 0 6px #f4f0dc88)}
+}
+@media screen and (min-width:980px){
+ body{background:radial-gradient(1000px 420px at 88% -160px,rgb(var(--sky-glow)/.2),transparent) fixed,var(--bg)}
+ #topbar{background:radial-gradient(1000px 420px at 88% -160px,rgb(var(--sky-glow)/.2),transparent) fixed,var(--bg)}
+ /* Небо за кувезом: у коек и у текста внизу фон остаётся тёмным, контраст не меняется. */
+ #side{isolation:isolate;overflow-x:hidden}
+ #side .cot{position:relative;overflow:visible}
+ #side .cot svg{position:relative}
+ .cot .sky{display:block;position:absolute;inset:-64px -26px -26px;z-index:-1;pointer-events:none;
+  -webkit-mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);
+  background:radial-gradient(74% 40% at 50% 70%,rgb(var(--sky-glow)/.78),transparent),linear-gradient(180deg,transparent,var(--sky-mid) 40%)}
+ .cot .sky-stars{inset:52px 0 40px}
+ .cot .sky-orb{right:20px;top:calc(120px - 52px*var(--sky-height));width:18px;height:18px}
+ .cot[aria-pressed=false] .sky-orb{right:34px}
+ .neo-lights{display:none}
+ body[data-fest=on] .neo-lights{display:block}
+ .sky-fall{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 24%,#000 78%,transparent);mask:linear-gradient(transparent,#000 24%,#000 78%,transparent)}
+ .sky-fall i{position:absolute;left:var(--x);top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:0}
+ body[data-season=spring] .sky-fall i{width:7px;height:6px;border-radius:90% 10% 90% 30%;background:#ffc4d6}
+ body[data-season=autumn] .sky-fall i{width:8px;height:7px;border-radius:90% 10% 90% 10%;background:#eaa04f}
+ body[data-season=summer] .sky-fall i{width:3px;height:3px;background:#f6ffa6;box-shadow:0 0 7px 2px #e8ff7a88}
+ body[data-season=summer]:not([data-sky=night]) .sky-fall,body:is([data-season=spring],[data-season=autumn]) .sky-fall i:nth-child(2n){display:none}
+
+ /* Койки */
+ #side .ward-row button{border-radius:8px;transition:transform .14s,background-color .14s}
+ #side .ward-row button.filled{background:linear-gradient(180deg,#34607a,#28506a);border-color:#3b6a85}
+ #side .ward-row button[aria-pressed=true]{background:linear-gradient(180deg,#8df3e2,#57d3c1);border-color:#8df3e2;box-shadow:0 0 0 3px #67ddcc2e,0 4px 16px #67ddcc4d}
+ #side .ward-row button:hover{transform:translateY(-1px)}
+ #side .np-logo .logo{background:linear-gradient(145deg,#94f3e0,#3fc4b2)}
+
+ /* Карточки */
+ .np-panel,.card:not(.shift-bar),#inputs{box-shadow:var(--lift)}
+ .np-panel{border-color:#e3eaf0}
+ .np-bed{background:linear-gradient(150deg,#0b9488,#046a68);color:#fff;border-color:transparent;box-shadow:0 5px 14px -5px #04797299}
+ .np .np-bed small{color:#d5f7f1}
+ #topbar #print,.np button.d-open,#sheets-open{background:linear-gradient(180deg,#0b8d83,#03716b)!important}
+ .np-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;flex:none;background:var(--tint,var(--pri2));color:var(--tone,var(--pri))}
+ .np-head .np-ico svg{display:block;color:inherit}
+ .np-ico-med{--tint:#ececfd;--tone:#5a54c4}
+ .np-ico-chart{--tint:#e4f0fb;--tone:#2570ad}
+ .np-ico-flask{--tint:#f7e9f5;--tone:#97488f}
+ .np-head{padding-block:12px}
+ .np-metric{transition:background-color .14s}
+ .np-bar{height:14px;border-radius:9px}
+ .np-bar i{border-radius:9px;background:linear-gradient(90deg,#0b9488,#38bfa9)}
+ .np-bar i+i{background:linear-gradient(90deg,#4f8fc4,#3a6f9f)}
+ body[data-pane=shift]{--blue:#427aa7;--pri:#04706a;--pri2:#e1f3ef}
+ .np-legend span:before{background:#0b9488}
+ .np-legend span+span:before{background:#427aa7}
+ .np-stripe{background:repeating-linear-gradient(125deg,#e2edf7,#e2edf7 7px,#edf4fb 7px,#edf4fb 14px);color:#2b5f8c}
+ body.np-schedule{--ink:#172f42;--mut:#536b7f;--pri:#047972;--pri2:#e3f5f1;--line:#dce5ec;--bg:#f2f6f9;--blue:#427aa7;background:radial-gradient(1000px 420px at 88% -160px,rgb(var(--sky-glow)/.2),transparent) fixed,var(--bg)}
+ .np-track i{background:linear-gradient(90deg,#0b9488,#38bfa9)}
+ .np-star{display:inline-flex;align-items:center;gap:5px;padding:4px 11px 4px 8px;border-radius:20px;background:#e3f5f1;color:#04665f;font-size:12.5px;font-weight:650;letter-spacing:0}
+ .np-mark{padding:0 18px 6px}
+ .np .np-star svg{color:#0b9488;fill:#7fdccb}
+
+ /* График: линия без искажений, круглые точки, без пустоты под карточкой */
+ .np-plot{color:#2570ad}
+ .np-plot path{vector-effect:non-scaling-stroke}
+ .np-curve{stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+ .np-dot{stroke:currentColor;stroke-width:9;stroke-linecap:round;fill:none}
+ .np-dot-in{stroke:#fff;stroke-width:4.6}
+ .np-dot-now{stroke-width:13}
+ .np-dot-hit{stroke:transparent;stroke-width:26;pointer-events:stroke}
+ #np-card .np-two{align-items:stretch}
+ #np-card .np-two>.np-stack:first-child{grid-template-rows:auto minmax(0,1fr)}
+ #np-card .np-two>.np-stack:last-child{align-content:start}
+ #np-card .np-mass{display:flex;flex-direction:column}
+ #np-card .np-mass .np-plot{flex:1;display:flex;flex-direction:column;gap:4px}
+ #np-card .np-mass .np-plot svg{flex:1 1 92px;min-height:92px;height:auto}
+ .np-plot .np-between{flex:none}
+
+ /* Вкладки в одну строку */
+ body[data-pane=calc] #ward-tabs{gap:0 clamp(8px,1vw,20px);justify-content:flex-start}
+ body[data-pane=calc] #ward-tabs :is(button,.np-only){font-size:clamp(12px,.93vw,14px);gap:5px}
+ body[data-pane=calc] #ward-tabs button:not(.on,:hover,[aria-expanded=true]){color:var(--mut)}
+ #ward-tabs button{transition:color .14s,box-shadow .14s}
+
+ /* Сводка смены: небо в шапке, солнце или луна идут по нему вместе с временем */
+ body[data-pane=shift] #side{position:relative;overflow:hidden;background:linear-gradient(90deg,#103d3a 0 34%,var(--sky-top) 52%,var(--sky-mid) 78%,var(--sky-edge))}
+ body[data-pane=shift] #side>:not(.sky-bar){position:relative}
+ body[data-pane=shift] .sky-bar{display:block;position:absolute;inset:0 0 0 46%;pointer-events:none}
+ .sky-bar .sky-orb{left:calc(4% + 88%*var(--sky-path));top:calc(38px - 28px*var(--sky-height))}
+ .d-bed{display:inline-grid;place-items:center;min-width:32px;height:28px;border-radius:9px;background:var(--pri2);color:var(--pri);font-weight:700}
+ .d-beds tr.d-on .d-bed{background:var(--pri);color:#fff}
+ .np .d-beds tr.d-on td:first-child{box-shadow:none}
+ .np-tag.np-quiet{background:none;color:var(--mut);font-weight:500;gap:5px;padding-inline:0}
+ .np-quiet svg{color:var(--pri)}
+}
+@media screen and (min-width:980px) and (max-width:1340px){
+ body[data-pane=calc] #ward-tabs{justify-content:space-between;gap:0 5px}
+}
+@media screen and (max-width:979px){
+ :root{--pri:#047972;--pri2:#e3f5f1;--ink:#172f42;--line:#dce5ec}
+ body:not([data-pane="shift"]) #mobile-cards{background:linear-gradient(100deg,var(--sky-top),var(--sky-mid) 62%,var(--sky-edge))}
+ #tabbar{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -6px 20px -10px #12304433}
+ #tabbar button{position:relative}
+ #tabbar button.on::before{content:"";position:absolute;top:2px;width:54px;height:31px;border-radius:16px;background:var(--pri2);z-index:0}
+ #tabbar button svg{position:relative}
+ .card,#inputs,#phsum .ph-c{box-shadow:var(--lift)}
+ #order-head .add-order:hover,#print:hover{background:#03645f}
+ #nz-list .med-more{background:var(--pri2);color:var(--pri)}
+ #view-naz input[type=time],#view-ino input[type=time]{border:1px solid #c7d7e2;border-radius:8px;background:#fff}
+ /* Карточка ребёнка в сводке: сначала койка и фамилия */
+ #shift .shift-t tr:not(:first-child){grid-template-columns:repeat(12,minmax(0,1fr));border-radius:14px;padding:12px;box-shadow:var(--lift);border-color:var(--line)}
+ #shift .shift-t td:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)){grid-column:span 6;justify-content:flex-start}
+ #shift .shift-t td:first-child{grid-column:span 2;flex-direction:column;align-items:center;justify-content:center;gap:0;background:linear-gradient(150deg,#0b9488,#046a68);color:#fff;border:0;border-radius:11px;padding:5px 2px;font-size:19px;line-height:1.1;align-self:start}
+ #shift .shift-t td:first-child::before{color:#d5f7f1;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+ #shift .shift-t td:nth-child(2){grid-column:span 10;display:block;text-align:left;border:0;padding:2px 0 8px 4px;font-size:14px;font-weight:500;color:var(--mut);line-height:1.45}
+ #shift .shift-t td:nth-child(2)::before{content:none}
+ #shift .bed-actions button{border-radius:9px;min-height:40px}
+ #shift .bed-actions [data-bed-action=open]{background:var(--pri);border-color:var(--pri);color:#fff}
+ #shift .shift-t td:nth-child(2)::first-line{font-size:17px;font-weight:700;color:var(--ink)}
+ .shift-bar button{min-width:0;text-wrap:balance}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ .sky-stars{animation:np-twinkle 6s ease-in-out infinite alternate}
+ @keyframes np-twinkle{to{opacity:calc(var(--sky-stars)*.55)}}
+ .sky-fall i{animation:np-fall var(--d) linear var(--w) infinite}
+ @keyframes np-fall{0%{opacity:0;transform:translate(0,0)}12%{opacity:.85}50%{transform:translate(9px,130px) rotate(120deg)}88%{opacity:.7}100%{opacity:0;transform:translate(-5px,262px) rotate(260deg)}}
+ body[data-season=summer] .sky-fall i{animation-name:np-glow}
+ @keyframes np-glow{0%,100%{opacity:0;transform:translate(0,150px)}50%{opacity:.9;transform:translate(14px,120px)}}
+ .neo-lights circle{animation:np-light 2.6s ease-in-out infinite alternate}
+ .neo-lights circle:nth-of-type(3n+1){animation-delay:-.9s}.neo-lights circle:nth-of-type(3n+2){animation-delay:-1.8s}
+ @keyframes np-light{to{opacity:.6}}
+ .fresh .np-panel{animation:np-rise .28s ease-out both}
+ .fresh .np-stack+.np-stack .np-panel{animation-delay:.05s}
+ @keyframes np-rise{from{opacity:.35;transform:translateY(7px)}}
+ .fresh .np-plot svg{animation:np-draw .75s ease-out both}
+ @keyframes np-draw{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px -9px -9px -9px)}}
+ .np-plot svg{overflow:visible}
+ .fresh .np-bar i:first-child{animation:np-grow .6s ease-out both;transform-origin:0 50%}
+ @keyframes np-grow{from{transform:scaleX(0)}}
+}

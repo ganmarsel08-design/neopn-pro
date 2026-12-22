@@ -148,7 +148,7 @@ function dyRender(){
   '<button type="button" class="dy-nav" data-act="day" data-n="1" aria-label="Следующая смена"'+(DY.shift>=now.shift?' disabled':'')+'>›</button>'+(DY.shift!==now.shift?'<button type="button" class="dy-btn" data-act="today">Текущая смена</button>':'')+
   (days.length?'<select data-act="jump" aria-label="Дни с записями"><option value="">Все дни с записями ('+days.length+')</option>'+days.slice().reverse().map(d=>'<option value="'+esc(d)+'">'+esc(NeoDiary.dateRu(d))+'</option>').join('')+'</select>':'')+'</div>';
  h+='<div class="dy-slots">'+NeoDiary.SLOTS.map(sl=>{const e=NeoDiary.entryFor(s,DY.shift,sl),on=DY.sel?.type==='entry'&&e&&DY.sel.id===e.id,cur=DY.shift===now.shift&&sl===now.slot;
-  return '<button type="button" class="dy-slot'+dySlotState(e)+(on?' on':'')+(cur?' now':'')+'" data-act="slot" data-slot="'+sl+'"><b>'+sl+'</b><small>'+(sl==='08:30'?'совместный':e?(e.status==='confirmed'?'подтверждён':'черновик'):'дневник')+'</small></button>'}).join('')+
+  return '<button type="button" class="dy-slot'+dySlotState(e)+(on?' on':'')+(cur?' now':'')+'" data-act="slot" data-slot="'+sl+'"><i class="dy-sky" style="background:'+neoLook.ribbon(DY.shift,sl,NeoDiary.SLOTS[(NeoDiary.SLOTS.indexOf(sl)+1)%NeoDiary.SLOTS.length])+'"></i><b>'+sl+'</b><small>'+(sl==='08:30'?'совместный':e?(e.status==='confirmed'?'подтверждён':'черновик'):'дневник')+'</small></button>'}).join('')+
   s.entries.filter(e=>e.shift===DY.shift&&(e.kind==='extra'||e.kind==='primary')).sort((a,b)=>a.at<b.at?-1:1).map(e=>'<button type="button" class="dy-slot'+dySlotState(e)+(DY.sel?.id===e.id?' on':'')+'" data-act="open" data-id="'+esc(e.id)+'"><b>'+esc(NeoDiary.hm(e.at))+'</b><small>'+(e.kind==='primary'?'первичный':'запись')+'</small></button>').join('')+
   '<button type="button" class="dy-slot dy-add" data-act="extra"><b>+</b><small>запись сейчас</small></button></div>';
  const dd=s.docs.filter(d=>NeoDiary.shiftOf(d.at)===DY.shift).sort((a,b)=>a.at<b.at?-1:1),due=NeoDiary.dueEpicrises(ctx,DY.shift);
@@ -160,7 +160,7 @@ function dyRender(){
   '<button type="button" class="dy-link" data-act="archive">Архив</button></div>';
  const x=dySel();
  if(DY.sel?.type==='archive')h+=dyArchiveView();
- else if(!x)h+='<div class="dy-empty card"><p>Выберите время записи. Текущий интервал отмечен рамкой.</p></div>';
+ else if(!x)h+='<div class="dy-empty dy-pick card"><svg class="dy-crib" viewBox="8 57 164 105" aria-hidden="true"><g clip-path="url(#cribGlass)"><use href="#neo-icon"/></g></svg><p>Выберите время записи. Текущий интервал отмечен рамкой.</p></div>';
  else{
   if(!x.manual&&x.status!=='confirmed')x.text=dyCompose(x);
   const form=DY.sel.type==='doc'?dyDocForm(x,ctx):DY.sel.type==='epi'?'<section class="dy-sec"><h4>'+esc(NeoDiary.epiTitle(x.kind))+'</h4><p class="dy-hint">Эпикриз собирается из записей этого ребёнка: протоколов, дневников, массы, назначений и расчёта ПП. Недостающее отмечено «___». Допишите текст справа.</p><label class="dy-in" style="--w:12.5em"><span>Дата и время</span><input type="datetime-local" data-dt="1" value="'+esc(x.at)+'"></label></section>':dyEntryForm(x,ctx);

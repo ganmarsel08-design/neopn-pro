@@ -72,3 +72,8 @@
  .dy-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
  .dy-slot{min-width:0}
 }
+
+.dy-slot{overflow:hidden}.dy-sky{position:absolute;inset:0 0 auto;height:4px}.dy-slot.on .dy-sky{opacity:.85}
+.dy-bed{background:linear-gradient(150deg,#0b9488,#046a68);color:#fff}.dy-bed small{color:#d5f7f1}
+.dy-pick{display:flex;align-items:center;gap:20px}.dy-pick p{margin:0}.dy-crib{width:104px;flex:none}
+@media (max-width:979px){.dy-crib{display:none}}
