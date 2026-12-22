@@ -507,6 +507,19 @@ function eachBed(beds,fn){
  }
  return out;
 }
+// Заготовка на смену: объёмы берутся из клеток тех же листов, что печатаются, и складываются.
+const PREP=[['AW24','Глюкоза','g10'],['AW31','Глюкоза','g40'],['AW25','Вода'],['AW26','Аминовен','aa'],['AW27','Кальций','ca'],['AW28','NaCl','na'],['AW29','KCl','k'],['AW30','Магний','mg'],['AW37','Смофлипид','fat']].map(([c,t,k])=>[c,t+(k?' '+String(RULES.sol.pct[k]).replace('.',',')+'%':'')]);
+let prepOn=false;
+function prepRow(b,name,sheet,edited){
+ return {b,name,edited,v:PREP.map(([c])=>{const t=(sheet.querySelector('[data-c="'+c+'"]')?.textContent||'').trim();return /^0([.,]0*)?$/.test(t)?'':t})};
+}
+function prepPage(rows){
+ rows=rows.filter(r=>r.v.some(Boolean));if(!rows.length)return '';
+ const cols=PREP.map((c,i)=>i).filter(i=>rows.some(r=>r.v[i])),num=t=>/^\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):NaN;
+ const sum=i=>{const a=rows.map(r=>r.v[i]).filter(Boolean),ok=a.map(num).filter(Number.isFinite);return f(ok.reduce((s,x)=>s+Math.round(x*1e4),0)/1e4,2)+(ok.length<a.length?' + ?':'')};
+ return '<div class="sheet ss-prep"><h2>Заготовка на смену '+dayDm(today())+' 09:00 – '+dayDm(addDate(today(),1))+' 09:00, мл</h2><p>Сумма по напечатанным листам, без запаса.'+(rows.some(r=>r.edited)?' * Лист исправлен вручную, сверьте.':'')+'</p><table><thead><tr><th>Койка</th><th>Ребёнок</th>'+cols.map(i=>'<th>'+PREP[i][1]+'</th>').join('')+'</tr></thead><tbody>'+
+  rows.map(r=>'<tr><td>'+esc(r.b)+(r.edited?' *':'')+'</td><td>'+esc(r.name)+'</td>'+cols.map(i=>'<td>'+esc(r.v[i])+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td colspan="2">Всего</td>'+cols.map(i=>'<td>'+sum(i)+'</td>').join('')+'</tr></tfoot></table></div>';
+}
 function sheetsScan(){
  const beds=bedIds.filter(b=>{const x=bedGet(b);return x?.f&&x.day&&x.day<=today()});
  return eachBed(beds,sheetState).sort((a,b)=>a.b-b.b);
@@ -528,20 +541,20 @@ function openSheets(note=''){
  };
  dlg.innerHTML='<h3 id="ss-title">Печать листов назначений</h3><p id="ss-note" role="status">'+esc(note||'Отметьте листы, которые вы проверили. Печать подтверждает сверку переноса и замечаний.')+'</p>'+
   '<div class="ss-list">'+(rows.map(line).join('')||'<p style="padding:10px">Нет карт за сегодня.</p>')+'</div>'+
-  '<div class="ss-foot"><button type="button" data-ss-all>Отметить все без замечаний</button><label class="chk"><input type="checkbox" id="ss-mon"'+($('prn-mon').checked?' checked':'')+'> С мониторингом</label><span class="sp"></span><button type="button" data-ss-close>Отмена</button><button type="button" class="main" id="ss-go"></button></div>';
+  '<div class="ss-foot"><button type="button" data-ss-all>Отметить все без замечаний</button><label class="chk"><input type="checkbox" id="ss-mon"'+($('prn-mon').checked?' checked':'')+'> С мониторингом</label><label class="chk"><input type="checkbox" id="ss-prep"'+(prepOn?' checked':'')+'> Заготовка на смену</label><span class="sp"></span><button type="button" data-ss-close>Отмена</button><button type="button" class="main" id="ss-go"></button></div>';
  const box=b=>dlg.querySelector('[data-ss="'+b+'"]'),chosen=()=>rows.filter(r=>box(r.b).checked);
  const count=()=>{const k=chosen().length;$('ss-go').textContent='Печать · '+k;$('ss-go').disabled=!k};
  dlg.addEventListener('change',e=>{e.stopPropagation();count()});
  dlg.onclick=e=>{
   if(e.target.closest('[data-ss-close]'))dlg.close();
   else if(e.target.closest('[data-ss-all]')){for(const r of rows)if(!r.why&&!r.blocks.length)box(r.b).checked=true;count()}
-  else if(e.target.id==='ss-go'&&e.isTrusted)printSheets(chosen(),$('ss-mon').checked,dlg);
+  else if(e.target.id==='ss-go'&&e.isTrusted){prepOn=$('ss-prep').checked;printSheets(chosen(),$('ss-mon').checked,dlg,prepOn)}
  };
  dlg.onclose=()=>dlg.remove();
  document.body.append(dlg);count();dlg.showModal();
 }
 // Перед печатью каждая карта проверяется ещё раз. Если хоть одна изменилась или не сохранилась, не печатается ничего.
-function printSheets(rows,withMon,dlg){
+function printSheets(rows,withMon,dlg,withPrep=false){
  const bad=[],pages=[],by=Object.fromEntries(rows.map(r=>[r.b,r]));
  if(workDay!==activeShift()){dlg.close();checkDay();return}
  const same=r=>prnSig()===r.sig&&prnWhoNow()===r.who;
@@ -551,13 +564,13 @@ function printSheets(rows,withMon,dlg){
    const from=carryFrom;carryFrom='';render();
    if(!same(by[b])||!bedSave(true)){carryFrom=from;render();bad.push(b);return}
   }
-  pages.push({b,rx:now.edited?$('prn-sheet').innerHTML:calcSheet.innerHTML,mon:now.edited?$('prn-monsheet').innerHTML:$('monsheet').innerHTML});
+  pages.push({b,prep:prepRow(b,now.name,now.edited?$('prn-sheet'):calcSheet,now.edited),rx:now.edited?$('prn-sheet').innerHTML:calcSheet.innerHTML,mon:now.edited?$('prn-monsheet').innerHTML:$('monsheet').innerHTML});
  }));
  for(const r of res)if(r?.failed)bad.push(r.b);
  dlg.close();
  if(bad.length||pages.length!==rows.length){openSheets('Не напечатано: карта койки '+bad.join(', ')+' изменилась или не сохранилась. Проверьте список ещё раз.');return}
  const host=$('shift-sheets');
- host.innerHTML=pages.sort((a,b)=>a.b-b.b).map(p=>'<div class="sheet ss-rx" data-bed="'+esc(p.b)+'">'+p.rx+'</div>'+(withMon?'<div class="sheet ss-mon">'+p.mon+'</div>':'')).join('');
+ host.innerHTML=pages.sort((a,b)=>a.b-b.b).map(p=>'<div class="sheet ss-rx" data-bed="'+esc(p.b)+'">'+p.rx+'</div>'+(withMon?'<div class="sheet ss-mon">'+p.mon+'</div>':'')).join('')+(withPrep?prepPage(pages.map(p=>p.prep)):'');
  host.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
  host.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
  host.querySelectorAll('.pz').forEach(e=>e.style.zoom='');

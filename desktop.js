@@ -200,7 +200,7 @@ function deskUpdate(){
   const name=row.cells[0].textContent;
   return {name,amount:name==='Основной раствор'?r.mainMl:r.ml?.fat,rate:row.querySelector('td:last-child b').textContent.replace(/ мл.ч$/,'')};
  });
- const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight);
+ const graph=npGraph(b,o.card?.trim(),bedView||today(),weightFrom?'':o.weight),gain=gainNow();
  const ga=$('ga').value&&$('ga').value+'+'+(o.gad||0);
  const info=[[weightTitle(),o.weight,'г'],['День жизни',o.dol,'сут.'],['ФПЖ',o.total,'мл/кг/сут'],['Энтерально',ok?f(r.entMl,2):o.enteral,'мл'],['Внутривенно',ok?$('ward-iv').textContent:null,'']];
  const tag=(bedView?npTag('Архив',true):'')+(carryFrom?npTag('Черновик',true):'');
@@ -211,7 +211,7 @@ function deskUpdate(){
  warn&&npButton('alerts',neoUI.icon('warn')+'Проверьте замечания перед печатью →','np-note'),
  span&&npButton('period','Период '+esc(span)+' – 09:00','np-note')].filter(Boolean).join('');
  const food=npFood(r,flows);
- const mass='<section class="np-panel">'+npHead('chart','Масса за 7 дней',npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+graph.chart+'</section>';
+ const mass='<section class="np-panel">'+npHead('chart','Масса за 7 дней'+(gain?'<small class="np-gain">'+esc(gain)+'</small>':''),npButton('trend',graph.change==='—'?'Динамика →':graph.change+' за сутки →'))+graph.chart+'</section>';
  const meds='<section class="np-panel">'+npHead('med','Препараты','<div class="np-line">'+npButton('add','+ Добавить')+npButton('schedule','По часам →')+'</div>')+npMeds(list,true)+'</section>';
  const kos='<section class="np-panel">'+npHead('flask','КОС',npButton('gas','Все пробы →'))+'<div class="np-pad" id="desk-sample"></div></section>';
  const meaningful=o.weight||list.length||samples.length||o.name||o.card||carryFrom;

@@ -110,6 +110,8 @@ main button:not([class]):hover{background:#CDE5E3}
 @media print{.sheet .ps,.rv-note{display:none!important}}
 /* Общая печать смены: те же размеры, что у #prn-sheet и #prn-monsheet */
 @media print{#shift-sheets td{white-space-collapse:preserve!important}#shift-sheets .ss-rx table.xp{height:928px}#shift-sheets .ss-mon .pz{zoom:.925!important}}
+/* Заготовка на смену: одна страница, крупно */
+#shift-sheets .ss-prep{font-family:Carlito,Calibri,Arial,sans-serif;color:#000}#shift-sheets .ss-prep h2{font-size:24px;margin:0 0 4px}#shift-sheets .ss-prep p{margin:0 0 12px;font-size:14px}#shift-sheets .ss-prep table{border-collapse:collapse;width:calc(100% - 4px);margin:0 2px;font-size:16px;line-height:1.15}#shift-sheets .ss-prep th,#shift-sheets .ss-prep td{border:1px solid #000;padding:3px 8px;text-align:right;font-variant-numeric:tabular-nums}#shift-sheets .ss-prep th{font-size:14px;vertical-align:bottom}#shift-sheets .ss-prep :is(thead,tbody) :is(th,td):nth-child(-n+2),#shift-sheets .ss-prep tfoot td:first-child{text-align:left}#shift-sheets .ss-prep tfoot td{font-weight:700;font-size:20px;border-top:3px solid #000}#shift-sheets .ss-prep tbody td{white-space:nowrap}#shift-sheets .ss-prep tbody td:nth-child(2){max-width:330px;overflow:hidden;text-overflow:ellipsis}#shift-sheets .ss-prep thead{display:table-header-group}#shift-sheets .ss-prep tr{break-inside:avoid}#shift-sheets .ss-prep tfoot{display:table-row-group}
 /* Строки инфузий, в том числе бывшие строки рецептов. */
 @media print{.sheet .xp [data-c="AI34"],.sheet .xp [data-c="AI36"]{font-size:12.5px!important}}
 /* лист мониторинга (решение врача 13.12.2026): шрифт крупнее, как в Excel; ширина подписей проверена по метрикам Calibri */
@@ -270,7 +272,7 @@ main button:not([class]):hover{background:var(--pri2)}
 label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#fffaf2}
 .np-since{display:block;font-size:11px;color:#874d09;font-weight:500}
 #sheets-open{background:var(--pri)!important;border:1px solid var(--pri);border-radius:6px;color:#fff!important;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}#sheets-open[hidden]{display:none}
-#sheets-dlg{width:min(760px,96vw);max-height:90vh;border:0;border-radius:14px;padding:20px;color:var(--ink);box-sizing:border-box}
+#sheets-dlg{width:min(860px,96vw);max-height:90vh;border:0;border-radius:14px;padding:20px;color:var(--ink);box-sizing:border-box}
 #sheets-dlg h3{margin:0 0 4px}#sheets-dlg .ss-list{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:9px;margin:12px 0}
 #sheets-dlg .ss-row{display:grid;grid-template-columns:22px 30px minmax(120px,1fr) minmax(0,2fr);gap:10px;align-items:start;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 #sheets-dlg .ss-row:first-child{border-top:0}#sheets-dlg .ss-row.off{color:var(--mut);cursor:default}#sheets-dlg .ss-row small{display:block;font-size:12.5px;line-height:1.35;color:#703d15;margin-top:2px}
@@ -2259,11 +2261,13 @@ function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[
  const dots=pts.map(p=>`<g><title>${dm(p.s)}: ${fv(p.v)} ${unit}</title><circle class="hh" cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="10"/><circle class="hp" cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4"/></g>`).join('');
  const xl=`<text x="${L}" y="${H-6}">${dm(pts[0].s)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${dm(pts[pts.length-1].s)}</text>`;
  return `<svg viewBox="0 0 ${W} ${H}" role="img">${grid}${refl}${line}${dots}${xl}</svg>`}
-function histHtml(h,bw){if(!h||!h.days)return '';const ks=Object.keys(h.days).sort();if(ks.length<HIST_MIN)return '';
+// Недельная прибавка открытой карты: только если масса измерена в этот день.
+function gainNow(){const h=bedCur?histGet(bedCur):null,g=h&&h.card===$('card').value.trim()?weekGain(h.days,bedView||today(),weightFrom?0:n($('weight').value),n($('dol').value)):null;return g?(g.rate>0?'+':g.rate<0?'−':'')+Math.abs(g.rate)+' г/кг/сут':''}
+function histHtml(h,bw,gain=''){if(!h||!h.days)return '';const ks=Object.keys(h.days).sort();if(ks.length<HIST_MIN)return '';
  const day=s=>Math.round(new Date(s+'T00:00')/864e5),mk=k=>ks.filter(s=>h.days[s][k]>0).map(s=>({s,d:day(s),v:h.days[s][k]}));
- const w=mk('w'),t=mk('t'),last=a=>a.length?a[a.length-1]:null,fig=(cap,a,ref,unit,dec)=>a.length>=2?`<figure><figcaption>${cap}${last(a)?`: сейчас ${String(last(a).v).replace('.',',')} ${unit}`:''}${ref>0?` · пунктир: при рождении ${String(ref).replace('.',',')} ${unit}`:''}</figcaption>${histSvg(a,ref,unit,dec)}</figure>`:'';
+ const w=mk('w'),t=mk('t'),last=a=>a.length?a[a.length-1]:null,fig=(cap,a,ref,unit,dec)=>a.length>=2?`<figure><figcaption>${cap}${last(a)?`: сейчас ${String(last(a).v).replace('.',',')} ${unit}`:''}${gain&&unit==='г'?` · за неделю ${gain}`:''}${ref>0?` · пунктир: при рождении ${String(ref).replace('.',',')} ${unit}`:''}</figcaption>${histSvg(a,ref,unit,dec)}</figure>`:'';
  return fig('Масса, г',w,bw>0?bw:0,'г',0)+fig('ФПЖ, мл/кг/сут',t,0,'мл/кг/сут',0)}
-function histRender(){const el=$('hist');if(!el)return;const htm=bedCur?histHtml(histGet(bedCur),n($('bw').value)):'';el.innerHTML=htm;el.hidden=!htm}
+function histRender(){const el=$('hist');if(!el)return;const htm=bedCur?histHtml(histGet(bedCur),n($('bw').value),gainNow()):'';el.innerHTML=htm;el.hidden=!htm}
 
 // ── Анализы: только сигналы врачу, без доз. Пороги: гипогликемия — GLU_HYPO_MMOL (допущение разработчика, electrolytes.js); глюкоза >8 «избегать», >10 повторно — решение врача о снижении СУГ (КП РК ПП 2023);
 // калий <3,5 и <1,5 (ANMF); натрий 135–145 — порог отделения (врач, 12.12.2026). Кальций и высокий калий: порогов нет, не оцениваются. Подтверждено врачом 12.12.2026.

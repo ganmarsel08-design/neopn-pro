@@ -260,3 +260,5 @@
  body.np-schedule #side .ward-row:not(:last-child){margin-right:3px}
  body.np-schedule #side .ward-row button{padding:0}
 }
+
+.np .np-gain{margin-left:8px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
