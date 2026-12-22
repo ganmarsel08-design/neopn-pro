@@ -37,7 +37,7 @@ function dyCtx(shift){
  // Расчёт ПП в NeoPN — текущий: в запись прошлой смены не подставляется.
  let pn={};try{const r=last&&last.r;if(r&&!r.error&&!r.errors&&!bedView&&day===NeoDiary.currentSlot(NeoDiary.nowIso()).shift)pn={total:dyV('total'),aa:r.aaKg!=null?Math.round(r.aaKg*10)/10:'',fat:lipidsOn&&r.fatKg>0?Math.round(r.fatKg*10)/10:'',gir:r.gir!=null?Math.round(r.gir*10)/10:'',iv:r.ivMl!=null&&!r.noIv?Math.round(r.ivMl):'',ent:r.entMl,noIv:!!r.noIv}}catch(e){}
  let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
- return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
+ return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
   dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
 const dyGetP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 function dySetP(o,p,v){const ks=p.split('.');let x=o;for(const k of ks.slice(0,-1)){if(x[k]==null||typeof x[k]!=='object')x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
@@ -126,8 +126,8 @@ function dyRender(){
  const v=$('view-diary');if(!v)return;
  if(!DY.b||!DY.store){v.innerHTML='<div class="dy-empty card"><b>Выберите койку</b><p>Дневники ведутся в карте ребёнка. Выберите койку слева (на телефоне — вверху), данные ребёнка подставятся сами.</p></div>';return}
  const s=DY.store,ctx=dyCtx(DY.shift),now=NeoDiary.currentSlot(NeoDiary.nowIso()),dl=NeoDiary.dayOfLife(ctx.bd,NeoDiary.slotAt(DY.shift,'12:00')),pc=NeoDiary.pca(ctx.ga,ctx.gad,ctx.bd,NeoDiary.slotAt(DY.shift,'12:00'));
- const miss=[!ctx.name&&'ФИО',!ctx.bd&&'дата рождения',!ctx.ga&&'гестация',!ctx.weight&&'масса сегодня'].filter(Boolean);
- let h='<div class="dy-pt"><div class="dy-bed"><small>Койка</small>'+esc(String(DY.b).padStart(2,'0'))+'</div><div class="dy-who"><b>'+esc(ctx.name||'Без имени')+'</b><span>'+esc([ctx.card&&'№ '+ctx.card,dl&&dl+' сут. жизни',ctx.ga&&'ГВ '+ctx.ga+(ctx.gad?'+'+ctx.gad:'')+' нед',pc&&'ПКВ '+pc.text,ctx.weight&&ctx.weight+' г'].filter(Boolean).join(' · '))+'</span></div>'+
+ const miss=[!ctx.name&&'ФИО',!ctx.bd&&'дата рождения',!ctx.ga&&'гестация',(!ctx.weight||ctx.weightFrom)&&'масса сегодня'].filter(Boolean);
+ let h='<div class="dy-pt"><div class="dy-bed"><small>Койка</small>'+esc(String(DY.b).padStart(2,'0'))+'</div><div class="dy-who"><b>'+esc(ctx.name||'Без имени')+'</b><span>'+esc([ctx.card&&'№ '+ctx.card,dl&&dl+' сут. жизни',ctx.ga&&'ГВ '+ctx.ga+(ctx.gad?'+'+ctx.gad:'')+' нед',pc&&'ПКВ '+pc.text,ctx.weight&&ctx.weight+' г'+(ctx.weightFrom?' от '+ctx.weightFrom.slice(8)+'.'+ctx.weightFrom.slice(5,7):'')].filter(Boolean).join(' · '))+'</span></div>'+
   '<button type="button" class="dy-btn" data-act="pt">Данные для дневников'+(ctx.dx.length?'':' ·  диагноз')+'</button></div>';
  if(miss.length)h+='<p class="dy-note">В карте не заполнено: '+esc(miss.join(', '))+'. <button type="button" class="dy-link" data-act="toCard">Открыть карту</button></p>';
  if(DY.msg){h+='<p class="dy-note">'+esc(DY.msg)+'</p>';DY.msg=''}

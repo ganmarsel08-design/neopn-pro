@@ -62,7 +62,7 @@ function nextWardBundle(parts, today, now) {
   if (Number.isFinite(born)) f.dol = born<=Date.parse(today) ? String(1+(Date.parse(today)-born)/86400000) : '';
   else if (Number(f.dol)>0) f.dol=String(Number(f.dol)+(early?0:1));
   const next = {
-    ...source, f, calendarDate:true, day:today, at:now, carryFrom:old.day, autoDraft:true, canSign:false,
+    ...source, f, weightFrom: !early && String(f.weight ?? '').trim() ? source.weightFrom || old.day : '', calendarDate:true, day:today, at:now, carryFrom:old.day, autoDraft:true, canSign:false,
     // У прежних версий пробы после полуночи могли попасть во вчерашнюю карту.
     samples:source.calendarDate?[]:(source.samples||[]).filter(s=>s.dt?.slice(0,10)===today), ferritin:'', growth:{sex:source.growth?.sex||''}, nutrition:null,
     admitTime:'', periodCounts:{}, records:(source.records||[]).map(({periodCount,...record})=>record)

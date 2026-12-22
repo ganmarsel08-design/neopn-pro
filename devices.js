@@ -71,7 +71,7 @@
   try{
    const file=el('file').files[0];if(!file||file.size>24*1024*1024)throw Error();
    const buf=new Uint8Array(await file.arrayBuffer());
-   const magic=dec.decode(buf.slice(0,4));if(magic!=='NPN1'&&!(magic==='NPN2'&&hasDiary()))throw Error();
+   const magic=dec.decode(buf.slice(0,4));if(magic==='NPN2'&&!hasDiary())return result('Это копия NeoPN с дневниками. Восстановите её там.');if(magic!=='NPN1'&&magic!=='NPN2')throw Error();
    const key=await fileKey(buf.slice(4,20)),iv=buf.slice(20,32);
    const raw=parseSafe(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,buf.slice(32))));
    let data=raw,dy=null;

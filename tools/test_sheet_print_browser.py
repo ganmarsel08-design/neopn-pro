@@ -51,8 +51,8 @@ with sync_playwright() as pw:
             assert p.locator('#prn-okl').is_hidden()
             assert 'Новый день' not in p.inner_text('#prn-msgs')
             p.locator('#prn-sheet td[contenteditable]').first.fill('Временная ручная правка')
-            assert p.locator(btn).is_disabled()
-            assert 'Обновить лист из расчёта' in p.inner_text('#prn-attest')
+            # Ручная правка на перенесённой карте печать не закрывает: правило одно для всех карт.
+            assert p.locator(btn).is_enabled() and p.locator('#edit-reset').count()==1
             p.click('#prn-reload')
             assert p.locator(btn).is_enabled()
             assert p.locator('#prn-mon').is_checked()
