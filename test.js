@@ -589,10 +589,12 @@ test('R21: каждое напечатанное кормление в допу�
   const y = { ...demo, enteralMl: 0.0004 }, ry = calculate(y), py = printCells(y, ry);
   assert.equal(printAllowed(ry, py), false);
 });
-test('R22: препараты без состава (drugs) при периферическом доступе блокируют лист; при центральном — нет', () => {
-  const p = calculate({ ...base, access: 'peripheral', drugs: 10 });
-  assert.ok(p.blocks.some((s) => /Препарат/.test(s) && /осмолярност/i.test(s))); assert.equal(p.researchPrintReady, false); assert.equal(p.mathReady, true);
-  assert.ok(!calculate({ ...base, access: 'central', drugs: 10 }).blocks.some((s) => /осмолярност/i.test(s)));
+test('R22: препараты без состава (drugs) при периферическом доступе — замечание, печать открыта (решение врача 22.12.2026)', () => {
+  const o = { ...base, access: 'peripheral' }, a = calculate(o), p = calculate({ ...o, drugs: 10 }), hit = (r) => r.warn.some((s) => /осмолярность препаратов/.test(s));
+  assert.ok(hit(p)); assert.ok(!hit(a)); assert.deepEqual(p.blocks, a.blocks);
+  assert.ok(!hit(calculate({ ...base, access: 'central', drugs: 10 })));
+  // настоящие превышения по-прежнему закрывают печать
+  assert.ok(calculate({ ...o, infusions: [{ name: 'Г15', rate: 1, hours: 24, glucose: 15, na: 0, k: 0, ca: 0, mg: 0, cl: 0, osm: 950 }] }).blocks.length >= 2);
 });
 test('R23: вкладки «Правила» нет (решение врача 12.12.2026), устаревшей записи «осмолярность >» тоже', () => {
   const ui = require('node:fs').readFileSync(__dirname + '/ui.html', 'utf8');
