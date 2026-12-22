@@ -1,4 +1,37 @@
 'use strict';
+// Препарат вводят реже одного раза в сутки: 36, 48 ч или «2 раза в неделю» (84). Иначе 0.
+function rareHours(r) {
+  if (!r) return 0;
+  if (Number(r.longH) > 24) return Number(r.longH);
+  const dose = String(r.dose || '');
+  if (/2 раза в неделю/.test(dose)) return 84;
+  const m = dose.match(/каждые ([\d,]+) ч/), h = m ? Number(m[1].replace(',', '.')) : Number(r.intervalH);
+  return h > 24 ? h : 0;
+}
+// Время вчерашнего введения не годится для сегодняшнего листа, если интервал больше суток: повтор дал бы дозу раньше срока.
+function dropRareClocks(clocks, records) {
+  const rare = new Set((records || []).filter(rareHours).map(r => r.key));
+  return Object.fromEntries(Object.entries(clocks || {}).filter(([k]) => !rare.has(k)));
+}
+// Момент введения по листу дня day. Лист идёт до 09:00 следующего дня; ночной (поступление до 09:00) — до 09:00 того же дня.
+const sheetEarly = admit => !!admit && admit < '09:00';
+function doseMoment(day, time, admit) {
+  return Date.parse(day + 'T' + time + 'Z') + (time < '09:00' && !sheetEarly(admit) ? 86400000 : 0);
+}
+// Последнее время этого препарата в прежних листах того же ребёнка: {at} — время из листа, {day} — был в листе без времени.
+function lastRareDose(archive, day, x, who, night) {
+  const norm = s => String(s ?? '').trim().toLowerCase(), found = [];
+  for (const [set, own] of [[archive?.days, false], [archive?.nights, !night]])
+    for (const [d, q] of Object.entries(set || {})) {
+      if (d > day || d === day && !own || !q?.f || ['card','name','bd'].some(k => norm(q.f[k]) !== norm(who[k]))) continue;
+      for (const r of q.records || []) if (r.key === x.key || norm(r.name) === norm(x.name)) {
+        const times = (r.schedule || []).filter(t => /^\d\d:\d\d$/.test(t));
+        found.push(times.length ? {day: d, at: Math.max(...times.map(t => doseMoment(d, t, q.admitTime)))} : {day: d});
+      }
+    }
+  const timed = found.filter(r => r.at).sort((a, b) => b.at - a.at)[0];
+  return timed || found.sort((a, b) => b.day.localeCompare(a.day))[0] || null;
+}
 // Единственная операция перехода между соседними сменами для браузера и сервера.
 // parts: текущая карта, архив смен, история измерений. Оригиналы не меняются.
 function nextWardBundle(parts, today, now) {
@@ -38,7 +71,11 @@ function nextWardBundle(parts, today, now) {
   if (early) {
     Object.assign(next,{ferritin:source.ferritin||'',growth:source.growth,
       admitTime:source.admitTime,periodCounts:source.periodCounts||{},records:source.records||[]});
-  } else if (short) {
+  } else {
+    if (source.clocks) next.clocks = dropRareClocks(source.clocks, source.records);
+    next.records = next.records.map(r => rareHours(r) ? {...r, clock:'', schedule:[]} : r);
+  }
+  if (!early && short) {
     Object.assign(f,{enteral:'',feedStart:'',fatHours:'',drugs:''});
     Object.assign(next,{feedInputs:[],mlG10:'',stp:{},drugMl:'',pnMode:'auto'});
   }
@@ -57,4 +94,4 @@ function keepNightSheet(a, day, x) {
   for (const key of Object.keys(a.nights).sort().slice(0,-60)) delete a.nights[key];
   return a;
 }
-if (typeof module !== 'undefined') module.exports = {nextWardBundle, keepNightSheet};
+if (typeof module !== 'undefined') module.exports = {nextWardBundle, keepNightSheet, rareHours, dropRareClocks, doseMoment, lastRareDose};

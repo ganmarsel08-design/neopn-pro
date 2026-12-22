@@ -23,7 +23,25 @@ function pnWarnings(o, r, ctx = {}) {
   const bw = fl(o && (o.birthWeightG ?? o.bw)), ga = fl(o && o.ga);
   const risk = (bw !== undefined && bw > 0 && bw < PN_REFEED_BW_G) || (ga !== undefined && ga > 0 && ga < PN_REFEED_GA_W);
   if (risk && (r.aaG > 0 || r.gG > 0)) out.push({ key: 'refeeding', print: 'Риск рефидинг-синдрома: контроль P, Ca, Mg, K в крови.', text: `Риск рефидинг-синдрома (ЭНМТ/ГВ < ${PN_REFEED_GA_W} нед): контроль фосфора, кальция, магния и калия в крови при начале и наращивании ПП.${!(Number(o.p) > 0) ? ' Фосфат парентерально не назначен и не рассчитывается программой.' : ''} Доза не изменена — решение врача.` });
+  // Только сообщения: доза, объём и допуск к печати не меняются.
+  const orders = (ctx.orders || []).filter((x) => x.state === 'ok');
+  const cef = orders.find((x) => /цефтриаксон/i.test(x.name || ''));
+  if (cef && ((r.ml && r.ml.ca > 0) || (r.infusions || []).some((x) => x.volume * x.ca > 0) || orders.some((x) => /кальци/i.test(x.name || ''))))
+    out.push({ key: 'cefca', print: 'Цефтриаксон и кальций в/в в одном листе.', text: 'Цефтриаксон и кальций в/в в одном листе. По инструкции цефтриаксон противопоказан новорождённым до 28 суток, если они получают кальций в/в, в том числе с ПП (риск осадка). Решение врача.' });
+  const tiny = orders.filter((x) => x.kind === 'bolus' && x.route === 'iv' && x.perDoseMl > 0 && x.perDoseMl < PN_MIN_DRAW_ML - 1e-9);
+  if (tiny.length) out.push({ key: 'tiny', print: 'Есть объёмы меньше 0,1 мл.', text: `Набрать меньше ${pnF(PN_MIN_DRAW_ML)} мл: ${tiny.map((x) => x.name + ' ' + pnF(x.perDoseMl, 2) + ' мл').join(', ')}. Точно отмерить трудно. Дополнительное разведение решает врач.` });
+  const odd = pnWeightOdd(fl(o && (o.weightG ?? o.weight)), bw, fl(o && o.dol), ctx.prevWeight);
+  if (odd) out.unshift({ key: 'weight', print: odd, text: odd + ' Все дозы считаются от этой массы.' });
   return out;
+}
+const PN_MIN_DRAW_ML = 0.1;        // мл: тот же порог, что у набора инотропов (INO_MIN_DRUG_ML, F6)
+// Похоже на опечатку в массе. Пороги технические (ловят лишнюю или пропущенную цифру), не клинические.
+function pnWeightOdd(w, bw, dol, prev) {
+  if (!(w > 0)) return '';
+  const g = (x) => pnF(x, 0) + ' г';
+  if (prev && prev.g > 0) { const lim = 0.15 + 0.05 * Math.max(1, prev.gap || 1); return Math.abs(w / prev.g - 1) > lim ? `Проверьте массу: сегодня ${g(w)}, ${prev.label} была ${g(prev.g)}.` : ''; }
+  if (bw > 0 && (w < 0.7 * bw || w > 1.2 * bw * 1.03 ** (Math.max(1, dol || 1) - 1))) return `Проверьте массу: сегодня ${g(w)}, при рождении ${g(bw)}.`;
+  return '';
 }
 // Строка предупреждений листа назначений: прежние предупреждения + новые (ни одно не отбрасывается и не сокращается).
 function pnPrintWarnings(o, r, ctx) { return [...((r && r.printWarnings) || []), ...pnWarnings(o, r, ctx).map((w) => w.print || w.text)]; }
@@ -42,4 +60,4 @@ function uiGaErrors(weeks, days) {
   if (d !== '' && !(/^\d$/.test(d) && Number(d) <= 6)) e.push('Гестация «+ дней»: целое число 0–6.');
   return e;
 }
-if (typeof module !== 'undefined') module.exports = { pnWarnings, pnPrintWarnings, numStrict, uiGaErrors, PN_GIR_WARN };
+if (typeof module !== 'undefined') module.exports = { pnWarnings, pnPrintWarnings, pnWeightOdd, numStrict, uiGaErrors, PN_GIR_WARN };

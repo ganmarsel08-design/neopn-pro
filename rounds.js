@@ -51,6 +51,27 @@ function previousDose(x,previous){
  if(!old||old.dose===x.dose&&old.times===x.times&&old.prep===x.prep)return '';
  return '<div class="previous-dose">Было '+esc(dayDm(carryFrom))+' · '+esc([old.dose,old.times?old.times+' р/сут':'',old.prep].filter(Boolean).join(' · '))+'</div>';
 }
+// Интервал больше суток (гентамицин 36–48 ч, флуконазол 2 раза в неделю): время прошлого введения берётся из прежних листов койки.
+// Это время, назначенное в листе. Фактическое введение программа не знает.
+function setRare(x){
+ x.rare=null;const h=x.kind==='bolus'?rareHours(x):0;if(!h)return;
+ const day=bedView||today(),admit=$('admit').value,start=doseMoment(day,sheetEarly(admit)?admit:'09:00',admit);
+ let past=bedCur?lastRareDose(daysGet(bedCur),day,x,{card:$('card').value,name:$('name').value,bd:$('bd').value},nightView):null;
+ if(past&&Date.parse(day)-Date.parse(past.day)>10*86400000)past=null; // старый курс
+ const due=past?.at&&h!==84?past.at+h*3600000:null,end=Date.parse((sheetEarly(admit)?day:addDate(day,1))+'T09:00Z');
+ const own=x.enteredTimes.map(t=>doseMoment(day,t,admit));
+ x.rare={h,at:past?.at||null,seen:past&&!past.at?past.day:'',due,later:!!due&&due>=end,start,first:own.length?Math.min(...own):null};
+}
+const rareStamp=ms=>{const s=new Date(ms).toISOString();return dayDm(s.slice(0,10))+' '+s.slice(11,16)};
+const rareEvery=h=>h===84?'2 раза в неделю':'1 раз в '+f(h,1)+' ч';
+function rareNote(x){
+ const q=x.rare;if(!q)return '';
+ if(q.first&&q.due&&q.first<q.due)return 'Раньше интервала. По листу прошлое введение '+rareStamp(q.at)+', прошло '+f((q.first-q.at)/3600000,1)+' ч из '+f(q.h,1)+'.';
+ if(q.first)return '';
+ if(q.due)return 'По листу прошлое введение '+rareStamp(q.at)+'. '+(q.later?'Следующее '+rareStamp(q.due)+', на этом листе введения нет.':'Срок следующего '+rareStamp(q.due)+'. Впишите время.');
+ if(q.at)return 'По листу прошлое введение '+rareStamp(q.at)+'. Препарат вводят '+rareEvery(q.h)+'.';
+ return q.seen?'Был в листе '+dayDm(q.seen)+' без времени. Сверьте, когда вводили. Препарат вводят '+rareEvery(q.h)+'.':'';
+}
 function kzLocal(){return new Date(Date.now()+5*3600000).toISOString().slice(0,16)}
 function activeShift(){return kzLocal().slice(0,10)}
 function addDate(iso,n){return new Date(Date.parse(iso+'T00:00Z')+86400000*n).toISOString().slice(0,10)}
@@ -305,7 +326,7 @@ function copyArchivedOrders(){
  dayLoad('');
  const merged=bedCollect();
  for(const k of ['naz','men','manual','advanced','ino','clocks','counts'])merged[k]=old[k];
- merged.carryFrom=day;merged.periodCounts={};
+ merged.carryFrom=day;merged.periodCounts={};merged.clocks=dropRareClocks(old.clocks,old.records);
  bedBusy=true;
  try{clearAll();bedApply(merged,true);render();syncInoW();inoRender()}finally{bedBusy=false}
  loadedBed=null;bedSave();dayOpts();show('calc');

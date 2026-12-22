@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: node test.js
+      - run: node test-review.js
       - run: node test-diary.js
       - run: node test-diary-fuzz.js
       - name: Verify generated HTML matches source

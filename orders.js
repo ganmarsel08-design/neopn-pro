@@ -54,7 +54,8 @@ const ordSameName = (a, b) => { const x = ordNorm(a), y = ordNorm(b); return x.l
 // Общая запись листа. kind: 'bolus' — объём в «Препараты + растворители»; 'cont' — непрерывно 24 ч без состава (туда же);
 // 'infusion' — строка «Инфузии» с составом (inf).
 function ordMk(x) {
-  const o = { intervalH: ordFixedHours(x.intervalH), key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
+  const every = ordFixedHours(x.intervalH);
+  const o = { intervalH: every, longH: ordPos(x.longH) && x.longH > 24 ? x.longH : every > 24 ? every : undefined, key: x.key, module: x.module, id: x.id, name: x.name, dose: x.dose, route: x.route, kind: x.kind, kg: x.kg,
     perDoseMl: x.perDoseMl, times: x.times, timesFrom: x.times !== undefined ? x.timesFrom || 'схема' : undefined, rateMlH: x.rateMlH, dayMl: x.dayMl, inf: x.inf, note: x.note,
     maxTimes: x.maxTimes, partial: x.partial, needsConfirm: x.needsConfirm, ctx: x.ctx, prep: x.prep };
   if (o.kind === 'bolus' && o.dayMl === undefined && o.times !== undefined && ordPos(o.perDoseMl)) o.dayMl = o.perDoseMl * o.times;
@@ -110,7 +111,7 @@ function ordNaz({ id, name, calc, schema, ctx }) {
   const notes = [];
   if (exact === undefined) notes.push(x.h > 24 ? 'введение не каждый день: объём учтён как в день введения' : 'объём учтён по дню с наибольшим числом введений');
   if (x.loadMg !== undefined) notes.push('нагрузочная доза в первый день: ' + ordF(x.loadMg) + u + (x.loadMl !== null ? ' (' + ordF(x.loadMl) + ' мл)' : ''));
-  return ordMk({ intervalH: x.h === 84 ? undefined : x.h, key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
+  return ordMk({ intervalH: x.h === 84 ? undefined : x.h, longH: x.h, key: 'naz:' + id, module: 'naz', id, name, dose: ordF(x.mg[0]) + u + ' ' + every, route: 'iv', kind: 'bolus', kg: calc.patient.kg,
     perDoseMl: x.ml[0], times, timesFrom: exact !== undefined ? 'интервал протокола' : 'наибольшее за сутки', ctx, prep: ordNazPrep(x), note: notes.join('; ') || undefined });
 }
 // Лёгкие, ОАП, флуконазол: путь — выбранный во вкладке.

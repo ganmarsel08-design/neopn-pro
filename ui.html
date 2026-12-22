@@ -426,6 +426,7 @@ main button:not([class]):hover{background:var(--pri2)}
  #msgs .msg{padding:5px 10px;margin:3px 0;border:0;border-radius:4px;line-height:1.4;font-size:13px}
  #msgs .msg.note,#msgs .msg.warn{background:#f2f6f9;color:#405967}
  #msgs .msg.blk,#msgs .msg.err{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
+ #msgs .msg[data-pnw=weight]{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
  #msgs .pn-sum{margin:5px 0;padding:6px 10px;font-size:13px}
  #msgs .calc-notes summary,#msgs .pn-more summary{cursor:pointer;color:var(--pri);padding:3px 0;font-size:13px}
  #ward-alert{background:transparent;color:#775126;padding:2px 0 6px;text-align:right;width:auto;margin:0 0 3px auto;font-weight:500;font-size:12px}
@@ -1064,6 +1065,7 @@ const clocks = Object.create(null);
 function setOrderHours(x){
  x.enteredTimes=(clocks[x.key]||[]).map(ordClock).filter(Boolean);
  x.clock=x.enteredTimes[0]||'';
+ setRare(x);
 }
 function timeFields(key,name,values,multiple){
  const draft=key==='draft',times=values?.length?values:[''];
@@ -1073,7 +1075,8 @@ function clockField(x){
  return `<div class="ord-clock" data-hours="${esc(x.key)}">Время ${timeFields(x.key,x.name,clocks[x.key],x.kind==='bolus')}</div><span class="time-note" data-time-note="${esc(x.key)}">${timeWarning(x)}</span>`;
 }
 function timeWarning(x){
- const a=ordSchedule(x);
+ const a=ordSchedule(x),rare=rareNote(x);
+ if(rare)return rare;
  if(!a.length||x.kind!=='bolus')return '';
  if(x.times&&a.length!==x.times)return 'Время указано для '+a.length+' из '+x.times+' введений.';
  const min=s=>Number(s.slice(0,2))*60+Number(s.slice(3));
@@ -1184,7 +1187,7 @@ ed('save').onsubmit=e=>{
  if(iv&&old.perDoseMl===num('ml')&&(old.module!=='manual'||old.dose!==val('dose').replace('.',',')+' '+val('unit'))&&!confirm('Доза или схема изменена. Подтверждаете прежний объём на одно введение с растворителем?'))return;
  const key='manual:'+ordNorm(old.name),form=val('form');
  if(key!==editKey&&ORD.has(key))return fail('Уже есть ручное назначение с этим названием.');
- const x=ordMk({key,module:'manual',id:key,name:old.name,route,kg,kind:'bolus',times,dose:val('dose').replace('.',',')+' '+val('unit'),
+ const x=ordMk({key,module:'manual',id:key,name:old.name,route,kg,kind:'bolus',times,longH:times===1?old.longH:undefined,dose:val('dose').replace('.',',')+' '+val('unit'),
   maxTimes:old.maxTimes,needsConfirm:route==='lipid'||(iv&&(old.needsConfirm||/виталипид|vitalipid/i.test(old.name))),
   perDoseMl:iv?num('ml'):undefined,prep:[form,iv?'всего '+val('ml')+' мл в/в':''].filter(Boolean).join(' · '),note:'Ручная доза'+(form?' · '+form:'')});
  x.form=form;x.sourceKey=old.sourceKey||old.key;
@@ -1439,7 +1442,7 @@ function render(){
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;calcSheet.innerHTML='';phSum(r);monRender();return}
  steps(o,r);
  let h=ordLast.blockers.concat(roundBlocks()).map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
- const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx});
+ const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx,orders:ordLast.list,prevWeight:prevWeight()});
  h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg ${/^Растворы не помещаются/.test(s)?'err':'warn'}">${esc(s)}</div>`).join('')+px.map(x=>`<div class="msg warn" data-pnw="${x.key}"><b>Предупреждение:</b> ${esc(x.text)}</div>`).join('')+r.notes.filter(s=>!(r.noIv&&s===r.notes[0])).map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
  if(r.noIv)h=`<div class="msg note" data-noiv><b>${esc(r.notes[0])}</b></div>`+h;
  let more='';if(!r.error)more+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально, в пересчёте на сутки)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
@@ -2128,7 +2131,7 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipids
  const inf=[...document.querySelectorAll('#infs tbody tr')].map(tr=>{const v={p:tr.dataset.preset||''};tr.querySelectorAll('[data-f]').forEach(e=>v[e.dataset.f]=e.value);return v});
  const ino={};if(typeof INO!=='undefined')for(const q of INO){const r=$('ir-'+q.id),d=$('id-'+q.id);if(r&&d&&(r.value.trim()||d.value.trim()))ino[q.id]={r:r.value,d:d.value}}
  const stp={};STEPS.forEach(([id])=>{if((lipidsOn||id!=='mlFat')&&$(id).value.trim()!=='')stp[id]=$(id).value});
- const records=ordLast.list.map(q=>({key:q.key,name:q.name,clock:q.clock,schedule:ordSchedule(q),periodCount:q.periodCount,intervalH:q.intervalH,dose:q.dose,prep:q.prep,times:q.times,route:ORD_ROUTE_RU[q.route],state:q.state,reason:q.reason}));
+ const records=ordLast.list.map(q=>({key:q.key,name:q.name,clock:q.clock,schedule:ordSchedule(q),periodCount:q.periodCount,intervalH:q.intervalH,longH:q.longH,dose:q.dose,prep:q.prep,times:q.times,route:ORD_ROUTE_RU[q.route],state:q.state,reason:q.reason}));
  const manual=[...ORD.values()].filter(x=>x.module==='manual');
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
@@ -2165,6 +2168,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  for(const v of x.inf||[]){if(v.p&&!INF_PRESETS[v.p])continue;infAdd(v.p||null,v)}
  $('growth-sex').value=x.growth?.sex||'';
  if(!old||next){
+  const kept=next?dropRareClocks(x.clocks,x.records):x.clocks||{};
   $('glu40').checked=x.glu40===true;$('lytes').checked=x.lytes===true;
   if(!short)document.querySelectorAll('[data-fh]').forEach((e,i)=>e.value=x.feedInputs?.[i]??'');
   if($('admit').value||!short&&x.feedInputs?.some(Boolean))$('fh')?.classList.add('on');
@@ -2173,7 +2177,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
   if(!old)for(const k of ['length','hc','z'])$('growth-'+k).value=x.growth?.[k]||'';
   if(!old)$('lab-ferritin').value=x.ferritin||'';
   for(const q of [...(x.manual||[]),...(x.advanced||[])])if(q&&q.key&&q.pt===ordPtNow()&&['manual','abx','s3','ely','s5'].includes(q.module))ORD.set(q.key,q);
-  for(const [k,v] of Object.entries(x.clocks||{})){const a=(Array.isArray(v)?v:[v]).map(ordClock).filter(Boolean);if(a.length)clocks[k]=a;}
+  for(const [k,v] of Object.entries(kept)){const a=(Array.isArray(v)?v:[v]).map(ordClock).filter(Boolean);if(a.length)clocks[k]=a;}
   for(const [k,v] of Object.entries(x.counts||{}))if(ORD.has(k))ORD_T[k]=v;
   if(x.ino&&$('ino')&&!$('ino').children.length)inoInit();for(const [id,v] of Object.entries(x.ino||{})){const r=$('ir-'+id),d=$('id-'+id);if(id==='adr'&&!(x.v>=2))$('legacy-adr').hidden=false;if(r&&d&&(id!=='adr'||x.v>=2)){r.value=v.r||'';d.value=v.d||''}}
   if(!short)for(const [id,v] of Object.entries(x.stp||{}))if(STEPS.some(q=>q[0]===id))$(id).value=v}
@@ -2216,6 +2220,9 @@ function histGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem
 function histNext(h,x,day){const f=x.f||{},w=n(f.weight),t=n(f.total),card=String(f.card||'').trim();
  if(h&&h.card&&card&&h.card!==card)h=null;h=h||{v:1,card,days:{}};if(card)h.card=card;if(!(w>0||t>0))return h;
  h.days[day]={w:w>0?w:null,t:t>0?t:null};const ks=Object.keys(h.days).sort();for(const k of ks.slice(0,Math.max(0,ks.length-HIST_MAX)))delete h.days[k];return h}
+// Масса из последнего сохранённого дня до открытого (не старше недели): для проверки опечатки в массе сегодня.
+function prevWeight(){const h=bedCur?histGet(bedCur):null,day=bedView||today();if(!h?.days||h.card!==$('card').value.trim())return null;
+ const k=Object.keys(h.days).filter(d=>d<day&&h.days[d].w>0).sort().pop(),gap=k?bedDays(k,day):0;return k&&gap<=7?{g:h.days[k].w,gap,label:dayDm(k)}:null}
 function histRec(b,x,day){if(!b)return;try{const h=histNext(histGet(b),x,day||today());if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
 function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[0].d,d1=pts[pts.length-1].d,span=Math.max(1,d1-d0);
  let lo=Math.min(...pts.map(p=>p.v),ref>0?ref:Infinity),hi=Math.max(...pts.map(p=>p.v),ref>0?ref:-Infinity);const pad=(hi-lo)*0.12||Math.max(1,hi*0.05);lo-=pad;hi+=pad;
@@ -2284,7 +2291,7 @@ function shiftHistory(b,x,box=$('shift-detail')){
   const q=days[d],f0=q.f||{},prev=days[keys[i+1]],w=n(f0.weight),before=n(prev?.f?.weight);
   const delta=w>0&&before>0?` (${w>before?'+':''}${f(w-before)} г с ${dayDm(keys[i+1])})`:'';
   const age=n(f0.ga)>0&&n(f0.dol)>0?7*n(f0.ga)+n(f0.gad)+n(f0.dol)-1:null;
-  const entries=(q.records||[]).map(r=>[q.v>=3?r.schedule?.join(' → ')||r.clock:r.clock,r.name,String(r.key).startsWith('ino:')?r.dose.split(' = ')[0]:r.dose,r.route,r.intervalH&&!/каждые/.test(r.dose)?'каждые '+r.intervalH+' ч':r.times&&!/каждые|в неделю/.test(r.dose)?r.times+' р/сут':'',r.prep,!['ok','info'].includes(r.state)?'⚠ '+r.reason:''].filter(Boolean).join(' · '));
+  const entries=(q.records||[]).map(r=>[q.v>=3?r.schedule?.join(' → ')||r.clock:r.clock,r.name,String(r.key).startsWith('ino:')?r.dose.split(' = ')[0]:r.dose,r.route,rareHours(r)&&!/каждые|в неделю/.test(r.dose)?rareEvery(rareHours(r)):r.intervalH&&!/каждые/.test(r.dose)?'каждые '+r.intervalH+' ч':r.times&&!/каждые|в неделю/.test(r.dose)?r.times+' р/сут':'',r.prep,!['ok','info'].includes(r.state)?'⚠ '+r.reason:''].filter(Boolean).join(' · '));
   for(const [id,v] of Object.entries(q.naz||{}))if(v.on&&!q.records?.some(z=>z.key==='naz:'+id))entries.push((NAZ.find(y=>y.id===id)?.n||id)+' · отмечено, нет готового расчёта');
   for(const [id,v] of Object.entries(q.ino||{}))if(!q.records?.some(z=>z.key==='ino:'+id))entries.push((INO.find(y=>y.id===id)?.n||id)+' · ввод без назначения · '+(v.r?v.r+' мл/ч':'')+(v.d?' '+v.d+' мкг/кг/мин':''));
   for(const r of q.inf||[])entries.push([r.name,r.rate?r.rate+' мл/ч':'',r.hours?r.hours+' ч':'',r.start?'начало '+r.start+' ч':''].filter(Boolean).join(' · '));
