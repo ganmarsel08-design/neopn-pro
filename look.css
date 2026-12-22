@@ -24,6 +24,10 @@
  .cot .sky-stars{inset:52px 0 40px}
  .cot .sky-orb{right:20px;top:calc(120px - 52px*var(--sky-height));width:18px;height:18px}
  .cot[aria-pressed=false] .sky-orb{right:34px}
+ /* Дыхательная поддержка на рисунке */
+ .cot :is(.resp-o2,.resp-cpap,.resp-ivl,.resp-wave){display:none}
+ .cot[data-resp=o2] .resp-o2,.cot[data-resp=cpap] :is(.resp-cpap,.w-cpap),.cot[data-resp=ivl] :is(.resp-ivl,.w-ivl),.cot[data-resp=hfo] :is(.resp-ivl,.w-hfo){display:inline}
+ .cot:is([data-resp=cpap],[data-resp=ivl],[data-resp=hfo]) .w-own{display:none}
  .neo-lights{display:none}
  body[data-fest=on] .neo-lights{display:block}
  .sky-fall{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 24%,#000 78%,transparent);mask:linear-gradient(transparent,#000 24%,#000 78%,transparent)}
@@ -126,6 +130,10 @@
  .shift-bar button{min-width:0;text-wrap:balance}
 }
 @media screen and (prefers-reduced-motion:no-preference){
+ .cot[data-resp=cpap] .breath{animation-duration:1.7s}
+ .cot[data-resp=ivl] .breath{animation-duration:1.133s}
+ .cot[data-resp=hfo] .breath{animation:hfo .16s linear infinite alternate}
+ @keyframes hfo{from{transform:translateY(-.25px)}to{transform:translateY(.35px)}}
  .sky-stars{animation:np-twinkle 6s ease-in-out infinite alternate}
  @keyframes np-twinkle{to{opacity:calc(var(--sky-stars)*.55)}}
  .sky-fall i{animation:np-fall var(--d) linear var(--w) infinite}

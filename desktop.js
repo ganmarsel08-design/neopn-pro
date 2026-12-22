@@ -196,7 +196,16 @@ function deskKos(){
   (s.hem?'<b class="np-warning">Возможен гемолиз</b>':'')+
   '<div class="np-line">'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<span>'+kosLabels[k]+' <b>'+esc(String(s.vals[k]).replace('.',','))+'</b>'+(k==='ph'?'':' ммоль/л')+'</span>').join('')+'</div>':'<small>За смену нет проб</small>';
 }
+// Ребёнок на рисунке — на той же поддержке, что открытый: по последней записи дневника или по отметке «ИВЛ».
+function cotSupport(){
+ const cot=document.querySelector('#side .cot'),day=bedView||today(),from=lines.ivl;
+ const e=bedCur&&typeof diaryResp==='function'?diaryResp(bedCur,{day,f:{card:$('card').value}}):null;
+ const s=bedCur?neoLook.support(e,/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day?from:''):{kind:''};
+ cot.dataset.resp=s.kind;
+ cot.title=(s.from?'ИВЛ с '+dayDm(s.from)+' · ':s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at)+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+}
 function deskUpdate(){
+ if(deskWide.matches)cotSupport();
  if(!deskWide.matches||!last)return;
  const {o,r}=last,b=$('bed').value,span=$('admit').value;
  const list=ordLast.list,ok=!$('ward-fluid').hidden;

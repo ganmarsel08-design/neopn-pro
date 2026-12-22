@@ -916,6 +916,10 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  .cot .sky-stars{inset:52px 0 40px}
  .cot .sky-orb{right:20px;top:calc(120px - 52px*var(--sky-height));width:18px;height:18px}
  .cot[aria-pressed=false] .sky-orb{right:34px}
+ /* Дыхательная поддержка на рисунке */
+ .cot :is(.resp-o2,.resp-cpap,.resp-ivl,.resp-wave){display:none}
+ .cot[data-resp=o2] .resp-o2,.cot[data-resp=cpap] :is(.resp-cpap,.w-cpap),.cot[data-resp=ivl] :is(.resp-ivl,.w-ivl),.cot[data-resp=hfo] :is(.resp-ivl,.w-hfo){display:inline}
+ .cot:is([data-resp=cpap],[data-resp=ivl],[data-resp=hfo]) .w-own{display:none}
  .neo-lights{display:none}
  body[data-fest=on] .neo-lights{display:block}
  .sky-fall{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 24%,#000 78%,transparent);mask:linear-gradient(transparent,#000 24%,#000 78%,transparent)}
@@ -1018,6 +1022,10 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  .shift-bar button{min-width:0;text-wrap:balance}
 }
 @media screen and (prefers-reduced-motion:no-preference){
+ .cot[data-resp=cpap] .breath{animation-duration:1.7s}
+ .cot[data-resp=ivl] .breath{animation-duration:1.133s}
+ .cot[data-resp=hfo] .breath{animation:hfo .16s linear infinite alternate}
+ @keyframes hfo{from{transform:translateY(-.25px)}to{transform:translateY(.35px)}}
  .sky-stars{animation:np-twinkle 6s ease-in-out infinite alternate}
  @keyframes np-twinkle{to{opacity:calc(var(--sky-stars)*.55)}}
  .sky-fall i{animation:np-fall var(--d) linear var(--w) infinite}
@@ -7428,6 +7436,33 @@ const neoLook=(()=>{
   for(const [k,v] of Object.entries({top:s.top,mid:s.mid,low:s.low,glow:hex(s.low).join(' '),edge:mix(s.mid,s.low,.45),stars:s.stars,path:s.path,height:s.height}))root.setProperty('--sky-'+k,v);
   b.sky=s.name;b.orb=s.orb;b.season=season(day);b.fest=festive(day)?'on':'off';
  }
+ // Дыхательная поддержка на рисунке: слои лежат поверх ребёнка, видимый выбирает data-resp у .cot.
+ // Гофра — три линии по одному пути: контур, цвет, рёбра.
+ const hose=(d,c,w=3.4)=>'<path d="'+d+'" stroke="#0b3a52" stroke-width="'+(w+1.1)+'"/><path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'"/><path d="'+d+'" stroke="#0b3a52" stroke-opacity=".38" stroke-width="'+w+'" stroke-dasharray=".7 1.5" stroke-linecap="butt"/>';
+ const hat='<path d="M107.5 80.5Q113 72.6 122 72.4Q143.6 73 144.6 95Q144 109 133.5 115.4Q128.4 103 121.6 94.6Q115 86.6 107.5 80.5Z" fill="url(#respHat)"/><path d="M107.5 80.5Q115 86.6 121.6 94.6Q128.4 103 133.5 115.4" fill="none" stroke="#e9fffb" stroke-width="2.6" stroke-linecap="round"/><path d="M118 75.5Q131 84 138.5 104M126.5 74.5Q137 82 142.3 96" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.2"/>';
+ const wave=(cls,period,cell)=>'<path class="signal resp-wave '+cls+'" stroke="#00ddeb" d="M37 47'+cell.repeat(Math.ceil(172/period))+'"/>';
+ const respScene='<defs><linearGradient id="respHat" x2=".8" y2="1"><stop stop-color="#8fd8ff"/><stop offset=".55" stop-color="#4fa9e6"/><stop offset="1" stop-color="#2b6fb8"/></linearGradient></defs>'+
+ '<g class="resp-o2" fill="none" stroke-linecap="round"><path d="M98.6 96.8Q108 100.5 116 99.5Q124 98.5 127 92" stroke="#1f8fb0" stroke-width="2"/><path d="M98.6 96.8Q108 100.5 116 99.5Q124 98.5 127 92" stroke="#a9f3ff" stroke-width="1.1"/><path d="M97 94.8L99.6 95.6" stroke="#1f8fb0" stroke-width="2.2"/><rect x="108" y="97.5" width="5.5" height="4.6" rx="1.2" transform="rotate(4 110 99)" fill="#c9f0fb" stroke="#4d9cbb" stroke-width=".5"/></g>'+
+ '<g class="resp-cpap" fill="none" stroke-linecap="round" stroke-linejoin="round">'+hat+
+  '<path d="M113.5 85.8L100.5 90.6M127 101.8L101 97.4" stroke="#2b6fb8" stroke-width="2.3"/><path d="M113.5 85.8L100.5 90.6M127 101.8L101 97.4" stroke="#d9f1ff" stroke-width="1.2"/>'+
+  hose('M95.2 92.5Q92.5 77 103 69Q111 63 112 56','#bfeaff')+hose('M96.6 91Q97 80.5 107 73Q117.5 66 118.5 56','#7cc8f5')+
+  '<path d="M101.2 90L96 90.6Q92.6 94.2 95.8 98L101 98.6Q102.6 94 101.2 90Z" fill="#e8fbff" stroke="#1c6f9c" stroke-width="1.1"/><path d="M98.6 92.2Q97.2 94.4 98.6 96.4" stroke="#6cc4e4" stroke-width="1"/></g>'+
+ '<g class="resp-ivl" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+  hose('M91.8 87Q88 74 97 66Q102 61.5 102.5 56','#8ed4ff')+hose('M93.6 86.4Q92.5 77 101 70Q109.5 64 110 56','#f2f7fb')+
+  '<path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#0b3a52" stroke-width="3.4"/><path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#dff8ff" stroke-width="2.2"/>'+
+  '<path d="M89.2 85L96 83.8L95.4 90.2L92.2 91Z" fill="#2f8fd6" stroke="#0b3a52" stroke-width=".8"/>'+
+  '<path d="M99.6 97.4Q106 100.6 114.5 99.6" stroke="#4d9cbb" stroke-width="4.6"/><path d="M99.6 97.4Q106 100.6 114.5 99.6" stroke="#c9f0fb" stroke-width="3.6"/><path d="M103.5 98.2l.6 2.2M107.5 99l.3 2.2M111.5 98.8l0 2.2" stroke="#7fc3da" stroke-width=".6"/>'+
+  '<path d="M99.9 100.4L97.4 97.8" stroke="#0b3a52" stroke-width="3.6"/><path d="M99.9 100.4L97.4 97.8" stroke="#dff8ff" stroke-width="2.3"/>'+
+  '</g>';
+ // Кривая на мониторе: период делит 65 — на столько сдвигается линия за один проход анимации.
+ const respWaves=wave('w-cpap',32.5,'c5 0 6-7 11-7s7 7 12 7h9.5')+wave('w-ivl',21.666,'h7.666c.8-6 1.3-8 2.8-8h5.4c1 0 1.4 8 2.8 8h3')+wave('w-hfo',3.25,'q.8125-8 1.625-4t1.625 4');
+ // Режим из дневника → что нарисовать. Нет данных или дышит сам — рисунок прежний.
+ const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
+ // Запись дневника и дата начала ИВЛ из карты: верим более поздней; в один день — записи, у неё есть время.
+ function support(entry,ivl){
+  if(ivl&&!(entry&&entry.mode&&entry.at.slice(0,10)>=ivl))return {kind:'ivl',from:ivl};
+  return {kind:entry&&RESP[entry.mode]||'',at:entry?.at||'',mode:entry?.mode||''};
+ }
  // Полоска неба над временем записи: ночь, рассвет, день, закат видны без подписи.
  const ribbon=(day,from,to)=>{const c=h=>at(day+'T'+h).low;return 'linear-gradient(90deg,'+c(from)+','+c(to)+')'};
  function start(){
@@ -7439,6 +7474,10 @@ const neoLook=(()=>{
   const bulbs=[[41,20],[56,24],[72,23],[90,19],[108,23],[124,24],[139,20]];
   side.querySelector('.cot svg').insertAdjacentHTML('beforeend','<g class="neo-lights"><path d="M32 16Q60 32 90 18Q120 32 148 16" fill="none" stroke="#3f9c84" stroke-width="1.5"/>'+
    bulbs.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+(y+2.6)+'" r="5.4" fill="'+['#ffd479','#ff8f8f','#8fe3ff'][i%3]+'" fill-opacity=".28"/><circle cx="'+x+'" cy="'+(y+2.6)+'" r="2.6" fill="'+['#ffe09a','#ffa3a3','#a9ebff'][i%3]+'"/>').join('')+'</g>');
+  const art=side.querySelector('.cot svg');
+  art.querySelector('.neo-chart').insertAdjacentHTML('beforebegin',respScene);
+  art.querySelectorAll('.signal')[1].classList.add('w-own');
+  art.querySelector('.w-own').insertAdjacentHTML('afterend',respWaves);
   paint();setInterval(paint,120000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)paint()});
   // Мягкое появление — только при смене ребёнка, дня или раздела, а не при каждом вводе цифры.
@@ -7452,7 +7491,7 @@ const neoLook=(()=>{
   watch.observe(document.body,{attributes:true,attributeFilter:['data-pane']});
   watch.observe($('np-id'),{childList:true});
  }
- return {sun,at,ribbon,season,festive,milestone,curve,local,start};
+ return {support,sun,at,ribbon,season,festive,milestone,curve,local,start};
 })();
 // Desktop presentation reads the same form values, calculated totals and order rows as the editor.
 const neoUI=(()=>{
@@ -7652,7 +7691,16 @@ function deskKos(){
   (s.hem?'<b class="np-warning">Возможен гемолиз</b>':'')+
   '<div class="np-line">'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<span>'+kosLabels[k]+' <b>'+esc(String(s.vals[k]).replace('.',','))+'</b>'+(k==='ph'?'':' ммоль/л')+'</span>').join('')+'</div>':'<small>За смену нет проб</small>';
 }
+// Ребёнок на рисунке — на той же поддержке, что открытый: по последней записи дневника или по отметке «ИВЛ».
+function cotSupport(){
+ const cot=document.querySelector('#side .cot'),day=bedView||today(),from=lines.ivl;
+ const e=bedCur&&typeof diaryResp==='function'?diaryResp(bedCur,{day,f:{card:$('card').value}}):null;
+ const s=bedCur?neoLook.support(e,/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day?from:''):{kind:''};
+ cot.dataset.resp=s.kind;
+ cot.title=(s.from?'ИВЛ с '+dayDm(s.from)+' · ':s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at)+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+}
 function deskUpdate(){
+ if(deskWide.matches)cotSupport();
  if(!deskWide.matches||!last)return;
  const {o,r}=last,b=$('bed').value,span=$('admit').value;
  const list=ordLast.list,ok=!$('ward-fluid').hidden;
@@ -9745,7 +9793,7 @@ function diarySwap(from,to){try{const a=localStorage.getItem(diaryKey(from)),b=l
 // Вызывается из bedDel: удаление или новый пациент не стирают дневники, а переносят их в архив.
 function diaryArchiveBed(b,reason){const s=dyGet(b);if(s)dyArchive(s,reason);try{localStorage.removeItem(diaryKey(b))}catch(e){}if(DY&&DY.b===b){DY.store=null;DY.sel=null}}
 const dyV=id=>{const e=$(id);return e?String(e.value||'').trim():''};
-function dySave(){clearTimeout(DY.t);const b=DY.b,st=DY.store;DY.t=setTimeout(()=>{DY.t=0;if(DY.b===b&&DY.store===st)dyPut(b,st)},250)}
+function dySave(){if(deskWide.matches)cotSupport();clearTimeout(DY.t);const b=DY.b,st=DY.store;DY.t=setTimeout(()=>{DY.t=0;if(DY.b===b&&DY.store===st)dyPut(b,st)},250)}
 // Записать отложенную правку сразу — до смены или перемещения койки, чтобы запись не попала к другому ребёнку.
 function diaryFlush(){if(!dyReady||!DY.t)return;clearTimeout(DY.t);DY.t=0;if(DY.b&&DY.store)dyPut(DY.b,DY.store)}
 function dyLoad(){
@@ -9773,11 +9821,12 @@ function dyCtx(shift){
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
   cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
 // Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
-function diarySupport(b,x){
- const s=dyGet(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return '';
+function diaryResp(b,x){
+ const s=dyReady&&DY.b===b&&DY.store||dyGet(b) /* при запуске DY ещё не создан */,norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
- return e?NeoDiary.MODE_SHORT[e.f.resp.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':'';
+ return e?{mode:e.f.resp.mode,at:e.at}:null;
 }
+function diarySupport(b,x){const e=diaryResp(b,x);return e?NeoDiary.MODE_SHORT[e.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':''}
 // Для эпикриза: законченные курсы, дни ПП и прибавка за неделю из сохранённых листов этого ребёнка.
 function dyPast(ctx,day){
  const b=DY.b,a=daysGet(b),who={card:dyV('card'),name:dyV('name'),bd:dyV('bd')};let now=null;
@@ -9871,7 +9920,7 @@ function dyDocForm(x,ctx){
 
 /* ---------- экран ---------- */
 function dySlotState(e){return !e?'':e.status==='confirmed'?' ok':' draft'}
-function dyRender(){
+function dyRender(){if(deskWide.matches)cotSupport();
  const v=$('view-diary');if(!v)return;
  if(!DY.b||!DY.store){v.innerHTML='<div class="dy-empty card"><b>Выберите койку</b><p>Дневники ведутся в карте ребёнка. Выберите койку слева (на телефоне — вверху), данные ребёнка подставятся сами.</p></div>';return}
  const s=DY.store,ctx=dyCtx(DY.shift),now=NeoDiary.currentSlot(NeoDiary.nowIso()),dl=NeoDiary.dayOfLife(ctx.bd,NeoDiary.slotAt(DY.shift,'12:00')),pc=NeoDiary.pca(ctx.ga,ctx.gad,ctx.bd,NeoDiary.slotAt(DY.shift,'12:00'));

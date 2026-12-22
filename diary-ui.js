@@ -14,7 +14,7 @@ function diarySwap(from,to){try{const a=localStorage.getItem(diaryKey(from)),b=l
 // Вызывается из bedDel: удаление или новый пациент не стирают дневники, а переносят их в архив.
 function diaryArchiveBed(b,reason){const s=dyGet(b);if(s)dyArchive(s,reason);try{localStorage.removeItem(diaryKey(b))}catch(e){}if(DY&&DY.b===b){DY.store=null;DY.sel=null}}
 const dyV=id=>{const e=$(id);return e?String(e.value||'').trim():''};
-function dySave(){clearTimeout(DY.t);const b=DY.b,st=DY.store;DY.t=setTimeout(()=>{DY.t=0;if(DY.b===b&&DY.store===st)dyPut(b,st)},250)}
+function dySave(){if(deskWide.matches)cotSupport();clearTimeout(DY.t);const b=DY.b,st=DY.store;DY.t=setTimeout(()=>{DY.t=0;if(DY.b===b&&DY.store===st)dyPut(b,st)},250)}
 // Записать отложенную правку сразу — до смены или перемещения койки, чтобы запись не попала к другому ребёнку.
 function diaryFlush(){if(!dyReady||!DY.t)return;clearTimeout(DY.t);DY.t=0;if(DY.b&&DY.store)dyPut(DY.b,DY.store)}
 function dyLoad(){
@@ -42,11 +42,12 @@ function dyCtx(shift){
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
   cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
 // Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
-function diarySupport(b,x){
- const s=dyGet(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return '';
+function diaryResp(b,x){
+ const s=dyReady&&DY.b===b&&DY.store||dyGet(b) /* при запуске DY ещё не создан */,norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
- return e?NeoDiary.MODE_SHORT[e.f.resp.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':'';
+ return e?{mode:e.f.resp.mode,at:e.at}:null;
 }
+function diarySupport(b,x){const e=diaryResp(b,x);return e?NeoDiary.MODE_SHORT[e.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':''}
 // Для эпикриза: законченные курсы, дни ПП и прибавка за неделю из сохранённых листов этого ребёнка.
 function dyPast(ctx,day){
  const b=DY.b,a=daysGet(b),who={card:dyV('card'),name:dyV('name'),bd:dyV('bd')};let now=null;
@@ -140,7 +141,7 @@ function dyDocForm(x,ctx){
 
 /* ---------- экран ---------- */
 function dySlotState(e){return !e?'':e.status==='confirmed'?' ok':' draft'}
-function dyRender(){
+function dyRender(){if(deskWide.matches)cotSupport();
  const v=$('view-diary');if(!v)return;
  if(!DY.b||!DY.store){v.innerHTML='<div class="dy-empty card"><b>Выберите койку</b><p>Дневники ведутся в карте ребёнка. Выберите койку слева (на телефоне — вверху), данные ребёнка подставятся сами.</p></div>';return}
  const s=DY.store,ctx=dyCtx(DY.shift),now=NeoDiary.currentSlot(NeoDiary.nowIso()),dl=NeoDiary.dayOfLife(ctx.bd,NeoDiary.slotAt(DY.shift,'12:00')),pc=NeoDiary.pca(ctx.ga,ctx.gad,ctx.bd,NeoDiary.slotAt(DY.shift,'12:00'));

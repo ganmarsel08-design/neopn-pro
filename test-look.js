@@ -39,6 +39,12 @@ ok('линия графика не выходит за измеренные зн
     });
   }
 });
+ok('поддержка на рисунке: позднее из записи дневника и отметки ИВЛ', () => {
+  const e = (mode, at) => ({ mode, at: at || '2026-12-22T12:00' }), k = (...a) => L.support(...a).kind;
+  assert.deepEqual(['none', 'o2', 'hfnc', 'cpap', 'bipap', 'nippv', 'simv', 'acv', 'vg', 'hfo'].map(m => k(e(m), '')), ['', 'o2', 'o2', 'cpap', 'cpap', 'cpap', 'ivl', 'ivl', 'ivl', 'hfo']);
+  assert.equal(k(null, ''), ''); assert.equal(k(null, '2026-12-20'), 'ivl'); assert.equal(k(e('', ''), '2026-12-20'), 'ivl'); assert.equal(k(e('xxx'), ''), '');
+  assert.equal(k(e('cpap'), '2026-12-20'), 'cpap'); assert.equal(k(e('cpap'), '2026-12-22'), 'cpap'); assert.equal(k(e('cpap', '2026-12-21T06:00'), '2026-12-22'), 'ivl');
+});
 ok('оформление не касается печати', () => {
   const css = fs.readFileSync('look.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/@media print/.test(css)); let depth = 0, top = ''; for (const ch of css) { if (ch === '{') depth++; if (!depth) top += ch; if (ch === '}') depth--; }
