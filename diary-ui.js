@@ -49,10 +49,16 @@ function dyRead(b){ // только чтение: 22 дневника не ра�
 }
 function diaryResp(b,x){
  if(!dyReady)return null; // при запуске дневники ещё не загружены: метки обновятся сразу после загрузки
- const s=DY.b===b&&DY.store||dyRead(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
- const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
+ const e=dyLast(b,x,f=>f.resp?.mode);
  return e?{mode:e.f.resp.mode,at:e.at}:null;
 }
+// Последняя запись этой или прошлой смены того же ребёнка, где заполнено нужное.
+function dyLast(b,x,has){
+ const s=DY.b===b&&DY.store||dyRead(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
+ return (s.entries||[]).filter(e=>e.f&&has(e.f)&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0]||null;
+}
+// Фототерапия — только по отметке врача в последней записи.
+function diaryPhoto(b,x){return dyReady&&!!dyLast(b,x,f=>f.photo!=null||f.env||f.resp?.mode)?.f.photo}
 function diarySupport(b,x){const e=diaryResp(b,x);return e?NeoDiary.MODE_SHORT[e.mode]+' ('+dayDm(e.at.slice(0,10))+' '+NeoDiary.hm(e.at)+')':''}
 // Для эпикриза: законченные курсы, дни ПП и прибавка за неделю из сохранённых листов этого ребёнка.
 function dyPast(ctx,day){
@@ -101,7 +107,7 @@ function dyEntryForm(x,ctx){
  h+=dySec('Показатели','<div class="dy-row">'+dyIn('f.vit.t','Т °C',o,'4.4em')+dyIn('f.vit.rr','ЧД',o,'4em')+dyIn('f.vit.hr','ЧСС',o,'4em')+dyIn('f.vit.bp','АД',o,'7em','60/32')+dyIn('f.vit.spo2','Sat %',o,'5em')+'</div>');
  h+=dySec('Состояние',dyChips('f.sev',NeoDiary.SEV,true,o)+dyChips('f.dyn',NeoDiary.DYN,true,o)+'<small class="dy-sub">За счёт</small>'+dyPick('f.reasons',NeoDiary.REASONS,o,r=>r.replace(' с ДН {dn} степени',' (ДН)').replace(' {dn} степени',''))+
   '<div class="dy-row"><small class="dy-sub">ДН</small>'+dyChips('f.dn',NeoDiary.DN,true,o)+dyTog('f.immature','на фоне незрелости',o)+'</div>'+dyIn('f.reasonText','Своими словами',o,'100%'));
- h+=dySec('Респираторная поддержка',dyResp('f.resp',o)+dyChips('f.respExtra',NeoDiary.RESP_EXTRA,false,o)+'<div class="dy-row"><small class="dy-sub">Условия</small>'+dyChips('f.env',['kuvez','ors','crib'],true,o,['Кувез','ОРС','Кроватка'])+(f.env==='kuvez'?dyIn('f.hum','Влажность %',o,'5em'):'')+'</div>');
+ h+=dySec('Респираторная поддержка',dyResp('f.resp',o)+dyChips('f.respExtra',NeoDiary.RESP_EXTRA,false,o)+'<div class="dy-row"><small class="dy-sub">Условия</small>'+dyChips('f.env',['kuvez','ors','crib'],true,o,['Кувез','ОРС','Кроватка'])+(f.env==='kuvez'?dyIn('f.hum','Влажность %',o,'5em'):'')+dyTog('f.photo','фототерапия',o)+'</div>');
  const pn=ctx.pn||{},pnHint=[pn.total&&'ФПЖ '+pn.total+' мл/кг',pn.iv!==''&&pn.iv!=null&&'в/в '+pn.iv+' мл',pn.gir&&'СУГ '+pn.gir].filter(Boolean).join(' · ');
  h+=dySec('Питание','<div class="dy-row"><small class="dy-sub">ПП</small>'+dyChips('f.pnMode',['full','partial','none'],true,o,['Полное','Частичное','Нет'])+'<small class="dy-hint">'+(pnHint?'из расчёта NeoPN: '+esc(pnHint):'расчёт ПП в NeoPN не заполнен')+'</small></div>'+
   '<div class="dy-row"><small class="dy-sub">Энтерально</small>'+dyTog('f.feed.npo','не кормится',o)+dyIn('f.feed.milk','Смесь / молоко',o,'9em')+dyIn('f.feed.vol','По, мл',o,'4.4em')+dyIn('f.feed.inc','+ мл',o,'3.6em')+dyIn('f.feed.every','Каждые, ч',o,'4.4em')+dyIn('f.feed.day','мл/сут',o,'4.6em')+'</div>'+
@@ -174,7 +180,7 @@ function dyRender(){if(deskWide.matches)cotSupport();
   '<button type="button" class="dy-link" data-act="archive">Архив</button></div>';
  const x=dySel();
  if(DY.sel?.type==='archive')h+=dyArchiveView();
- else if(!x)h+='<div class="dy-empty dy-pick card"><svg class="dy-crib" viewBox="8 57 164 105" aria-hidden="true"><g clip-path="url(#cribGlass)"><use href="#neo-icon"/></g></svg><p>Выберите время записи. Текущий интервал отмечен рамкой.</p></div>';
+ else if(!x)h+='<div class="dy-empty dy-pick card"><svg class="dy-crib" viewBox="8 57 164 105" aria-hidden="true"><g clip-path="url(#cribGlass)"><use href="#neo-icon"/><use href="#neo-baby"/></g></svg><p>Выберите время записи. Текущий интервал отмечен рамкой.</p></div>';
  else{
   if(!x.manual&&x.status!=='confirmed')x.text=dyCompose(x);
   const form=DY.sel.type==='doc'?dyDocForm(x,ctx):DY.sel.type==='epi'?'<section class="dy-sec"><h4>'+esc(NeoDiary.epiTitle(x.kind))+'</h4><p class="dy-hint">Эпикриз собирается из записей этого ребёнка: протоколов, дневников, массы, назначений и расчёта ПП. Недостающее отмечено «___». Допишите текст справа.</p><label class="dy-in" style="--w:12.5em"><span>Дата и время</span><input type="datetime-local" data-dt="1" value="'+esc(x.at)+'"></label></section>':dyEntryForm(x,ctx);

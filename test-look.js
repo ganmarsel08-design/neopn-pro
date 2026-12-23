@@ -45,6 +45,11 @@ ok('поддержка на рисунке: позднее из записи д�
   assert.equal(k(null, ''), ''); assert.equal(k(null, '2026-12-20'), 'ivl'); assert.equal(k(e('', ''), '2026-12-20'), 'ivl'); assert.equal(k(e('xxx'), ''), '');
   assert.equal(k(e('cpap'), '2026-12-20'), 'cpap'); assert.equal(k(e('cpap'), '2026-12-22'), 'cpap'); assert.equal(k(e('cpap', '2026-12-21T06:00'), '2026-12-22'), 'ivl');
 });
+ok('размер ребёнка на рисунке растёт с массой, без массы — обычный', () => {
+  const z = [450, 750, 1000, 1500, 2500, 3500].map(L.size);
+  z.reduce((p, c) => { assert.ok(c > p, z.join()); return c; }); assert.equal(z[5], 1); assert.equal(L.size(4600), 1); assert.ok(L.size(300) >= .5);
+  for (const bad of [0, NaN, undefined, null, 1, 15, 120, 25000]) assert.equal(L.size(bad), 1);
+});
 ok('оформление не касается печати', () => {
   const css = fs.readFileSync('look.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/@media print/.test(css)); let depth = 0, top = ''; for (const ch of css) { if (ch === '{') depth++; if (!depth) top += ch; if (ch === '}') depth--; }

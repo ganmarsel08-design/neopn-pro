@@ -65,10 +65,10 @@ const neoLook=(()=>{
  '<g class="resp-o2" fill="none" stroke-linecap="round"><path d="M98.6 96.8Q108 100.5 116 99.5Q124 98.5 127 92" stroke="#1f8fb0" stroke-width="2"/><path d="M98.6 96.8Q108 100.5 116 99.5Q124 98.5 127 92" stroke="#a9f3ff" stroke-width="1.1"/><path d="M97 94.8L99.6 95.6" stroke="#1f8fb0" stroke-width="2.2"/><rect x="108" y="97.5" width="5.5" height="4.6" rx="1.2" transform="rotate(4 110 99)" fill="#c9f0fb" stroke="#4d9cbb" stroke-width=".5"/></g>'+
  '<g class="resp-cpap" fill="none" stroke-linecap="round" stroke-linejoin="round">'+hat+
   '<path d="M113.5 85.8L100.5 90.6M127 101.8L101 97.4" stroke="#2b6fb8" stroke-width="2.3"/><path d="M113.5 85.8L100.5 90.6M127 101.8L101 97.4" stroke="#d9f1ff" stroke-width="1.2"/>'+
-  hose('M95.2 92.5Q92.5 77 103 69Q111 63 112 56','#bfeaff')+hose('M96.6 91Q97 80.5 107 73Q117.5 66 118.5 56','#7cc8f5')+
+  hose('M95.2 92.5Q92.5 77 103 69Q111 63 112 56V-26','#bfeaff')+hose('M96.6 91Q97 80.5 107 73Q117.5 66 118.5 56V-26','#7cc8f5')+
   '<path d="M101.2 90L96 90.6Q92.6 94.2 95.8 98L101 98.6Q102.6 94 101.2 90Z" fill="#e8fbff" stroke="#1c6f9c" stroke-width="1.1"/><path d="M98.6 92.2Q97.2 94.4 98.6 96.4" stroke="#6cc4e4" stroke-width="1"/></g>'+
  '<g class="resp-ivl" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-  hose('M91.8 87Q88 74 97 66Q102 61.5 102.5 56','#8ed4ff')+hose('M93.6 86.4Q92.5 77 101 70Q109.5 64 110 56','#f2f7fb')+
+  hose('M91.8 87Q88 74 97 66Q102 61.5 102.5 56V-26','#8ed4ff')+hose('M93.6 86.4Q92.5 77 101 70Q109.5 64 110 56V-26','#f2f7fb')+
   '<path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#0b3a52" stroke-width="3.4"/><path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#dff8ff" stroke-width="2.2"/>'+
   '<path d="M89.2 85L96 83.8L95.4 90.2L92.2 91Z" fill="#2f8fd6" stroke="#0b3a52" stroke-width=".8"/>'+
   '<path d="M99.6 97.4Q106 100.6 114.5 99.6" stroke="#4d9cbb" stroke-width="4.6"/><path d="M99.6 97.4Q106 100.6 114.5 99.6" stroke="#c9f0fb" stroke-width="3.6"/><path d="M103.5 98.2l.6 2.2M107.5 99l.3 2.2M111.5 98.8l0 2.2" stroke="#7fc3da" stroke-width=".6"/>'+
@@ -76,6 +76,11 @@ const neoLook=(()=>{
   '</g>';
  // Кривая на мониторе: период делит 65 — на столько сдвигается линия за один проход анимации.
  const respWaves=wave('w-cpap',32.5,'c5 0 6-7 11-7s7 7 12 7h9.5')+wave('w-ivl',21.666,'h7.666c.8-6 1.3-8 2.8-8h5.4c1 0 1.4 8 2.8 8h3')+wave('w-hfo',3.25,'q.8125-8 1.625-4t1.625 4');
+ // Фототерапия: лампа под крышкой кувеза, синий свет, защита глаз.
+ const photoLamp='<g class="neo-photo"><defs><linearGradient id="photoBeam" x2="0" y2="1"><stop stop-color="#8fb8ff" stop-opacity=".75"/><stop offset=".4" stop-color="#4f93ff" stop-opacity=".44"/><stop offset="1" stop-color="#3f86ff" stop-opacity=".42"/></linearGradient></defs><path d="M58 59H122L152 104V122.6H28V104Z" fill="url(#photoBeam)"/><rect x="58" y="55.6" width="64" height="4.6" rx="2.3" fill="#eef2ff" stroke="#5f82ff" stroke-width="1.2"/></g>';
+ const eyeShield='<g class="neo-photo" stroke-linecap="round"><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#2b5fa8" stroke-width="4.4"/><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#dcebff" stroke-width="3.2"/><path d="M104.4 87.6Q105.4 84.6 109.6 84.8L114.6 85.2Q118.6 86 118.2 90.2Q117.6 95 112.6 95.2Q105.6 95.2 104.4 87.6Z" fill="#f4f9ff" stroke="#2b5fa8" stroke-width="1.1"/></g>';
+ // Размер ребёнка по массе: длина тела растёт как кубический корень из массы; 3500 г — во весь рисунок. Массы нет — обычный.
+ const size=g=>g>=300&&g<=8000?+Math.min(1,Math.max(.5,Math.cbrt(g/3500))).toFixed(3):1;
  // Режим из дневника → что нарисовать. Нет данных или дышит сам — рисунок прежний.
  const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
  // Запись дневника и дата начала ИВЛ из карты: верим более поздней; в один день — записи, у неё есть время.
@@ -95,7 +100,8 @@ const neoLook=(()=>{
   side.querySelector('.cot svg').insertAdjacentHTML('beforeend','<g class="neo-lights"><path d="M32 16Q60 32 90 18Q120 32 148 16" fill="none" stroke="#3f9c84" stroke-width="1.5"/>'+
    bulbs.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+(y+2.6)+'" r="5.4" fill="'+['#ffd479','#ff8f8f','#8fe3ff'][i%3]+'" fill-opacity=".28"/><circle cx="'+x+'" cy="'+(y+2.6)+'" r="2.6" fill="'+['#ffe09a','#ffa3a3','#a9ebff'][i%3]+'"/>').join('')+'</g>');
   const art=side.querySelector('.cot svg');
-  art.querySelector('.neo-chart').insertAdjacentHTML('beforebegin',respScene);
+  art.querySelector('.neo-baby').insertAdjacentHTML('beforeend',eyeShield+respScene);
+  art.querySelector('.neo-ports').insertAdjacentHTML('beforebegin',photoLamp);
   art.querySelectorAll('.signal')[1].classList.add('w-own');
   art.querySelector('.w-own').insertAdjacentHTML('afterend',respWaves);
   paint();setInterval(paint,120000);
@@ -111,6 +117,6 @@ const neoLook=(()=>{
   watch.observe(document.body,{attributes:true,attributeFilter:['data-pane']});
   watch.observe($('np-id'),{childList:true});
  }
- return {support,sun,at,ribbon,season,festive,milestone,curve,local,start};
+ return {support,size,sun,at,ribbon,season,festive,milestone,curve,local,start};
 })();
 if (typeof module !== 'undefined') module.exports = { neoLook };

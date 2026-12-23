@@ -212,8 +212,10 @@ const openRecord=()=>bedCur?{day:bedView||today(),f:{card:$('card').value},lines
 // Ребёнок на рисунке — на той же поддержке, что открытый.
 function cotSupport(){
  const cot=document.querySelector('#side .cot'),x=openRecord(),s=x?bedSupport(bedCur,x,x.day):{kind:'',text:''};
- cot.dataset.resp=s.kind;
- cot.title=(s.text?s.text+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+ const photo=!!x&&typeof diaryPhoto==='function'&&diaryPhoto(bedCur,x);
+ cot.dataset.resp=s.kind;cot.dataset.photo=photo?'on':'';
+ cot.style.setProperty('--baby',neoLook.size(x?n($('weight').value):0));
+ cot.title=(s.text?s.text+' · ':'')+(photo?'Фототерапия · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
  const btn=x&&x.day===(calendarDay||today())&&document.querySelector('[data-cot="'+bedCur+'"]');
  if(btn&&btn.classList.contains('filled')){bedMark(btn,s);bedMarks()}
 }

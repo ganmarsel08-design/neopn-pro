@@ -188,5 +188,14 @@ t('масса: перенесённая пишется с датой взвеш�
   const ep = D.composeEpicrisis('e10', D.newStore(), Object.assign({}, base, { weightFrom: y }), now);
   assert.ok(!/текущая 1500/.test(ep) && /последняя 1500 г \(от /.test(ep), ep);
 });
+t('фототерапия: только по отметке врача, переносится вместе с условиями', () => {
+  const at = '2026-12-22T09:00', mk = f => Object.assign(D.makeEntry('2026-12-22', '', at), { f }), txt = f => D.composeDiary(mk(f), ctx, null);
+  assert.match(txt({ env: 'kuvez', hum: '60', photo: true }), /в условиях кувеза с влажностью 60%\. Проводится фототерапия\./);
+  assert.match(txt({ photo: true }), /Проводится фототерапия\./);
+  for (const f of [{ env: 'kuvez' }, { env: 'kuvez', photo: false }, {}]) assert.ok(!/фототерап/i.test(txt(f)));
+  assert.equal(D.carryFrom(mk({ photo: true })).photo, true); assert.ok(!('photo' in D.carryFrom(mk({ env: 'ors' }))));
+  const e = D.makeEntry('2026-12-22', '', at); D.prefill(e, D.newStore(), Object.assign({}, ctx, { dx: ['jaundice'] }));
+  assert.ok(e.f.photo == null && !/фототерап/i.test(D.composeDiary(e, ctx, null)), 'диагноз «желтуха» сам фототерапию не ставит');
+});
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);

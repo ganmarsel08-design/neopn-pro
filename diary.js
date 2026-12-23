@@ -141,8 +141,10 @@ var NeoDiary = (function () {
     return sev + (f.dyn ? ', ' + f.dyn : '') + (rs.length ? ', за счет ' + rs.join(', ') + tail : '') + '.';
   }
   function envText(f) {
-    if (!f.env || !ENV[f.env]) return '';
-    return ENV[f.env] + (f.env === 'kuvez' && has(f.hum) ? ' с влажностью ' + num(f.hum) + '%' : '') + '.';
+    var a = [];
+    if (f.env && ENV[f.env]) a.push(ENV[f.env] + (f.env === 'kuvez' && has(f.hum) ? ' с влажностью ' + num(f.hum) + '%' : '') + '.');
+    if (f.photo === true) a.push('Проводится фототерапия.');
+    return a.join(' ');
   }
   function feedText(f, ctx) {
     var e = f.feed || {};
@@ -654,7 +656,7 @@ var NeoDiary = (function () {
     return { id: uid(), kind: kind, slot: slot || '', shift: shift || shiftOf(t), at: t, f: {}, text: '', manual: false, status: 'draft', versions: [], created: nowIso() };
   }
   /* Перенос осмотра из прошлой записи: только выбранные врачом находки и поддержка; показатели, диурез, анализы — нет. */
-  var CARRY = ['sev', 'dyn', 'reasons', 'reasonText', 'dn', 'immature', 'env', 'hum', 'resp', 'respExtra', 'pnMode', 'feed', 'exam', 'examText', 'hemo', 'neuro', 'lines', 'given', 'plan'];
+  var CARRY = ['sev', 'dyn', 'reasons', 'reasonText', 'dn', 'immature', 'env', 'hum', 'photo', 'resp', 'respExtra', 'pnMode', 'feed', 'exam', 'examText', 'hemo', 'neuro', 'lines', 'given', 'plan'];
   function carryFrom(prev) { var f = {}; if (!prev || !prev.f) return f; CARRY.forEach(function (k) { if (prev.f[k] != null) f[k] = clone(prev.f[k]); }); f.carried = prev.at; return f; }
   /* Подтверждение: текст фиксируется, версия сохраняется; правка подтверждённого создаёт новую версию. */
   function confirm(entry, by) {
