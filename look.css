@@ -19,8 +19,9 @@
  #side .cot{position:relative;overflow:visible}
  #side .cot svg{position:relative}
  /* Картинка занимает оставшееся место: койки и подписи видны без прокрутки и на невысоком экране. */
- #side .cot{flex:0 1 154px;min-height:76px;width:100%}
+ #side .cot{flex:0 1 154px;min-height:68px;width:100%}
  #side .cot svg{width:100%;height:100%;max-height:none}
+ @media (max-height:700px){#side .brand>b{display:none}} /* низкий экран: место — койкам и рисунку */
  .cot .sky{display:block;position:absolute;inset:-64px -26px -26px;z-index:-1;pointer-events:none;
   -webkit-mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);
   background:radial-gradient(74% 40% at 50% 70%,rgb(var(--sky-glow)/.78),transparent),linear-gradient(180deg,transparent,var(--sky-mid) 40%)}

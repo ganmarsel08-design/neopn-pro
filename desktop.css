@@ -210,7 +210,7 @@
  #side .cot[aria-pressed=false] :is(.neo-doctor,.neo-chart){display:none}
  #side .cot svg{height:auto;max-height:clamp(94px,calc(100vh - 680px),154px)}
 }
-@media screen and (min-width:980px) and (max-height:805px){
+@media screen and (min-width:980px) and (max-height:880px){
  #side{padding-block:12px 5px;gap:6px}
  #side .ward-hall{margin:5px 0 3px}
  #side nav button{padding-block:7px}

@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     for w, h in ((1024, 768), (1280, 720), (1366, 640), (1366, 768), (1440, 900), (1536, 864), (1920, 1080)):
         p.set_viewport_size({'width': w, 'height': h}); open_('1'); p.clock.run_for(200)
         r = ev("(()=>{const s=$('side'),g=e=>document.querySelector(e).getBoundingClientRect(),c=g('#side .cot svg');return [s.scrollHeight-s.clientHeight,g('#ward-resp').height,c.height,Math.round(c.bottom)]})()")
-        assert 0 < r[1] < 24 and r[2] >= 74 and r[3] <= h and (h < 700 or r[0] <= 0), (w, h, r)
+        assert 0 < r[1] < 24 and r[2] >= 68 and r[3] <= h and (h < 700 or r[0] <= 0), (w, h, r)
         if SHOT and w == 1366: p.locator('#side').screenshot(path=SHOT+'/side768.png')
     if SHOT:
         p.set_viewport_size({'width': 1440, 'height': 900}); ev("deskMode(true)"); p.clock.run_for(500); p.locator('#side').screenshot(path=SHOT+'/schedule.png'); ev("deskMode(false)")
