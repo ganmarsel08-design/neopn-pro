@@ -4,6 +4,7 @@
 // Всё, что пишет программа, — черновик до подтверждения врачом.
 const diaryKey=b=>'neopn.diary.'+b,DIARY_ARCH='neopn.diary.archive',DIARY_DOC='neopn.diary.doctor';
 // var, а не const: при загрузке страницы NeoPN может вызвать show('diary') раньше, чем выполнится этот блок.
+const dyMemo=new Map();
 var DY={b:'',store:null,shift:'',sel:null,t:0,more:false,msg:''},dyReady=false;
 function dyGet(b){try{return JSON.parse(localStorage.getItem(diaryKey(b))||'null')}catch(e){return null}}
 function dyPut(b,s){if(!b)return;try{const empty=!s||(!s.entries.length&&!s.docs.length&&!(s.epi||[]).length&&!Object.values(s.pt||{}).some(v=>v&&String(v).length));if(empty)localStorage.removeItem(diaryKey(b));else localStorage.setItem(diaryKey(b),JSON.stringify(s))}catch(e){DY.msg='Браузер не даёт сохранить дневник на этом устройстве.'}}
@@ -42,8 +43,13 @@ function dyCtx(shift){
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
   cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
 // Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
+function dyRead(b){ // только чтение: 22 дневника не разбираются заново, пока не изменились
+ const raw=localStorage.getItem(diaryKey(b)),m=dyMemo.get(b);if(m&&m.raw===raw)return m.s;
+ const s=dyGet(b);dyMemo.set(b,{raw,s});return s;
+}
 function diaryResp(b,x){
- const s=dyReady&&DY.b===b&&DY.store||dyGet(b) /* при запуске DY ещё не создан */,norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
+ if(!dyReady)return null; // при запуске дневники ещё не загружены: метки обновятся сразу после загрузки
+ const s=DY.b===b&&DY.store||dyRead(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
  return e?{mode:e.f.resp.mode,at:e.at}:null;
 }
@@ -298,4 +304,4 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.act==='jump'&&t.value){DY.shift=t.value;DY.sel=null;dyRender()}});
 window.addEventListener('storage',e=>{if(DY.b&&e.key===diaryKey(DY.b)&&e.newValue!==e.oldValue){DY.store=null;DY.sel=null;DY.msg='Дневник этой койки изменён в другом окне — показан актуальный.';if(!$('view-diary').hidden)diaryOpen()}});
 // Блок выполнен: если при загрузке страницы уже открыт раздел «Дневники», показать его.
-dyReady=true;if($('view-diary')&&!$('view-diary').hidden)diaryOpen();
+dyReady=true;wardBeds();if(deskWide.matches)cotSupport();if(!$('view-shift').hidden)shiftRender();if($('view-diary')&&!$('view-diary').hidden)diaryOpen();

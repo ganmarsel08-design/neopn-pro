@@ -196,13 +196,26 @@ function deskKos(){
   (s.hem?'<b class="np-warning">Возможен гемолиз</b>':'')+
   '<div class="np-line">'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<span>'+kosLabels[k]+' <b>'+esc(String(s.vals[k]).replace('.',','))+'</b>'+(k==='ph'?'':' ммоль/л')+'</span>').join('')+'</div>':'<small>За смену нет проб</small>';
 }
-// Ребёнок на рисунке — на той же поддержке, что открытый: по последней записи дневника или по отметке «ИВЛ».
+// Дыхательная поддержка ребёнка на день: последняя запись дневника за эту или прошлую смену либо отметка «ИВЛ» в карте.
+function bedSupport(b,x,day){
+ const from=x?.lines?.ivl,own=/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day&&x.day>=addDate(day,-1)?from:'';
+ const s=neoLook.support(x&&typeof diaryResp==='function'?diaryResp(b,{day,f:x.f}):null,own);
+ s.text=s.from?'ИВЛ с '+dayDm(s.from):s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at):'';
+ return s;
+}
+// Полоска на номере койки: ИВЛ (и ВЧО) — во всю ширину, CPAP — короткая. Под койками — сколько таких детей.
+function bedMark(btn,s){btn.dataset.resp={ivl:'ivl',hfo:'ivl',cpap:'cpap'}[s?.kind]||''}
+function bedMarks(){
+ $('ward-resp').innerHTML=[['ivl','ИВЛ'],['cpap','CPAP']].map(([k,t])=>{const c=document.querySelectorAll('[data-cot][data-resp='+k+']').length;return c?'<span class="rv-'+k+'">'+t+' '+c+'</span>':''}).join('');
+}
+const openRecord=()=>bedCur?{day:bedView||today(),f:{card:$('card').value},lines}:null;
+// Ребёнок на рисунке — на той же поддержке, что открытый.
 function cotSupport(){
- const cot=document.querySelector('#side .cot'),day=bedView||today(),from=lines.ivl;
- const e=bedCur&&typeof diaryResp==='function'?diaryResp(bedCur,{day,f:{card:$('card').value}}):null;
- const s=bedCur?neoLook.support(e,/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day?from:''):{kind:''};
+ const cot=document.querySelector('#side .cot'),x=openRecord(),s=x?bedSupport(bedCur,x,x.day):{kind:'',text:''};
  cot.dataset.resp=s.kind;
- cot.title=(s.from?'ИВЛ с '+dayDm(s.from)+' · ':s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at)+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+ cot.title=(s.text?s.text+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+ const btn=x&&x.day===(calendarDay||today())&&document.querySelector('[data-cot="'+bedCur+'"]');
+ if(btn&&btn.classList.contains('filled')){bedMark(btn,s);bedMarks()}
 }
 function deskUpdate(){
  if(deskWide.matches)cotSupport();

@@ -217,7 +217,7 @@
  #side .side-note{padding:5px 0 0}
  #side .cot svg{max-height:clamp(96px,calc(100vh - 608px),145px)}
 }
-@media screen and (min-width:980px) and (max-height:700px){
+@media screen and (min-width:980px) and (max-height:780px){
  #side{padding-block:8px 3px;gap:4px}
  #side .ward-row button{height:31px}
  #side .ward-hall{margin:3px 0 2px}

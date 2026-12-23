@@ -845,7 +845,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #side .side-note{padding:5px 0 0}
  #side .cot svg{max-height:clamp(96px,calc(100vh - 608px),145px)}
 }
-@media screen and (min-width:980px) and (max-height:700px){
+@media screen and (min-width:980px) and (max-height:780px){
  #side{padding-block:8px 3px;gap:4px}
  #side .ward-row button{height:31px}
  #side .ward-hall{margin:3px 0 2px}
@@ -910,6 +910,9 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #side{isolation:isolate;overflow-x:hidden}
  #side .cot{position:relative;overflow:visible}
  #side .cot svg{position:relative}
+ /* Картинка занимает оставшееся место: койки и подписи видны без прокрутки и на невысоком экране. */
+ #side .cot{flex:0 1 154px;min-height:76px;width:100%}
+ #side .cot svg{width:100%;height:100%;max-height:none}
  .cot .sky{display:block;position:absolute;inset:-64px -26px -26px;z-index:-1;pointer-events:none;
   -webkit-mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);
   background:radial-gradient(74% 40% at 50% 70%,rgb(var(--sky-glow)/.78),transparent),linear-gradient(180deg,transparent,var(--sky-mid) 40%)}
@@ -934,6 +937,17 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #side .ward-row button.filled{background:linear-gradient(180deg,#34607a,#28506a);border-color:#3b6a85}
  #side .ward-row button[aria-pressed=true]{background:linear-gradient(180deg,#8df3e2,#57d3c1);border-color:#8df3e2;box-shadow:0 0 0 3px #67ddcc2e,0 4px 16px #67ddcc4d}
  #side .ward-row button:hover{transform:translateY(-1px)}
+ /* Полоска поддержки: на светлом фоне цвета темнее */
+ #side{--ivl:#ff8d7d;--cpap:#7cc6ff}
+ #side .ward-row button[aria-pressed=true]{--ivl:#c2321f;--cpap:#155fb0}
+ #side .ward-row button:is([data-resp=ivl],[data-resp=cpap]):before{content:"";position:absolute;bottom:3px;left:5px;right:5px;height:3px;border-radius:2px;background:var(--ivl)}
+ #side .ward-row button[data-resp=cpap]:before{left:33%;right:33%;background:var(--cpap)}
+ #ward-resp:empty{display:none}
+ #ward-resp span{margin-right:14px}
+ #ward-resp span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--ivl)}
+ #ward-resp .rv-cpap:before{width:8px;background:var(--cpap)}
+ body.np-schedule #side{--ivl:#d1402c;--cpap:#2a7fd0}
+ body.np-schedule #side .ward-row button[aria-pressed=true]{--ivl:#ffc3b8;--cpap:#bfe2ff}
  #side .np-logo .logo{background:linear-gradient(145deg,#94f3e0,#3fc4b2)}
 
  /* Карточки */
@@ -1224,7 +1238,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 <aside id="side" class="noprint"><div class="brand"><b>Жамбылский областной перинатальный центр</b></div>
 <div><div class="ward-label"><b>Койки ОРИТН</b><span id="ward-count"></span></div>
 <div id="ward-calendar" class="round-date" aria-label="Дата смены"></div><div id="ward-beds" role="group" aria-label="Выбор койки"></div>
-<div class="ward-key"><b></b> Есть записи &nbsp; <i></i> Прошлые дни</div></div>
+<div class="ward-key"><b></b> Есть записи &nbsp; <i></i> Прошлые дни<div id="ward-resp"></div></div></div>
 <nav aria-label="Разделы"><button id="tab-calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.6 17a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L14 8.5V3"/><path d="M7.5 14h9"/></svg>Карта ребёнка</button><button id="tab-prn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10v6H7z"/></svg>Проверка и печать</button><button id="tab-mon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Мониторинг</button><button id="tab-shift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 9v11M3.5 14.5h17"/></svg>Сводка смены</button>
 <button id="tab-naz" hidden>Назначения</button><button id="tab-ino" hidden>Инотропная поддержка</button><button id="tab-drugs" hidden>Справочник препаратов</button><button id="tab-abx" hidden>Антибиотики</button><button id="tab-s3" hidden>Лёгкие, ОАП, флуконазол</button><button id="tab-ely" hidden>Электролиты и растворы</button><button id="tab-s5" hidden>Витамины, фуросемид и прочее</button>
 <button id="tab-diary" hidden>Дневники</button></nav>
@@ -7691,13 +7705,26 @@ function deskKos(){
   (s.hem?'<b class="np-warning">Возможен гемолиз</b>':'')+
   '<div class="np-line">'+['ph','na','k'].filter(k=>Number.isFinite(s.vals[k])).map(k=>'<span>'+kosLabels[k]+' <b>'+esc(String(s.vals[k]).replace('.',','))+'</b>'+(k==='ph'?'':' ммоль/л')+'</span>').join('')+'</div>':'<small>За смену нет проб</small>';
 }
-// Ребёнок на рисунке — на той же поддержке, что открытый: по последней записи дневника или по отметке «ИВЛ».
+// Дыхательная поддержка ребёнка на день: последняя запись дневника за эту или прошлую смену либо отметка «ИВЛ» в карте.
+function bedSupport(b,x,day){
+ const from=x?.lines?.ivl,own=/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day&&x.day>=addDate(day,-1)?from:'';
+ const s=neoLook.support(x&&typeof diaryResp==='function'?diaryResp(b,{day,f:x.f}):null,own);
+ s.text=s.from?'ИВЛ с '+dayDm(s.from):s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at):'';
+ return s;
+}
+// Полоска на номере койки: ИВЛ (и ВЧО) — во всю ширину, CPAP — короткая. Под койками — сколько таких детей.
+function bedMark(btn,s){btn.dataset.resp={ivl:'ivl',hfo:'ivl',cpap:'cpap'}[s?.kind]||''}
+function bedMarks(){
+ $('ward-resp').innerHTML=[['ivl','ИВЛ'],['cpap','CPAP']].map(([k,t])=>{const c=document.querySelectorAll('[data-cot][data-resp='+k+']').length;return c?'<span class="rv-'+k+'">'+t+' '+c+'</span>':''}).join('');
+}
+const openRecord=()=>bedCur?{day:bedView||today(),f:{card:$('card').value},lines}:null;
+// Ребёнок на рисунке — на той же поддержке, что открытый.
 function cotSupport(){
- const cot=document.querySelector('#side .cot'),day=bedView||today(),from=lines.ivl;
- const e=bedCur&&typeof diaryResp==='function'?diaryResp(bedCur,{day,f:{card:$('card').value}}):null;
- const s=bedCur?neoLook.support(e,/^\d{4}-\d\d-\d\d$/.test(from||'')&&from<=day?from:''):{kind:''};
+ const cot=document.querySelector('#side .cot'),x=openRecord(),s=x?bedSupport(bedCur,x,x.day):{kind:'',text:''};
  cot.dataset.resp=s.kind;
- cot.title=(s.from?'ИВЛ с '+dayDm(s.from)+' · ':s.kind?NeoDiary.MODE_SHORT[s.mode]+' · запись '+dayDm(s.at.slice(0,10))+' '+NeoDiary.hm(s.at)+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+ cot.title=(s.text?s.text+' · ':'')+(cot.getAttribute('aria-pressed')==='true'?'Скрыть врача':'Показать врача');
+ const btn=x&&x.day===(calendarDay||today())&&document.querySelector('[data-cot="'+bedCur+'"]');
+ if(btn&&btn.classList.contains('filled')){bedMark(btn,s);bedMarks()}
 }
 function deskUpdate(){
  if(deskWide.matches)cotSupport();
@@ -9255,7 +9282,7 @@ function wardInit(){
  wardBeds();
 }
 function wardBeds(){
- const cards=[];
+ const cards=[],day=calendarDay||today();
  let count=0;
  for(const btn of document.querySelectorAll('[data-cot]')){
   const b=btn.dataset.cot,x=calRecord(b),has=!!x?.f,old=has&&x.day!==(calendarDay||today());
@@ -9263,10 +9290,11 @@ function wardBeds(){
   btn.disabled=!!calendarDay&&!has;btn.draggable=has&&!calendarDay;if(has)count++;
   btn.classList.toggle('filled',has);btn.classList.toggle('earlier',old);
   btn.setAttribute('aria-pressed',String(b===bedCur));
-  btn.title='Койка '+b+' · '+(has?'данные за '+dayDm(String(x.day||'')):'нет сохранённых данных');
+  const s=has?bedSupport(b,b===bedCur&&(bedView||today())===day?openRecord():x,day):null;bedMark(btn,s);
+  btn.title='Койка '+b+' · '+(has?'данные за '+dayDm(String(x.day||'')):'нет сохранённых данных')+(s?.text?' · '+s.text:'');
   btn.setAttribute('aria-label',btn.title);
  }
- $('ward-count').textContent=count+' / 22';
+ $('ward-count').textContent=count+' / 22';bedMarks();
  mobileCards(cards);
 }
 function wardClose(){
@@ -9783,6 +9811,7 @@ else {let t='calc';try{const v=localStorage.getItem('neopn.tab');if(v&&NAV[v])t=
 // Всё, что пишет программа, — черновик до подтверждения врачом.
 const diaryKey=b=>'neopn.diary.'+b,DIARY_ARCH='neopn.diary.archive',DIARY_DOC='neopn.diary.doctor';
 // var, а не const: при загрузке страницы NeoPN может вызвать show('diary') раньше, чем выполнится этот блок.
+const dyMemo=new Map();
 var DY={b:'',store:null,shift:'',sel:null,t:0,more:false,msg:''},dyReady=false;
 function dyGet(b){try{return JSON.parse(localStorage.getItem(diaryKey(b))||'null')}catch(e){return null}}
 function dyPut(b,s){if(!b)return;try{const empty=!s||(!s.entries.length&&!s.docs.length&&!(s.epi||[]).length&&!Object.values(s.pt||{}).some(v=>v&&String(v).length));if(empty)localStorage.removeItem(diaryKey(b));else localStorage.setItem(diaryKey(b),JSON.stringify(s))}catch(e){DY.msg='Браузер не даёт сохранить дневник на этом устройстве.'}}
@@ -9821,8 +9850,13 @@ function dyCtx(shift){
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
   cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
 // Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
+function dyRead(b){ // только чтение: 22 дневника не разбираются заново, пока не изменились
+ const raw=localStorage.getItem(diaryKey(b)),m=dyMemo.get(b);if(m&&m.raw===raw)return m.s;
+ const s=dyGet(b);dyMemo.set(b,{raw,s});return s;
+}
 function diaryResp(b,x){
- const s=dyReady&&DY.b===b&&DY.store||dyGet(b) /* при запуске DY ещё не создан */,norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
+ if(!dyReady)return null; // при запуске дневники ещё не загружены: метки обновятся сразу после загрузки
+ const s=DY.b===b&&DY.store||dyRead(b),norm=v=>String(v||'').trim();if(!s||norm(s.card)!==norm(x.f?.card))return null;
  const e=(s.entries||[]).filter(e=>e.f?.resp?.mode&&(e.shift===x.day||e.shift===addDate(x.day,-1))).sort((p,q)=>p.at<q.at?1:-1)[0];
  return e?{mode:e.f.resp.mode,at:e.at}:null;
 }
@@ -10077,6 +10111,6 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.act==='jump'&&t.value){DY.shift=t.value;DY.sel=null;dyRender()}});
 window.addEventListener('storage',e=>{if(DY.b&&e.key===diaryKey(DY.b)&&e.newValue!==e.oldValue){DY.store=null;DY.sel=null;DY.msg='Дневник этой койки изменён в другом окне — показан актуальный.';if(!$('view-diary').hidden)diaryOpen()}});
 // Блок выполнен: если при загрузке страницы уже открыт раздел «Дневники», показать его.
-dyReady=true;if($('view-diary')&&!$('view-diary').hidden)diaryOpen();
+dyReady=true;wardBeds();if(deskWide.matches)cotSupport();if(!$('view-shift').hidden)shiftRender();if($('view-diary')&&!$('view-diary').hidden)diaryOpen();
 
 </script></body></html>

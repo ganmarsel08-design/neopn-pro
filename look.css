@@ -18,6 +18,9 @@
  #side{isolation:isolate;overflow-x:hidden}
  #side .cot{position:relative;overflow:visible}
  #side .cot svg{position:relative}
+ /* Картинка занимает оставшееся место: койки и подписи видны без прокрутки и на невысоком экране. */
+ #side .cot{flex:0 1 154px;min-height:76px;width:100%}
+ #side .cot svg{width:100%;height:100%;max-height:none}
  .cot .sky{display:block;position:absolute;inset:-64px -26px -26px;z-index:-1;pointer-events:none;
   -webkit-mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);mask:linear-gradient(transparent,#000 34%,#000 74%,transparent);
   background:radial-gradient(74% 40% at 50% 70%,rgb(var(--sky-glow)/.78),transparent),linear-gradient(180deg,transparent,var(--sky-mid) 40%)}
@@ -42,6 +45,17 @@
  #side .ward-row button.filled{background:linear-gradient(180deg,#34607a,#28506a);border-color:#3b6a85}
  #side .ward-row button[aria-pressed=true]{background:linear-gradient(180deg,#8df3e2,#57d3c1);border-color:#8df3e2;box-shadow:0 0 0 3px #67ddcc2e,0 4px 16px #67ddcc4d}
  #side .ward-row button:hover{transform:translateY(-1px)}
+ /* Полоска поддержки: на светлом фоне цвета темнее */
+ #side{--ivl:#ff8d7d;--cpap:#7cc6ff}
+ #side .ward-row button[aria-pressed=true]{--ivl:#c2321f;--cpap:#155fb0}
+ #side .ward-row button:is([data-resp=ivl],[data-resp=cpap]):before{content:"";position:absolute;bottom:3px;left:5px;right:5px;height:3px;border-radius:2px;background:var(--ivl)}
+ #side .ward-row button[data-resp=cpap]:before{left:33%;right:33%;background:var(--cpap)}
+ #ward-resp:empty{display:none}
+ #ward-resp span{margin-right:14px}
+ #ward-resp span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--ivl)}
+ #ward-resp .rv-cpap:before{width:8px;background:var(--cpap)}
+ body.np-schedule #side{--ivl:#d1402c;--cpap:#2a7fd0}
+ body.np-schedule #side .ward-row button[aria-pressed=true]{--ivl:#ffc3b8;--cpap:#bfe2ff}
  #side .np-logo .logo{background:linear-gradient(145deg,#94f3e0,#3fc4b2)}
 
  /* Карточки */
