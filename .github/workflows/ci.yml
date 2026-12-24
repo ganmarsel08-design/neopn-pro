@@ -19,6 +19,7 @@ jobs:
       - run: node test-diary-fuzz.js
       - run: node test-history.js
       - run: node test-look.js
+      - run: node test-feeding.js
       - name: Verify generated HTML matches source
         run: node build.js --check
       - name: Acceptance (ручной расчёт против NeoPN)

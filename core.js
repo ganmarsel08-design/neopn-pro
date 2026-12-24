@@ -56,8 +56,10 @@ function calculate(o) {
   const naIn = P('na', 'NaCl, ммоль/кг') ?? 0, kIn = P('k', 'KCl, ммоль/кг') ?? 0, mgIn = P('mg', 'Mg, ммоль/кг') ?? 0, pIn = P('p', 'Фосфат, ммоль/кг') ?? 0;
   const MANUAL = { aa: 'mlAa', fat: 'mlFat', ca: 'mlCa', na: 'mlNa', k: 'mlK', mg: 'mlMg' }, MLAB = { aa: 'Аминовен', fat: 'Смофлипид', ca: 'Ca глюконат', na: 'NaCl', k: 'KCl', mg: 'MgSO₄' }, mlIn = {};
   for (const [k, key] of Object.entries(MANUAL)) { const v = parse(o[key], 'mlOverride', MLAB[k] + ', мл (вручную)', errors, missing); if (v !== undefined) mlIn[k] = v; }
-  const firstSlot = Math.ceil((1440-periodMin)/(60*SC.feedEveryH));
-  const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? (Number(String(SC.feedStart).split(':')[0])+firstSlot*SC.feedEveryH)%24;
+  const feedEveryH = o.feedEveryH === undefined || o.feedEveryH === '' ? SC.feedEveryH : Number(o.feedEveryH), feedsPerDay = 24/feedEveryH;
+  if (!SC.feedEveryChoices.includes(feedEveryH)) errors.push(`Кормление: выберите каждые ${SC.feedEveryChoices.join(' или ')} часа.`);
+  const firstSlot = Math.ceil((1440-periodMin)/(60*feedEveryH));
+  const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? (Number(String(SC.feedStart).split(':')[0])+firstSlot*feedEveryH)%24;
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? periodHours, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10', 'girAccept']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
   const g10Input = parse(o.mlG10, 'mlOverride', 'Глюкоза 10%, мл вручную', errors, missing);
@@ -113,14 +115,14 @@ function calculate(o) {
   const drugs = drugsLegacy + inf.reduce((s, r) => s + r.volume, 0), medG = inf.reduce((s, r) => s + r.grams, 0);
   // R09: окно отделения начинается в SC.feedStart; кормления до начала кормления нулевые, объём делится на оставшиеся.
   const winStart = Number(String(SC.feedStart).split(':')[0]), feedOff = (feedStart - winStart + 24) % 24;
-  if (ent > 0 && part < 1 && (firstSlot >= SC.feedsPerDay || feedOff*60 < 1440-periodMin))
+  if (ent > 0 && part < 1 && (firstSlot >= feedsPerDay || feedOff*60 < 1440-periodMin))
     return fail(['До 09:00 это кормление не попадает в сетку. Проверьте время и фактический объём.']);
-  const firstFeed = Math.min(SC.feedsPerDay - 1, Math.ceil(feedOff / SC.feedEveryH - EPS)), nFeeds = SC.feedsPerDay - firstFeed;
-  const feedSlots = ent > 0 ? Array.from({ length: SC.feedsPerDay }, (_, i) => ({ time: (winStart + i * SC.feedEveryH) % 24, ml: i >= firstFeed ? ent / nFeeds : 0 })) : [];
+  const firstFeed = Math.min(feedsPerDay - 1, Math.ceil(feedOff / feedEveryH - EPS)), nFeeds = feedsPerDay - firstFeed;
+  const feedSlots = ent > 0 ? Array.from({ length: feedsPerDay }, (_, i) => ({ time: (winStart + i * feedEveryH) % 24, ml: i >= firstFeed ? ent / nFeeds : 0 })) : [];
   if (noIv && drugs>0 && ent+drugs>perDay+EPS) warn.push(`С учётом в/в препаратов назначено ${f1(ent+drugs)} мл. Превышение ФПЖ на ${f1(ent+drugs-perDay)} мл.`);
   else if (ent > perDay) warn.push('Объём энтерального питания больше заданной потребности в жидкости.');
   const entN = { kcal: m ? m[1] * q : 0, prot: m ? m[2] * q : 0, fat: m ? m[3] * q : 0, carb: m ? m[4] * q : 0 };
-  if (ent > 0 && feedOff % SC.feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${SC.feedEveryH} ч): выберите время из сетки.`);
+  if (ent > 0 && feedOff % feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${feedEveryH} ч): выберите время из сетки.`);
   if (ent > 0 && !m) blocks.push('Энтеральный объём указан, но не выбрано молоко или смесь: белок молока нельзя вычесть.');
   // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме за вычетом жира молока (D1).
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg * part - entN.prot;
@@ -283,7 +285,7 @@ function calculate(o) {
   }
   const res = { ...base, aaKg: noIv ? 0 : mlIn.aa !== undefined ? aaG / kg : aaKg, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmHigh, peripheralUncertain, printWarnings, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, nutrients, feedStart, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, noFit: noFit ? { overMl } : null, incomplete, unverifiedUsed, rateMain: mainMl / periodHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, nutrients, feedStart, feedEveryH, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, noFit: noFit ? { overMl } : null, incomplete, unverifiedUsed, rateMain: mainMl / periodHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;

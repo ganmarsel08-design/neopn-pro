@@ -53,10 +53,11 @@ function printCells(o, r) {
   c.AK7 = r.ml.g10 > 0 && r.ml.g40 > 0 ? `${S.pct.g10}/${S.pct.g40}` : fmt(r.ml.g40 > 0 ? S.pct.g40 : S.pct.g10, 0);
   for (const col of Object.keys(tot)) { c[col + 13] = fmt(tot[col], dec[col]); c[col + 15] = fmt(tot[col] / kg, col === 'AP' || col === 'AR' ? 0 : 1); }
   c.AP14 = fmt(r.perDay, 0);
-  // Кормление (строки 17–21)
+  // Кормление (строки 17–21): по четыре кормления в группе клеток. Каждые 3 часа — две группы, каждые 2 часа — ещё третья, правее.
+  const FEED_COLS = [['AG', 'AI', 'AK'], ['AM', 'AO', 'AQ'], ['AS', 'AU', 'AW']], feedH = r.feedEveryH;
   if (r.entMl > 0 && r.feedSlots && r.feedSlots.length) {
     const first = r.feedSlots.find((q) => q.ml > 0);
-    c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
+    c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${feedH} часа`; c.BD19 = 'зонд желудочный';
     // R18: суточный объём печатается с d знаками; слоты — целые доли 10^-d, остаток округления раздаётся, сумма точно равна напечатанному.
     // Подбор числа знаков d: напечатанные слоты — целые доли 10^-d, сумма точно равна напечатанному суточному объёму,
     // каждый слот сравнивается с расчётным значением r.feedSlots[i].ml (не с округлённым итогом) и укладывается в relTol.
@@ -71,15 +72,15 @@ function printCells(o, r) {
     }
     if (!best) problems.push('Кормления: объём слишком мал — нельзя напечатать каждое кормление с допустимой точностью при точной сумме.');
     const B = best || { d: 4, unit: 1e4, units: Math.round(r.entMl * 1e4), us: r.feedSlots.map((q) => (q.ml > 0 ? Math.round(q.ml * 1e4) : 0)) }, tp = fmtBase(B.units / B.unit, B.d);
-    r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4);
+    r.feedSlots.forEach((q, i) => { const col = FEED_COLS[i >> 2], row = 18 + (i % 4);
       c[col[0] + row] = hm(q.time); c[col[1] + row] = B.us[i] > 0 ? fmtBase(B.us[i] / B.unit, B.d) : '0'; c[col[2] + row] = 'мл'; });
     c.BD20 = tp; c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
   } else {
     // Решение врача 13.12.2026: ребёнок не кормится — часы кормлений всё равно печатаются (с «мл», без объёма), как в Excel отделения,
     // чтобы начатое за сутки кормление можно было вписать от руки. Объёмы и сумма не печатаются.
     const t0 = Number(String(SC.feedStart).split(':')[0]);
-    for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AK'] : ['AM', 'AQ'], row = 18 + (i % 4);
-      c[col[0] + row] = hm(t0 + i * SC.feedEveryH); c[col[1] + row] = 'мл'; }
+    for (let i = 0; i < 24 / feedH; i++) { const col = FEED_COLS[i >> 2], row = 18 + (i % 4);
+      c[col[0] + row] = hm(t0 + i * feedH); c[col[2] + row] = 'мл'; }
   }
   // Для изменённого вручную объёма отделяем назначенное от целевой ФПЖ.
   if (r.manual?.includes('g10') || r.noIv || r.noFit) {

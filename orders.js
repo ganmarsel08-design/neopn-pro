@@ -284,12 +284,12 @@ function ordPrintRows(list) {
 
 // Кормление по часам (замечание врача 11.12.2026): если врач ввёл объём каждого кормления, в бланк «ПИТАНИЕ» печатаются эти объёмы,
 // а не сумма, поделённая поровну. Только когда сумма по часам совпадает с энтеральным объёмом расчёта (иначе сетка устарела): тогда null,
-// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO.
+// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO; при кормлении каждые 2 часа ещё 9–12 в AU.
 function ordFeedCells(slots, entMl) {
-  if (!Array.isArray(slots) || slots.length !== 8 || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
+  if (!Array.isArray(slots) || ![8, 12].includes(slots.length) || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
   if (!(Math.abs(slots.reduce((a, v) => a + v, 0) - entMl) <= 0.005 + 1e-9)) return null;
   const c = {};
-  slots.forEach((v, i) => { c[(i < 4 ? 'AI' : 'AO') + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
+  slots.forEach((v, i) => { c[['AI', 'AO', 'AU'][i >> 2] + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
   return c;
 }
 

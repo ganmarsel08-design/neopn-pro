@@ -526,6 +526,9 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 #gas-pn{color:#135767;font-weight:600;padding:8px 0}
 #gas-msg{font-weight:600}
 #fh .outside{opacity:.55}
+ #fh .fe{display:inline-flex;gap:3px;margin-left:12px;padding:3px;border-radius:9px;background:#e3ecee;vertical-align:middle}
+ #fh .fe button{margin:0;padding:4px 12px;border:0;border-radius:7px;background:none;box-shadow:none;color:#40596a;font-size:13px;font-weight:600}
+ #fh .fe button[aria-pressed=true]{background:var(--pri);color:#fff}
 [data-period-count]{max-width:65px}
 @media(max-width:650px){#kos-fields{grid-template-columns:1fr 1fr}}
 .phone-only{display:none!important}
@@ -578,7 +581,10 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #inputs label:has(#access){flex:1}
  #inputs #access{width:auto;min-width:0;font-size:14px}
  #inputs #g1 input::placeholder{font-size:13px;color:#586f7d}
- #inputs #g1 #fh .g{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #inputs #g1 #fh{width:auto;justify-self:stretch}
+ #inputs #g1 #fh .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #fh .fe{display:flex;margin:8px 0 4px}
+ #fh .fe button{flex:1;min-height:38px;font-size:14px}
  #inputs #steps input::placeholder{font-size:13px}
  #span-card #span-info{font-size:13px}
  #inputs #g1{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1516,7 +1522,7 @@ const RULES = {
     caMlKg: 2,                          // Ca глюконат 10%, мл/кг всегда (department)
     lytesFromDay: 4,                    // Na/K/Mg с 4-х суток жизни (department)
     mainHours: 24,                      // основной раствор — 24 ч без остановки (excel)
-    feedEveryH: 3, feedsPerDay: 8, feedStart: '09:00',   // график кормления (department)
+    feedEveryH: 3, feedEveryChoices: [3, 2], feedStart: '09:00',   // график кормления (department); каждые 3 или каждые 2 часа выбирает врач (решение врача 24.12.2026)
   },
   girToleranceMgKgMin: 0.005,           // допуск расхождения целевой и фактической СУГ; больше — блокировка, пока врач не подтвердит
   // Осмолярность носителей: нижняя оценка идеализирована и не подтверждает совместимость. Глюкоза: г/100 мл × 10 × 1000 / молярная масса (безводная 180,16 → ~555; моногидрат 198,17 → ~505, форму препарата не угадываем — берём меньшее).
@@ -1665,8 +1671,10 @@ function calculate(o) {
   const naIn = P('na', 'NaCl, ммоль/кг') ?? 0, kIn = P('k', 'KCl, ммоль/кг') ?? 0, mgIn = P('mg', 'Mg, ммоль/кг') ?? 0, pIn = P('p', 'Фосфат, ммоль/кг') ?? 0;
   const MANUAL = { aa: 'mlAa', fat: 'mlFat', ca: 'mlCa', na: 'mlNa', k: 'mlK', mg: 'mlMg' }, MLAB = { aa: 'Аминовен', fat: 'Смофлипид', ca: 'Ca глюконат', na: 'NaCl', k: 'KCl', mg: 'MgSO₄' }, mlIn = {};
   for (const [k, key] of Object.entries(MANUAL)) { const v = parse(o[key], 'mlOverride', MLAB[k] + ', мл (вручную)', errors, missing); if (v !== undefined) mlIn[k] = v; }
-  const firstSlot = Math.ceil((1440-periodMin)/(60*SC.feedEveryH));
-  const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? (Number(String(SC.feedStart).split(':')[0])+firstSlot*SC.feedEveryH)%24;
+  const feedEveryH = o.feedEveryH === undefined || o.feedEveryH === '' ? SC.feedEveryH : Number(o.feedEveryH), feedsPerDay = 24/feedEveryH;
+  if (!SC.feedEveryChoices.includes(feedEveryH)) errors.push(`Кормление: выберите каждые ${SC.feedEveryChoices.join(' или ')} часа.`);
+  const firstSlot = Math.ceil((1440-periodMin)/(60*feedEveryH));
+  const feedStart = P('feedStart', 'Начало кормления, ч', { int: true }) ?? (Number(String(SC.feedStart).split(':')[0])+firstSlot*feedEveryH)%24;
   const gir = P('gir', 'Целевая СУГ') ?? 0, fatH = P('fatHours', 'Часов инфузии жиров') ?? periodHours, ga = P('ga', 'Гестация, нед'), bw = P('birthWeightG', 'Масса при рождении, г');
   for (const k of ['glu40', 'lytes', 'glu10', 'girAccept']) if (o[k] !== undefined && typeof o[k] !== 'boolean') errors.push(k + ': ожидается да/нет');
   const g10Input = parse(o.mlG10, 'mlOverride', 'Глюкоза 10%, мл вручную', errors, missing);
@@ -1722,14 +1730,14 @@ function calculate(o) {
   const drugs = drugsLegacy + inf.reduce((s, r) => s + r.volume, 0), medG = inf.reduce((s, r) => s + r.grams, 0);
   // R09: окно отделения начинается в SC.feedStart; кормления до начала кормления нулевые, объём делится на оставшиеся.
   const winStart = Number(String(SC.feedStart).split(':')[0]), feedOff = (feedStart - winStart + 24) % 24;
-  if (ent > 0 && part < 1 && (firstSlot >= SC.feedsPerDay || feedOff*60 < 1440-periodMin))
+  if (ent > 0 && part < 1 && (firstSlot >= feedsPerDay || feedOff*60 < 1440-periodMin))
     return fail(['До 09:00 это кормление не попадает в сетку. Проверьте время и фактический объём.']);
-  const firstFeed = Math.min(SC.feedsPerDay - 1, Math.ceil(feedOff / SC.feedEveryH - EPS)), nFeeds = SC.feedsPerDay - firstFeed;
-  const feedSlots = ent > 0 ? Array.from({ length: SC.feedsPerDay }, (_, i) => ({ time: (winStart + i * SC.feedEveryH) % 24, ml: i >= firstFeed ? ent / nFeeds : 0 })) : [];
+  const firstFeed = Math.min(feedsPerDay - 1, Math.ceil(feedOff / feedEveryH - EPS)), nFeeds = feedsPerDay - firstFeed;
+  const feedSlots = ent > 0 ? Array.from({ length: feedsPerDay }, (_, i) => ({ time: (winStart + i * feedEveryH) % 24, ml: i >= firstFeed ? ent / nFeeds : 0 })) : [];
   if (noIv && drugs>0 && ent+drugs>perDay+EPS) warn.push(`С учётом в/в препаратов назначено ${f1(ent+drugs)} мл. Превышение ФПЖ на ${f1(ent+drugs-perDay)} мл.`);
   else if (ent > perDay) warn.push('Объём энтерального питания больше заданной потребности в жидкости.');
   const entN = { kcal: m ? m[1] * q : 0, prot: m ? m[2] * q : 0, fat: m ? m[3] * q : 0, carb: m ? m[4] * q : 0 };
-  if (ent > 0 && feedOff % SC.feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${SC.feedEveryH} ч): выберите время из сетки.`);
+  if (ent > 0 && feedOff % feedEveryH !== 0) blocks.push(`Начало кормления ${feedStart}:00 не совпадает с сеткой отделения (${SC.feedStart}, каждые ${feedEveryH} ч): выберите время из сетки.`);
   if (ent > 0 && !m) blocks.push('Энтеральный объём указан, но не выбрано молоко или смесь: белок молока нельзя вычесть.');
   // Белок: потребность за вычетом молока; остаток < 0,5 г/кг не назначается. Жиры: Смофлипид по схеме за вычетом жира молока (D1).
   const aaKg = aaIn ?? aaByDay(dol), aaRest = aaKg * kg * part - entN.prot;
@@ -1892,7 +1900,7 @@ function calculate(o) {
   }
   const res = { ...base, aaKg: noIv ? 0 : mlIn.aa !== undefined ? aaG / kg : aaKg, gG, aaG, fatG: ml.fat * S.fat, gir: girMain + girCarriers, girMain, girCarriers, peakUpper, peakActual: timeline ? timeline.peak : null, girTimeline: timeline, medG,
     conc, osm, osmLow, osmHigh, peripheralUncertain, printWarnings, osmMgTheory: S.osmMgTheory, kcalKg: kcal / kg, npc: aaG ? (gG * S.kcal.glu + medG * S.kcal.glu + ml.fat * S.kcal.fatMl) / aaG : null,
-    intake, ions, nutrients, feedStart, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, noFit: noFit ? { overMl } : null, incomplete, unverifiedUsed, rateMain: mainMl / periodHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
+    intake, ions, nutrients, feedStart, feedEveryH, feedSlots, girTarget: noIv ? null : gir || null, girConfirmed, girGap: !noIv && gir > 0 ? girAct - gir : null, noIv: noIv ? { share: entShare, rule: ENT_NO_IV } : null, noFit: noFit ? { overMl } : null, incomplete, unverifiedUsed, rateMain: mainMl / periodHours, rateFat: ml.fat / fatH, caMgKg: ml.ca * S.caMgPerMl / kg, hints, deviations, unverified, mathReady: true, researchPrintReady: blocks.length === 0, ready: blocks.length === 0 };
   // R01: ни одно число результата не может быть бесконечным или NaN.
   if (!finiteDeep(res)) return fail(['Переполнение или некорректное число в расчёте: проверьте введённые значения.']);
   return res;
@@ -1984,10 +1992,11 @@ function printCells(o, r) {
   c.AK7 = r.ml.g10 > 0 && r.ml.g40 > 0 ? `${S.pct.g10}/${S.pct.g40}` : fmt(r.ml.g40 > 0 ? S.pct.g40 : S.pct.g10, 0);
   for (const col of Object.keys(tot)) { c[col + 13] = fmt(tot[col], dec[col]); c[col + 15] = fmt(tot[col] / kg, col === 'AP' || col === 'AR' ? 0 : 1); }
   c.AP14 = fmt(r.perDay, 0);
-  // Кормление (строки 17–21)
+  // Кормление (строки 17–21): по четыре кормления в группе клеток. Каждые 3 часа — две группы, каждые 2 часа — ещё третья, правее.
+  const FEED_COLS = [['AG', 'AI', 'AK'], ['AM', 'AO', 'AQ'], ['AS', 'AU', 'AW']], feedH = r.feedEveryH;
   if (r.entMl > 0 && r.feedSlots && r.feedSlots.length) {
     const first = r.feedSlots.find((q) => q.ml > 0);
-    c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${SC.feedEveryH} часа`; c.BD19 = 'зонд желудочный';
+    c.AL17 = hm(first ? first.time : 0); c.BD17 = o.milk || ''; c.BC18 = `${feedH} часа`; c.BD19 = 'зонд желудочный';
     // R18: суточный объём печатается с d знаками; слоты — целые доли 10^-d, остаток округления раздаётся, сумма точно равна напечатанному.
     // Подбор числа знаков d: напечатанные слоты — целые доли 10^-d, сумма точно равна напечатанному суточному объёму,
     // каждый слот сравнивается с расчётным значением r.feedSlots[i].ml (не с округлённым итогом) и укладывается в relTol.
@@ -2002,15 +2011,15 @@ function printCells(o, r) {
     }
     if (!best) problems.push('Кормления: объём слишком мал — нельзя напечатать каждое кормление с допустимой точностью при точной сумме.');
     const B = best || { d: 4, unit: 1e4, units: Math.round(r.entMl * 1e4), us: r.feedSlots.map((q) => (q.ml > 0 ? Math.round(q.ml * 1e4) : 0)) }, tp = fmtBase(B.units / B.unit, B.d);
-    r.feedSlots.forEach((q, i) => { const col = i < 4 ? ['AG', 'AI', 'AK'] : ['AM', 'AO', 'AQ'], row = 18 + (i % 4);
+    r.feedSlots.forEach((q, i) => { const col = FEED_COLS[i >> 2], row = 18 + (i % 4);
       c[col[0] + row] = hm(q.time); c[col[1] + row] = B.us[i] > 0 ? fmtBase(B.us[i] / B.unit, B.d) : '0'; c[col[2] + row] = 'мл'; });
     c.BD20 = tp; c.BH20 = fmt(r.entMl / kg, 1); c.BD21 = fmt(r.entMl / r.perDay * 100, 0);
   } else {
     // Решение врача 13.12.2026: ребёнок не кормится — часы кормлений всё равно печатаются (с «мл», без объёма), как в Excel отделения,
     // чтобы начатое за сутки кормление можно было вписать от руки. Объёмы и сумма не печатаются.
     const t0 = Number(String(SC.feedStart).split(':')[0]);
-    for (let i = 0; i < SC.feedsPerDay; i++) { const col = i < 4 ? ['AG', 'AK'] : ['AM', 'AQ'], row = 18 + (i % 4);
-      c[col[0] + row] = hm(t0 + i * SC.feedEveryH); c[col[1] + row] = 'мл'; }
+    for (let i = 0; i < 24 / feedH; i++) { const col = FEED_COLS[i >> 2], row = 18 + (i % 4);
+      c[col[0] + row] = hm(t0 + i * feedH); c[col[2] + row] = 'мл'; }
   }
   // Для изменённого вручную объёма отделяем назначенное от целевой ФПЖ.
   if (r.manual?.includes('g10') || r.noIv || r.noFit) {
@@ -2413,12 +2422,12 @@ function ordPrintRows(list) {
 
 // Кормление по часам (замечание врача 11.12.2026): если врач ввёл объём каждого кормления, в бланк «ПИТАНИЕ» печатаются эти объёмы,
 // а не сумма, поделённая поровну. Только когда сумма по часам совпадает с энтеральным объёмом расчёта (иначе сетка устарела): тогда null,
-// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO.
+// и бланк печатается как раньше. Ячейки — как у бланка: кормления 1–4 в столбце AI (строки 18–21), 5–8 в AO; при кормлении каждые 2 часа ещё 9–12 в AU.
 function ordFeedCells(slots, entMl) {
-  if (!Array.isArray(slots) || slots.length !== 8 || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
+  if (!Array.isArray(slots) || ![8, 12].includes(slots.length) || !slots.every((v) => Number.isFinite(v) && v >= 0) || !slots.some((v) => v > 0)) return null;
   if (!(Math.abs(slots.reduce((a, v) => a + v, 0) - entMl) <= 0.005 + 1e-9)) return null;
   const c = {};
-  slots.forEach((v, i) => { c[(i < 4 ? 'AI' : 'AO') + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
+  slots.forEach((v, i) => { c[['AI', 'AO', 'AU'][i >> 2] + (18 + (i % 4))] = String(Math.round(v * 100) / 100).replace('.', ','); });
   return c;
 }
 
@@ -6588,14 +6597,14 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
 const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса сегодня, г','number'],['dol','День жизни (авто)','number'],['total','ФПЖ, мл/кг/сут','number'],['aa','Белок, г/кг (пусто = по дню жизни)','number'],['fat','Жиры, г/кг (пусто = по дню жизни)','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],
- ['ca','Са глюконат, мл/кг (пусто = 2)','number',1],['na','NaCl, ммоль/кг','number',1],['k','KCl, ммоль/кг','number',1],['mg','Mg, ммоль/кг','number',1],['p','Фосфат, ммоль/кг','number',1],['gir','Целевая СУГ, мг/кг/мин','number',1],['fatHours','Часов инфузии жиров (пусто = 24)','number',1],['feedStart','Начало кормления, час из сетки 9, 12, 15… (пусто = 9)','number',1]];
+ ['ca','Са глюконат, мл/кг (пусто = 2)','number',1],['na','NaCl, ммоль/кг','number',1],['k','KCl, ммоль/кг','number',1],['mg','Mg, ммоль/кг','number',1],['p','Фосфат, ммоль/кг','number',1],['gir','Целевая СУГ, мг/кг/мин','number',1],['fatHours','Часов инфузии жиров (пусто = 24)','number',1],['feedStart','Начало кормления, час из сетки кормлений (пусто = 9)','number',1]];
 const STEPS=[['mlAa','Аминовен 10%'],['mlFat','Смофлипид 20%'],['mlCa','Ca глюконат 10%'],['mlNa','NaCl 10%'],['mlK','KCl 4%'],['mlMg','MgSO₄ 25%']];
 const compactLabels={bw:'При рождении, г',ga:'Гестация, нед',dol:'День жизни',aa:'Белок, г/кг',fat:'Жиры, г/кг'};
 const fieldTitle=(id,l)=>compactLabels[id]?`<span class="wide-only">${l}</span><span class="phone-only">${compactLabels[id]}</span>`:l;
 const DEFAULT_MILK='Гр.молоко';
 const fld=([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(([key])=>`<option value="${esc(key)}"${key===DEFAULT_MILK?' selected':''}>${key===DEFAULT_MILK?'Грудное молоко':esc(key)}</option>`).join('')}</select></label>`:`<label>${fieldTitle(id,l)}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`;
 $('g1').innerHTML=FIELDS.filter(x=>!x[3]).map(fld).join('');$('weight').insertAdjacentHTML('afterend','<span id="weight-from" hidden><span id="weight-day"></span> <button type="button" id="weight-same" title="Ребёнка взвесили сегодня, масса не изменилась">Та же сегодня</button></span>');$('g2').innerHTML=FIELDS.filter(x=>x[3]).map(fld).join('');
-let milkDefault=true;
+let milkDefault=true,feedEvery=RULES.scheme.feedEveryH;   // feedEvery: кормить каждые 3 или 2 часа, выбирает врач
 $('milk').addEventListener('input',()=>{milkDefault=false});
 $('milk').addEventListener('change',()=>{milkDefault=false});
 function restoreMilk(x,past){
@@ -7081,11 +7090,11 @@ function nightOpen(day){
  histRender();dayOpts();bedRemember();window.scrollTo(0,0);
 }
 function periodData(o){
- const d=windowMinutes(o.admitTime),short=d<1440;
+ const d=windowMinutes(o.admitTime),short=d<1440,late=i=>short&&i*60*feedEvery<1440-d; // late: кормление раньше поступления
  const cells=[...document.querySelectorAll('[data-fh]')];
  for(const [i,e] of cells.entries()){
-  e.disabled=short&&i*180<1440-d&&!e.value.trim();
-  e.closest('label').classList.toggle('outside',short&&i*180<1440-d);
+  e.disabled=late(i)&&!e.value.trim();
+  e.closest('label').classList.toggle('outside',late(i));
  }
  const errors=[];
  if(o.admitTime&&bedCur&&!bedBusy&&o.date!==(bedView||today()))errors.push('Дата поступления не совпадает со сменой. Выберите дату в календаре.');
@@ -7093,8 +7102,8 @@ function periodData(o){
  const slots=window.fhSlots?.();
  if(slots?.some(v=>v>0)&&!ordFeedCells(slots,n(o.enteral)))errors.push('Сумма кормлений не совпадает с итогом. Уточните объёмы.');
  if(!short)return errors;
- if(slots?.some((v,i)=>i*180<1440-d&&v>0))errors.push('Есть кормление до поступления. Исправьте объём в сетке.');
- if(slots?.some(v=>v>0))o.feedStart=String((9+3*slots.findIndex(v=>v>0))%24);
+ if(slots?.some((v,i)=>late(i)&&v>0))errors.push('Есть кормление до поступления. Исправьте объём в сетке.');
+ if(slots?.some(v=>v>0))o.feedStart=String((9+feedEvery*slots.findIndex(v=>v>0))%24);
  // Дозы по схеме остаются суточными. Для баланса нужны фактические введения.
  let subtotal=0;
  let rowIndex=o.infusions.length-ordLast.list.filter(x=>x.state==='ok'&&x.kind==='infusion').length;
@@ -7868,7 +7877,7 @@ $('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
 // аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
 function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');return e.concat(uiGaErrors($('ga').value,$('gad').value))}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);if(!lipidsOn){o.fat='0';o.mlFat='';o.fatHours=''}o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);if(!lipidsOn){o.fat='0';o.mlFat='';o.fatHours=''}o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.feedEveryH=feedEvery;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
  ordLast.o.admitTime=$('admit').value;
  ordLast.o.periodErrors=periodData(ordLast.o);
  return ordLast.o}
@@ -8484,7 +8493,7 @@ const rxPreview=(()=>{
   }
   const feed=$('rx-feed-body'),inf=$('rx-infusion-body');
   const meals=[];
-  for(const [time,vol,ml] of [['AG','AI','AK'],['AM','AO','AQ']])for(let i=18;i<=21;i++){
+  for(const [time,vol,ml] of [['AG','AI','AK'],['AM','AO','AQ'],['AS','AU','AW']])for(let i=18;i<=21;i++){
    if(value(vol+i))meals.push([value(time+i),unit(vol+i,value(ml+i))]);
   }
   if(meals.length||value('BD20')||value('BD17')){
@@ -8947,7 +8956,7 @@ function clearAll(){
  for(const V of [intervals,starts])for(const k of Object.keys(V))delete V[k];lines.cvc=lines.ivl='';
  milkDefault=true;
  setLipids(false);
- samples=[];carryFrom='';weightFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');$('lab-out').textContent='';
+ samples=[];carryFrom='';weightFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');window.fhSet?.();$('lab-out').textContent='';
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(e.closest('.round-date')||KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();$('infs').tBodies[0].innerHTML='';
  for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
@@ -8974,7 +8983,7 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipids
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
  const growth=Object.fromEntries(['sex','length','hc','z'].map(k=>[k,$('growth-'+k).value]));
- return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},starts:{...starts},lines:{...lines},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+ return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},starts:{...starts},lines:{...lines},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),...(feedEvery===RULES.scheme.feedEveryH?{}:{feedEvery}),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
 function bedEmpty(x){return !x.lines?.cvc&&!x.lines?.ivl&&!x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.entries(x.f).some(([k,v])=>(k!=='fat'||x.lipidsOn!==false)&&String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
 // Открытие карты и переход к сводке сами по себе не должны заменять прошлый день
 // неполным сегодняшним или менять исходную запись из предыдущей версии.
@@ -9001,6 +9010,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  for(const k of ['cvc','ivl'])lines[k]=x.lines?.[k]||'';
  samples=old?[]:[...(x.samples||[])];periodCounts=old?{}:{...x.periodCounts};
  if($('fhT'))$('fhT').textContent='';
+ window.fhSet?.(x.feedEvery);
  $('admit').value=old?'':x.admitTime||'';
  BED_KEEP.forEach(k=>{if(x.f[k]!==undefined)$(k).value=x.f[k]});$('access').value=x.access||'unknown';$('date').value=past?x.day:today();
  if(old){for(const k of !next?['weight','total','enteral']:short?['enteral','feedStart','fatHours']:[])$(k).value='';if($('bd').value)autoDol();else if(n(x.f.dol)>0){const d=bedDays(x.day,today());$('dol').value=d>0?String(n(x.f.dol)+d):x.f.dol}}
@@ -9489,18 +9499,30 @@ $('iw').addEventListener('input',()=>{inoEdited=$('iw').value.trim()!=='';if(!in
 $('weight').addEventListener('input',()=>{syncInoW();inoRender()});
 
 // Кормление по часам: нажатие на «Энтерально» открывает сетку кормлений отделения; в каждой ячейке можно писать суммой («10+2,0»); сумма идёт в «Энтерально, мл/сут».
+// Каждые 3 часа (8 кормлений) или каждые 2 часа (12) выбирает врач; начало сетки одно, 09:00.
 (function(){
   const sc=RULES.scheme,box=document.createElement('div');box.className='fh';box.id='fh';
-  const t0=Number(String(sc.feedStart).split(':')[0]),times=Array.from({length:sc.feedsPerDay},(_,i)=>String((t0+i*sc.feedEveryH)%24).padStart(2,'0')+':00');
-  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0</span></span><div class="g">'+times.map((t,i)=>`<label>${t}<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('')+'</div><div class="t" id="fhT"></div>';
+  const t0=Number(String(sc.feedStart).split(':')[0]);let drafts={};
+  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0</span></span><span class="fe" role="group" aria-label="Как часто кормить">'+sc.feedEveryChoices.map(h=>`<button type="button" data-fe="${h}">каждые ${h} ч</button>`).join('')+'</span><div class="g"></div><div class="t" id="fhT"></div>';
   const ent=$('enteral'),lab=ent.closest('label');lab.parentNode.insertBefore(box,lab.nextSibling);
-  const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0);
-  const sum=()=>[...box.querySelectorAll('input')].reduce((a,i)=>a+val(i.value),0);
-  window.fhSlots=()=>{const ins=[...box.querySelectorAll('input')];return ins.some(i=>i.value.trim()!=='')?ins.map(i=>val(i.value)):null};
-  const done=()=>{const any=[...box.querySelectorAll('input')].some(i=>i.value.trim()!=='');if(!any){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
+  const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0),cells=()=>[...box.querySelectorAll('[data-fh]')],typed=()=>cells().some(i=>i.value.trim()!=='');
+  const sum=()=>cells().reduce((a,i)=>a+val(i.value),0);
+  const grid=(h,v=[])=>{feedEvery=h;
+    box.querySelector('.g').innerHTML=Array.from({length:24/h},(_,i)=>`<label>${String((t0+i*h)%24).padStart(2,'0')}:00<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('');
+    cells().forEach((e,i)=>e.value=v[i]??'');
+    box.querySelectorAll('[data-fe]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fe===h)))};
+  // Смена или очистка карты: сетка этой карты, объёмы другого ребёнка не остаются. Выбор «каждые 2 ч» виден сразу.
+  window.fhSet=h=>{drafts={};grid(sc.feedEveryChoices.includes(h)?h:sc.feedEveryH);if(feedEvery!==sc.feedEveryH)box.classList.add('on')};
+  window.fhSlots=()=>typed()?cells().map(i=>val(i.value)):null;
+  const done=()=>{if(!typed()){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
+  // Другая сетка — другие часы и объёмы: набранное не переносится в чужие часы и вернётся, если вернуть прежний выбор. Суточный объём остаётся.
+  box.addEventListener('click',e=>{const h=+e.target.dataset.fe;if(!h||h===feedEvery)return;
+    drafts[feedEvery]=cells().map(i=>i.value);grid(h,drafts[h]);done();
+    if(!typed()){const k=last?.r?.feedSlots?.filter(q=>q.ml>0).length;if(k)$('fhT').textContent='Поровну: '+k+' × '+f(last.r.entMl/k,2)+' мл'}});
   ent.addEventListener('focus',()=>box.classList.add('on'));ent.addEventListener('click',()=>box.classList.add('on'));
   box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
-  ent.addEventListener('input',e=>{if(e.isTrusted)box.querySelectorAll('input').forEach(i=>i.value='');$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+  ent.addEventListener('input',e=>{if(e.isTrusted){drafts={};cells().forEach(i=>i.value='')}$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+  grid(feedEvery);
 })();
 startRounds();
 // Open a neutral selector only via the dedicated bookmark. Keep the normal restore path intact.
@@ -9870,7 +9892,7 @@ function dyCtx(shift){
  let pn={};try{const r=last&&last.r;if(r&&!r.error&&!r.errors&&!bedView&&day===NeoDiary.currentSlot(NeoDiary.nowIso()).shift)pn={total:dyV('total'),aa:r.aaKg!=null?Math.round(r.aaKg*10)/10:'',fat:lipidsOn&&r.fatKg>0?Math.round(r.fatKg*10)/10:'',gir:r.gir!=null?Math.round(r.gir*10)/10:'',iv:r.ivMl!=null&&!r.noIv?Math.round(r.ivMl):'',ent:r.entMl,noIv:!!r.noIv}}catch(e){}
  let doctor='';try{doctor=localStorage.getItem(DIARY_DOC)||''}catch(e){}
  return {name:dyV('name')||s.name,card:dyV('card')||s.card,bed:b,bd:dyV('bd'),bt:pt.bt||'',ga:dyV('ga'),gad:dyV('gad'),bw:dyV('bw'),weight:dyV('weight'),weightFrom:typeof weightFrom!=='undefined'?weightFrom:'',weightPrev:wPrev||'',weights,sex:pt.sex||'',adm:pt.adm||'',
-  cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral')}}
+  cvcDays:ld.cvc||0,ivlDays:ld.ivl||0,dx:pt.dx||[],dxText:pt.dxText||'',doctor,orders:ord(records),ordersPrev:ord(prevRec),pn,milk:dyV('milk'),enteral:dyV('enteral'),feedEvery:sheet?sheet.feedEvery||RULES.scheme.feedEveryH:''}}
 // Для сводки смены: последняя отмеченная в дневнике дыхательная поддержка за этот лист, с временем записи.
 function dyRead(b){ // только чтение: 22 дневника не разбираются заново, пока не изменились
  const raw=localStorage.getItem(diaryKey(b)),m=dyMemo.get(b);if(m&&m.raw===raw)return m.s;
@@ -9941,7 +9963,7 @@ function dyEntryForm(x,ctx){
  h+=dySec('Питание','<div class="dy-row"><small class="dy-sub">ПП</small>'+dyChips('f.pnMode',['full','partial','none'],true,o,['Полное','Частичное','Нет'])+'<small class="dy-hint">'+(pnHint?'из расчёта NeoPN: '+esc(pnHint):'расчёт ПП в NeoPN не заполнен')+'</small></div>'+
   '<div class="dy-row"><small class="dy-sub">Энтерально</small>'+dyTog('f.feed.npo','не кормится',o)+dyIn('f.feed.milk','Смесь / молоко',o,'9em')+dyIn('f.feed.vol','По, мл',o,'4.4em')+dyIn('f.feed.inc','+ мл',o,'3.6em')+dyIn('f.feed.every','Каждые, ч',o,'4.4em')+dyIn('f.feed.day','мл/сут',o,'4.6em')+'</div>'+
   '<div class="dy-row"><small class="dy-sub">Через</small>'+dyChips('f.feed.route',NeoDiary.FEED_ROUTE,true,o)+'</div>'+dyChips('f.feed.tol',NeoDiary.FEED_TOL,false,o)+
-  ((ctx.milk||ctx.enteral)&&!(f.feed&&(f.feed.milk||f.feed.day))?'<button type="button" class="dy-link" data-act="feedFromCard">Подставить из карты: '+esc([ctx.milk,ctx.enteral&&ctx.enteral+' мл/сут'].filter(Boolean).join(', '))+'</button>':''));
+  ((ctx.milk||ctx.enteral)&&!(f.feed&&(f.feed.milk||f.feed.day))?'<button type="button" class="dy-link" data-act="feedFromCard">Подставить из карты: '+esc([ctx.milk,ctx.enteral&&ctx.enteral+' мл/сут',ctx.enteral&&ctx.feedEvery&&'каждые '+ctx.feedEvery+' ч'].filter(Boolean).join(', '))+'</button>':''));
  const ex=NeoDiary.EXAM.filter(g=>full||DY.more||!g.full).map(g=>'<div class="dy-grp"><small class="dy-sub">'+esc(g.title)+'</small>'+dyPick('f.exam.'+g.id,g.opts,o)+'</div>').join('');
  h+=dySec('Осмотр',ex+'<div class="dy-grp"><small class="dy-sub">Гемодинамика</small>'+dyChips('f.hemo',NeoDiary.HEMO,false,o)+'</div>'+(!full?'<button type="button" class="dy-link" data-act="more">'+(DY.more?'Скрыть ПЖК, слизистые, пупок':'Показать ПЖК, слизистые, пупок')+'</button>':''));
  h+=dySec('Неврологический статус',dyPick('f.neuro',NeoDiary.NEURO,o)+dyIn('f.neuroText','Дополнить',o,'100%'));
@@ -10116,7 +10138,7 @@ document.addEventListener('click',async ev=>{
  if(a==='more'){DY.more=!DY.more;return dyRender()}
  if(a==='carry'&&x){const prev=NeoDiary.prevEntry(s,x.at,x.id);if(!prev)return;const keep={vit:x.f.vit,urine:x.f.urine,stool:x.f.stool,labs:x.f.labs,instr:x.f.instr,jointDone:x.f.jointDone,jointWith:x.f.jointWith,title:x.f.title,full:x.f.full};x.f=Object.assign(NeoDiary.carryFrom(prev),Object.fromEntries(Object.entries(keep).filter(([,v])=>v!=null)));x.manual=false;if(x.status==='confirmed')NeoDiary.reopen(x);dySave();return dyRender()}
  if(a==='byDx'&&x){if(!NeoDiary.examBlank(x.f)&&!confirm('Заменить осмотр в этой записи на типичный по диагнозу? Показатели, анализы и поддержка останутся.'))return;if(x.status==='confirmed')NeoDiary.reopen(x);if(x.manual&&!confirm('Текст правлен вручную. Собрать его заново?'))return;x.manual=false;NeoDiary.prefill(x,s,dyCtx(x.shift),true);dySave();return dyRender()}
- if(a==='feedFromCard'&&x){const c=dyCtx();if(x.status==='confirmed')NeoDiary.reopen(x);x.f.feed=Object.assign({},x.f.feed,{milk:x.f.feed?.milk||c.milk,day:x.f.feed?.day||c.enteral});dySave();return dyRender()}
+ if(a==='feedFromCard'&&x){const c=dyCtx();if(x.status==='confirmed')NeoDiary.reopen(x);x.f.feed=Object.assign({},x.f.feed,{milk:x.f.feed?.milk||c.milk,day:x.f.feed?.day||c.enteral,every:x.f.feed?.every||c.enteral&&c.feedEvery||''});dySave();return dyRender()}
  if(a==='regen'&&x){if(!confirm('Собрать текст заново из выбранного? Ручные правки текста будут заменены.'))return;x.manual=false;dySave();return dyRender()}
  if(a==='del'&&x){if(!confirm(x.status==='confirmed'?'Удалить подтверждённую запись? Её текст останется в архиве устройства.':'Удалить этот черновик?'))return;
   if(x.status==='confirmed'||(x.versions||[]).length)dyArchive({...NeoDiary.newStore(s.card,s.name),entries:DY.sel.type==='entry'?[x]:[],docs:DY.sel.type==='doc'?[x]:[],epi:DY.sel.type==='epi'?[x]:[]},'Удалена запись');

@@ -526,6 +526,9 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 #gas-pn{color:#135767;font-weight:600;padding:8px 0}
 #gas-msg{font-weight:600}
 #fh .outside{opacity:.55}
+ #fh .fe{display:inline-flex;gap:3px;margin-left:12px;padding:3px;border-radius:9px;background:#e3ecee;vertical-align:middle}
+ #fh .fe button{margin:0;padding:4px 12px;border:0;border-radius:7px;background:none;box-shadow:none;color:#40596a;font-size:13px;font-weight:600}
+ #fh .fe button[aria-pressed=true]{background:var(--pri);color:#fff}
 [data-period-count]{max-width:65px}
 @media(max-width:650px){#kos-fields{grid-template-columns:1fr 1fr}}
 .phone-only{display:none!important}
@@ -578,7 +581,10 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #inputs label:has(#access){flex:1}
  #inputs #access{width:auto;min-width:0;font-size:14px}
  #inputs #g1 input::placeholder{font-size:13px;color:#586f7d}
- #inputs #g1 #fh .g{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #inputs #g1 #fh{width:auto;justify-self:stretch}
+ #inputs #g1 #fh .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #fh .fe{display:flex;margin:8px 0 4px}
+ #fh .fe button{flex:1;min-height:38px;font-size:14px}
  #inputs #steps input::placeholder{font-size:13px}
  #span-card #span-info{font-size:13px}
  #inputs #g1{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -987,14 +993,14 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
 const f=(x,k=1)=>x==null||!Number.isFinite(x)?'':(Math.round(x*10**k)/10**k).toString().replace('.',',');
 const FIELDS=[['date','Дата','date'],['name','Фамилия','text'],['card','№ карты','text'],['bd','Дата рождения','date'],['ga','Гестация, недель','number'],['gad','+ дней','number'],['bw','Масса при рождении, г','number'],['weight','Масса сегодня, г','number'],['dol','День жизни (авто)','number'],['total','ФПЖ, мл/кг/сут','number'],['aa','Белок, г/кг (пусто = по дню жизни)','number'],['fat','Жиры, г/кг (пусто = по дню жизни)','number'],['enteral','Энтерально, мл/сут','number'],['milk','Молоко / смесь','milk'],
- ['ca','Са глюконат, мл/кг (пусто = 2)','number',1],['na','NaCl, ммоль/кг','number',1],['k','KCl, ммоль/кг','number',1],['mg','Mg, ммоль/кг','number',1],['p','Фосфат, ммоль/кг','number',1],['gir','Целевая СУГ, мг/кг/мин','number',1],['fatHours','Часов инфузии жиров (пусто = 24)','number',1],['feedStart','Начало кормления, час из сетки 9, 12, 15… (пусто = 9)','number',1]];
+ ['ca','Са глюконат, мл/кг (пусто = 2)','number',1],['na','NaCl, ммоль/кг','number',1],['k','KCl, ммоль/кг','number',1],['mg','Mg, ммоль/кг','number',1],['p','Фосфат, ммоль/кг','number',1],['gir','Целевая СУГ, мг/кг/мин','number',1],['fatHours','Часов инфузии жиров (пусто = 24)','number',1],['feedStart','Начало кормления, час из сетки кормлений (пусто = 9)','number',1]];
 const STEPS=[['mlAa','Аминовен 10%'],['mlFat','Смофлипид 20%'],['mlCa','Ca глюконат 10%'],['mlNa','NaCl 10%'],['mlK','KCl 4%'],['mlMg','MgSO₄ 25%']];
 const compactLabels={bw:'При рождении, г',ga:'Гестация, нед',dol:'День жизни',aa:'Белок, г/кг',fat:'Жиры, г/кг'};
 const fieldTitle=(id,l)=>compactLabels[id]?`<span class="wide-only">${l}</span><span class="phone-only">${compactLabels[id]}</span>`:l;
 const DEFAULT_MILK='Гр.молоко';
 const fld=([id,l,t])=>t==='milk'?`<label>${l}<select id="${id}"><option value="">—</option>${MILKS.map(([key])=>`<option value="${esc(key)}"${key===DEFAULT_MILK?' selected':''}>${key===DEFAULT_MILK?'Грудное молоко':esc(key)}</option>`).join('')}</select></label>`:`<label>${fieldTitle(id,l)}<input id="${id}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''}></label>`;
 $('g1').innerHTML=FIELDS.filter(x=>!x[3]).map(fld).join('');$('weight').insertAdjacentHTML('afterend','<span id="weight-from" hidden><span id="weight-day"></span> <button type="button" id="weight-same" title="Ребёнка взвесили сегодня, масса не изменилась">Та же сегодня</button></span>');$('g2').innerHTML=FIELDS.filter(x=>x[3]).map(fld).join('');
-let milkDefault=true;
+let milkDefault=true,feedEvery=RULES.scheme.feedEveryH;   // feedEvery: кормить каждые 3 или 2 часа, выбирает врач
 $('milk').addEventListener('input',()=>{milkDefault=false});
 $('milk').addEventListener('change',()=>{milkDefault=false});
 function restoreMilk(x,past){
@@ -1059,7 +1065,7 @@ $('date').value=today();
 function autoDol(){const b=$('bd').value,d=$('date').value;if(b&&d){const x=Math.floor((new Date(d)-new Date(b))/864e5)+1;$('dol').value=x>=1?x:''}}
 // аудит AUD-20/21: ошибки ввода интерфейса — расчёт не выполняется
 function uiErrs(o){const e=[];if(o.bd&&o.date&&new Date(o.bd)>new Date(o.date))e.push('Дата рождения позже даты расчёта — проверьте даты; день жизни не вычисляется.');return e.concat(uiGaErrors($('ga').value,$('gad').value))}
-function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);if(!lipidsOn){o.fat='0';o.mlFat='';o.fatHours=''}o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
+function read(){const o={};FIELDS.forEach(([id])=>o[id]=$(id).value);STEPS.forEach(([id])=>o[id]=$(id).value);if(!lipidsOn){o.fat='0';o.mlFat='';o.fatHours=''}o.mlG10=$('mlG10').value;o.pnMode=$('pnMode').value;o.drugs=$('drugs').value;o.weightG=o.weight;o.birthWeightG=o.bw;o.enteralMl=o.enteral;o.feedEveryH=feedEvery;o.ga=n(o.ga)+n(o.gad)/7||'';o.access=$('access').value;o.infusions=infRead().filter(r=>r.rate!==''||r.hours!==''||r.glucose!=='');o.glu40=$('glu40').checked;o.girAccept=$('girAccept').checked;o.lytes=$('lytes').checked;nazSync();ordLast=ordApply(o,[...ORD.values()],ORD_T,{pt:ordPtNow(),ctx:ordCtxNow(),confirm:ORD_C});for(const x of ordLast.list)setOrderHours(x);
  ordLast.o.admitTime=$('admit').value;
  ordLast.o.periodErrors=periodData(ordLast.o);
  return ordLast.o}
@@ -1675,7 +1681,7 @@ const rxPreview=(()=>{
   }
   const feed=$('rx-feed-body'),inf=$('rx-infusion-body');
   const meals=[];
-  for(const [time,vol,ml] of [['AG','AI','AK'],['AM','AO','AQ']])for(let i=18;i<=21;i++){
+  for(const [time,vol,ml] of [['AG','AI','AK'],['AM','AO','AQ'],['AS','AU','AW']])for(let i=18;i<=21;i++){
    if(value(vol+i))meals.push([value(time+i),unit(vol+i,value(ml+i))]);
   }
   if(meals.length||value('BD20')||value('BD17')){
@@ -2138,7 +2144,7 @@ function clearAll(){
  for(const V of [intervals,starts])for(const k of Object.keys(V))delete V[k];lines.cvc=lines.ivl='';
  milkDefault=true;
  setLipids(false);
- samples=[];carryFrom='';weightFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');$('lab-out').textContent='';
+ samples=[];carryFrom='';weightFrom='';periodCounts={};$('gas-msg').textContent='';$('gas-log').textContent='';$('kos').open=false;$('fh')?.classList.remove('on');window.fhSet?.();$('lab-out').textContent='';
  document.querySelectorAll('main input,main select,main textarea').forEach(e=>{if(e.closest('.round-date')||KEEP_SEL.includes(e.id))return;if(e.type==='checkbox'||e.type==='radio'){e.checked=e.defaultChecked;return}if(e.tagName==='SELECT'){const d=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=d>=0?d:([...e.options].findIndex(o=>o.value==='')>=0?[...e.options].findIndex(o=>o.value===''):0);return}e.value=''});
  $('date').value=today();$('infs').tBodies[0].innerHTML='';
  for(const V of [s3Vals,elyuVals,s5Vals,s5pVals])for(const k of Object.keys(V))delete V[k];
@@ -2165,7 +2171,7 @@ function bedCollect(){const f={};BED_KEEP.forEach(k=>f[k]=$(k).value);if(!lipids
  const advanced=[...ORD.values()].filter(x=>['abx','s3','ely','s5'].includes(x.module));
  const nutrition=last&&!last.r.error&&!last.r.errors?{...last.r.ml}:null;
  const growth=Object.fromEntries(['sex','length','hc','z'].map(k=>[k,$('growth-'+k).value]));
- return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},starts:{...starts},lines:{...lines},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
+ return {v:4,glu40:$('glu40').checked,calendarDate:true,lipidsOn,admitTime:$('admit').value,periodCounts:{...periodCounts},samples:samples.slice(),carryFrom,weightFrom,intervals:{...intervals},starts:{...starts},lines:{...lines},lytes:$('lytes').checked,feedInputs:[...document.querySelectorAll('[data-fh]')].map(i=>i.value),...(feedEvery===RULES.scheme.feedEveryH?{}:{feedEvery}),drugMl:$('drugs').value,pnMode:$('pnMode').value,mlG10:$('mlG10').value,growth,ferritin:$('lab-ferritin').value,day:bedView||today(),at:Date.now(),f,manual,advanced,records,nutrition,clocks:{...clocks},counts:{...ORD_T},access:$('access').value,men:$('nz-men').checked,naz,inf,ino,stp}}
 function bedEmpty(x){return !x.lines?.cvc&&!x.lines?.ivl&&!x.admitTime&&!x.samples?.length&&!x.drugMl&&!x.mlG10&&!x.ferritin&&!Object.values(x.growth||{}).some(Boolean)&&!x.manual?.length&&!x.advanced?.length&&!Object.entries(x.f).some(([k,v])=>(k!=='fat'||x.lipidsOn!==false)&&String(v).trim()!=='')&&!Object.keys(x.naz).length&&!x.inf.length&&!Object.keys(x.ino||{}).length&&!Object.keys(x.stp||{}).length}
 // Открытие карты и переход к сводке сами по себе не должны заменять прошлый день
 // неполным сегодняшним или менять исходную запись из предыдущей версии.
@@ -2192,6 +2198,7 @@ function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day
  for(const k of ['cvc','ivl'])lines[k]=x.lines?.[k]||'';
  samples=old?[]:[...(x.samples||[])];periodCounts=old?{}:{...x.periodCounts};
  if($('fhT'))$('fhT').textContent='';
+ window.fhSet?.(x.feedEvery);
  $('admit').value=old?'':x.admitTime||'';
  BED_KEEP.forEach(k=>{if(x.f[k]!==undefined)$(k).value=x.f[k]});$('access').value=x.access||'unknown';$('date').value=past?x.day:today();
  if(old){for(const k of !next?['weight','total','enteral']:short?['enteral','feedStart','fatHours']:[])$(k).value='';if($('bd').value)autoDol();else if(n(x.f.dol)>0){const d=bedDays(x.day,today());$('dol').value=d>0?String(n(x.f.dol)+d):x.f.dol}}
@@ -2680,18 +2687,30 @@ $('iw').addEventListener('input',()=>{inoEdited=$('iw').value.trim()!=='';if(!in
 $('weight').addEventListener('input',()=>{syncInoW();inoRender()});
 
 // Кормление по часам: нажатие на «Энтерально» открывает сетку кормлений отделения; в каждой ячейке можно писать суммой («10+2,0»); сумма идёт в «Энтерально, мл/сут».
+// Каждые 3 часа (8 кормлений) или каждые 2 часа (12) выбирает врач; начало сетки одно, 09:00.
 (function(){
   const sc=RULES.scheme,box=document.createElement('div');box.className='fh';box.id='fh';
-  const t0=Number(String(sc.feedStart).split(':')[0]),times=Array.from({length:sc.feedsPerDay},(_,i)=>String((t0+i*sc.feedEveryH)%24).padStart(2,'0')+':00');
-  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0</span></span><div class="g">'+times.map((t,i)=>`<label>${t}<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('')+'</div><div class="t" id="fhT"></div>';
+  const t0=Number(String(sc.feedStart).split(':')[0]);let drafts={};
+  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0</span></span><span class="fe" role="group" aria-label="Как часто кормить">'+sc.feedEveryChoices.map(h=>`<button type="button" data-fe="${h}">каждые ${h} ч</button>`).join('')+'</span><div class="g"></div><div class="t" id="fhT"></div>';
   const ent=$('enteral'),lab=ent.closest('label');lab.parentNode.insertBefore(box,lab.nextSibling);
-  const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0);
-  const sum=()=>[...box.querySelectorAll('input')].reduce((a,i)=>a+val(i.value),0);
-  window.fhSlots=()=>{const ins=[...box.querySelectorAll('input')];return ins.some(i=>i.value.trim()!=='')?ins.map(i=>val(i.value)):null};
-  const done=()=>{const any=[...box.querySelectorAll('input')].some(i=>i.value.trim()!=='');if(!any){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
+  const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0),cells=()=>[...box.querySelectorAll('[data-fh]')],typed=()=>cells().some(i=>i.value.trim()!=='');
+  const sum=()=>cells().reduce((a,i)=>a+val(i.value),0);
+  const grid=(h,v=[])=>{feedEvery=h;
+    box.querySelector('.g').innerHTML=Array.from({length:24/h},(_,i)=>`<label>${String((t0+i*h)%24).padStart(2,'0')}:00<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('');
+    cells().forEach((e,i)=>e.value=v[i]??'');
+    box.querySelectorAll('[data-fe]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fe===h)))};
+  // Смена или очистка карты: сетка этой карты, объёмы другого ребёнка не остаются. Выбор «каждые 2 ч» виден сразу.
+  window.fhSet=h=>{drafts={};grid(sc.feedEveryChoices.includes(h)?h:sc.feedEveryH);if(feedEvery!==sc.feedEveryH)box.classList.add('on')};
+  window.fhSlots=()=>typed()?cells().map(i=>val(i.value)):null;
+  const done=()=>{if(!typed()){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
+  // Другая сетка — другие часы и объёмы: набранное не переносится в чужие часы и вернётся, если вернуть прежний выбор. Суточный объём остаётся.
+  box.addEventListener('click',e=>{const h=+e.target.dataset.fe;if(!h||h===feedEvery)return;
+    drafts[feedEvery]=cells().map(i=>i.value);grid(h,drafts[h]);done();
+    if(!typed()){const k=last?.r?.feedSlots?.filter(q=>q.ml>0).length;if(k)$('fhT').textContent='Поровну: '+k+' × '+f(last.r.entMl/k,2)+' мл'}});
   ent.addEventListener('focus',()=>box.classList.add('on'));ent.addEventListener('click',()=>box.classList.add('on'));
   box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
-  ent.addEventListener('input',e=>{if(e.isTrusted)box.querySelectorAll('input').forEach(i=>i.value='');$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+  ent.addEventListener('input',e=>{if(e.isTrusted){drafts={};cells().forEach(i=>i.value='')}$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+  grid(feedEvery);
 })();
 startRounds();
 // Open a neutral selector only via the dedicated bookmark. Keep the normal restore path intact.

@@ -254,11 +254,11 @@ function nightOpen(day){
  histRender();dayOpts();bedRemember();window.scrollTo(0,0);
 }
 function periodData(o){
- const d=windowMinutes(o.admitTime),short=d<1440;
+ const d=windowMinutes(o.admitTime),short=d<1440,late=i=>short&&i*60*feedEvery<1440-d; // late: кормление раньше поступления
  const cells=[...document.querySelectorAll('[data-fh]')];
  for(const [i,e] of cells.entries()){
-  e.disabled=short&&i*180<1440-d&&!e.value.trim();
-  e.closest('label').classList.toggle('outside',short&&i*180<1440-d);
+  e.disabled=late(i)&&!e.value.trim();
+  e.closest('label').classList.toggle('outside',late(i));
  }
  const errors=[];
  if(o.admitTime&&bedCur&&!bedBusy&&o.date!==(bedView||today()))errors.push('Дата поступления не совпадает со сменой. Выберите дату в календаре.');
@@ -266,8 +266,8 @@ function periodData(o){
  const slots=window.fhSlots?.();
  if(slots?.some(v=>v>0)&&!ordFeedCells(slots,n(o.enteral)))errors.push('Сумма кормлений не совпадает с итогом. Уточните объёмы.');
  if(!short)return errors;
- if(slots?.some((v,i)=>i*180<1440-d&&v>0))errors.push('Есть кормление до поступления. Исправьте объём в сетке.');
- if(slots?.some(v=>v>0))o.feedStart=String((9+3*slots.findIndex(v=>v>0))%24);
+ if(slots?.some((v,i)=>late(i)&&v>0))errors.push('Есть кормление до поступления. Исправьте объём в сетке.');
+ if(slots?.some(v=>v>0))o.feedStart=String((9+feedEvery*slots.findIndex(v=>v>0))%24);
  // Дозы по схеме остаются суточными. Для баланса нужны фактические введения.
  let subtotal=0;
  let rowIndex=o.infusions.length-ordLast.list.filter(x=>x.state==='ok'&&x.kind==='infusion').length;
