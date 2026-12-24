@@ -97,17 +97,18 @@ function dyParams(path,obj){const m=(dyGetP(obj,path)||{}).mode,ps=(NeoDiary.K.S
  return ps.length?'<div class="dy-row">'+ps.map(p=>dyIn(path+'.'+p,L[p]||p,obj,'5.2em')).join('')+'</div>':''}
 
 // «Что изменилось»: врач пишет коротко, программа меняет в перенесённом осмотре только названное (просьба врача 24.12.2026).
-const dySaid=(q,now)=>{const a=[...(q.said||[]),...(q.gone||[]).map(v=>'убрано «'+v+'»')],r=q.rest||[];return !a.length&&!r.length?'В осмотре уже так.':(a.length?(now?'':'Изменено: ')+esc(a.join(' · ')):'')+(r.length?(a.length?'. ':'')+(now?'в':'В')+'писано вашими словами: «'+esc(r.join('», «'))+'»':'')};
+const dySaid=(q,now)=>{const a=[...(q.said||[]),...(q.gone||[]).map(v=>'убрано «'+v+'»')],r=q.rest||[];return !a.length&&!r.length?'В осмотре уже так.':(a.length?(now?'':'Изменено: ')+esc(a.join(' · ')):'')+(r.length?(a.length?'. ':'')+(now&&!a.length?'в':'В')+'писано вашими словами: «'+esc(r.join('», «'))+'»':'')};
 const dyFold=x=>!!x.f.carried&&x.kind!=='primary'&&!DY.wide;
 function dyQuick(x,o,fold){
  const f=x.f,q=f.quick||[],all=q.length?{said:[...new Set(q.flatMap(z=>z.said))],gone:[...new Set(q.flatMap(z=>z.gone||[]))],rest:[...new Set(q.flatMap(z=>z.rest))]}:null,m=f.resp?.mode,ps=(NeoDiary.K.SUPPORT[m]||{}).params||[];
  const pick=m==='ivl'?['simv','acv','vg','hfo']:m==='ext'?['none','o2','hfnc','cpap','bipap','nippv']:null;
- return dySec('Что изменилось','<div class="dy-q"><input id="dy-q" autocomplete="off" enterkeyhint="done" aria-label="Что изменилось" placeholder="кожа бледная, заинтубировали, FiO₂ 40"></div><p class="dy-said" id="dy-said">'+(all?dySaid(all)+(x.manual?' <b>Текст правлен вручную: нажмите «Собрать заново».</b>':'')+' <button type="button" class="dy-link" data-act="unquick">Отменить</button>':'')+'</p>'+
+ return dySec('Что изменилось','<div class="dy-q"><textarea id="dy-q" rows="1" autocomplete="off" enterkeyhint="done" aria-label="Что изменилось" placeholder="кожа бледная, заинтубировали, FiO₂ 40"></textarea></div><p class="dy-said" id="dy-said">'+(all?dySaid(all)+(x.manual?' <b>Текст правлен вручную: нажмите «Собрать заново».</b>':'')+' <button type="button" class="dy-link" data-act="unquick">Отменить</button>':'')+'</p>'+
   (pick?'<div class="dy-row"><small class="dy-sub">'+(m==='ivl'?'Режим ИВЛ':'На что перевели')+'</small>'+dyChips('f.resp.mode',pick,true,o,pick.map(k=>NeoDiary.MODE_SHORT[k].replace('ИВЛ ','')))+'</div>':'')+
   (fold&&q.length&&m!=='ivl'&&ps.some(k=>/^(fio2|pip|peep|map)$/.test(k)&&!f.resp[k])?dyParams('f.resp',o):'')+
   (fold?dyChips('f.dyn',NeoDiary.DYN,true,o,['Без динамики','Лучше','Хуже','Стабильно']):''),'dy-quick')}
+const dyGrow=t=>{t.style.height='';if(t.value)t.style.height=t.scrollHeight+3+'px'};
 // Внести строку в запись; форма перерисовывается чуть позже, чтобы не сбить нажатие, из-за которого строка потеряла фокус.
-function dyQuickPut(t,wait){const x=dySel(),v=t.value.trim();if(!x||!x.f||!v)return;t.value='';if(x.status==='confirmed')NeoDiary.reopen(x);NeoDiary.quick(x.f,v,dyCtx(x.shift));dyRefreshText();
+function dyQuickPut(t,wait){const x=dySel(),v=t.value.trim();if(!x||!x.f||!v)return;t.value='';dyGrow(t);if(x.status==='confirmed')NeoDiary.reopen(x);NeoDiary.quick(x.f,v,dyCtx(x.shift));dyRefreshText();
  const draw=()=>{if(dySel()!==x)return;dyRedraw(x);dyStatus();if(!wait)$('dy-q')?.focus()};wait?setTimeout(draw,250):draw()}
 // Форма заново, но поле, в котором врач уже пишет, остаётся на месте: ни курсор, ни клавиатура телефона не пропадают.
 function dyRedraw(x){const form=document.querySelector('#view-diary .dy-form');if(!form)return;const t=document.createElement('div');t.innerHTML=dyEntryForm(x,dyCtx(x.shift));
@@ -310,7 +311,7 @@ document.addEventListener('click',async ev=>{
  if(a==='archive'){DY.sel={type:'archive'};return dyRender()}
  if(a==='toCard'){show('calc');return}
  if(a==='wide'){DY.wide=!DY.wide;return dyRender()}
- if(a==='unquick'&&x){if(x.status==='confirmed')NeoDiary.reopen(x);const last=(x.f.quick||[]).at(-1)?.t||'';NeoDiary.unquick(x.f);dySave();dyRender();const t=$('dy-q');if(t){t.value=last;t.focus()}return}
+ if(a==='unquick'&&x){if(x.status==='confirmed')NeoDiary.reopen(x);const last=(x.f.quick||[]).at(-1)?.t||'';NeoDiary.unquick(x.f);dySave();dyRender();const t=$('dy-q');if(t){t.value=last;dyGrow(t);t.focus()}return}
  if(a==='more'){DY.more=!DY.more;return dyRender()}
  if(a==='carry'&&x){const prev=NeoDiary.prevEntry(s,x.at,x.id);if(!prev)return;const keep={vit:x.f.vit,urine:x.f.urine,stool:x.f.stool,labs:x.f.labs,instr:x.f.instr,jointDone:x.f.jointDone,jointWith:x.f.jointWith,title:x.f.title,full:x.f.full};const said=(x.f.quick||[]).map(q=>q.t);x.f=Object.assign(NeoDiary.carryFrom(prev),Object.fromEntries(Object.entries(keep).filter(([,v])=>v!=null)));for(const t of said)NeoDiary.quick(x.f,t,dyCtx(x.shift));x.manual=false;if(x.status==='confirmed')NeoDiary.reopen(x);dySave();return dyRender()}
  if(a==='byDx'&&x){if(!NeoDiary.examBlank(x.f)&&!confirm('Заменить осмотр в этой записи на типичный по диагнозу? Показатели, анализы и поддержка останутся.'))return;if(x.status==='confirmed')NeoDiary.reopen(x);if(x.manual&&!confirm('Текст правлен вручную. Собрать его заново?'))return;x.manual=false;const said=(x.f.quick||[]).map(q=>q.t);delete x.f.quick;NeoDiary.prefill(x,s,dyCtx(x.shift),true);for(const t of said)NeoDiary.quick(x.f,t,dyCtx(x.shift));dySave();return dyRender()}
@@ -326,7 +327,7 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('input',ev=>{
  const root=$('view-diary');if(!root||!root.contains(ev.target))return;const t=ev.target;
- if(t.id==='dy-q'){const x=dySel(),v=t.value.trim(),out=$('dy-said');if(x&&out)out.innerHTML=v?dySaid(NeoDiary.quick(JSON.parse(JSON.stringify(x.f)),v,dyCtx(x.shift)),true):'';return}
+ if(t.id==='dy-q'){if(t.value.includes('\n')&&t.value.trim()&&ev.inputType!=='insertFromPaste')return dyQuickPut(t);dyGrow(t);const x=dySel(),v=t.value.trim(),out=$('dy-said');if(x&&out)out.innerHTML=v?dySaid(NeoDiary.quick(JSON.parse(JSON.stringify(x.f)),v,dyCtx(x.shift)),true):'';return}
  if(t.id==='dy-text'){const x=dySel();if(!x)return;x.text=t.value;x.manual=true;if(x.status==='confirmed')NeoDiary.reopen(x);const r=root.querySelector('[data-act="regen"]');if(r)r.hidden=false;dyStatus();dySave();return}
  if(t.dataset.doc){try{localStorage.setItem(DIARY_DOC,t.value.trim())}catch(e){}return}
  if(t.dataset.dt){const x=dySel();if(!x||!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t.value))return;if(x.status==='confirmed')NeoDiary.reopen(x);x.at=t.value.slice(0,16);if(x.shift!==undefined&&DY.sel.type==='entry')x.shift=NeoDiary.shiftOf(x.at);dyRefreshText();return}

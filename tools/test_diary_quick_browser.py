@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     # Повторная: текст готов, на экране одна строка, четыре кнопки динамики и показатели.
     slot('12:00'); t0 = text()
     assert 'CPAP' in t0 and 'FiO₂ 30%' in t0 and 'Кожные покровы розовые' in t0 and 'Проводится фототерапия' in t0, t0
-    assert p.locator('.dy-form .dy-chip').count() == 4 and p.locator('.dy-form input').count() == 6 and p.locator('[data-ck="f.sev"]').count() == 0
+    assert p.locator('.dy-form .dy-chip').count() == 4 and p.locator('.dy-form input').count() == 5 and p.locator('[data-ck="f.sev"]').count() == 0
     # Пока врач пишет, видно, как программа поняла; запись меняется только по Enter.
     p.click('#dy-q'); p.keyboard.type('стало хуже, кожа мраморная, заинтубировали, дали кровь')
     assert 'кожа с мраморным рисунком · ИВЛ · ДН III' in p.inner_text('#dy-said') and '«дали кровь»' in p.inner_text('#dy-said') and text() == t0
@@ -64,6 +64,10 @@ with sync_playwright() as pw:
     slot('21:00'); p.click('#dy-q'); p.keyboard.type('кожа иктеричная, чсс 140'); p.click('[data-dp="f.vit.spo2"]'); p.keyboard.type('9'); p.wait_for_timeout(400); p.keyboard.type('4')
     assert p.evaluate("document.activeElement.dataset.dp") == 'f.vit.spo2' and p.input_value('[data-dp="f.vit.hr"]') == '140' and 'Sat 94%' in text() and 'ЧСС – 140' in text() and 'иктеричные' in text(), text()
     assert 'Изменено: ' in p.inner_text('#dy-said') and 'иктеричные' in p.inner_text('#dy-said')
+    # Длинная строка видна целиком, перевод строки с клавиатуры телефона её вносит.
+    h = p.locator('#dy-q').bounding_box()['height']; p.fill('#dy-q', 'кожа бледная, мраморная, живот вздут, застойное по зонду, гемодинамика нестабильная, перистальтика вялая, крик слабый')
+    assert p.locator('#dy-q').bounding_box()['height'] > h + 10 and p.evaluate("$('dy-q').scrollHeight<=$('dy-q').offsetHeight")
+    p.keyboard.insert_text('\n'); assert p.input_value('#dy-q') == '' and 'вздут' in text() and p.locator('#dy-q').bounding_box()['height'] == h
     # Телефон: ничего не выходит за край, строка крупная.
     c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); m = c.new_page(); m.on('pageerror', lambda e: errors.append(str(e))); start(m)
     m.tap('[data-act=slot][data-slot="08:30"]'); m.tap('[data-act=slot][data-slot="12:00"]'); m.tap('#dy-q'); m.keyboard.type('кожа бледная'); m.tap('.dy-chip[data-ck="f.dyn"][data-cv="без динамики"]'); m.wait_for_timeout(400)
