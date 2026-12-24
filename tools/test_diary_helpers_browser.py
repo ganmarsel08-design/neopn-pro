@@ -69,6 +69,8 @@ with sync_playwright() as pw:
     n = len(asked); p.fill('#dy-q', 'тонус снижен'); p.click('.dy-mic'); p.wait_for_timeout(400); assert len(asked) == n
     p.evaluate("SR.cur&&SR.cur.onresult&&hear('стул два раза')"); hush(); assert 'Стул 2 раза' in text() and 'гипотония' in text(), text()
     p.click('.dy-mic'); p.wait_for_timeout(60); p.clock.run_for(8100); p.wait_for_timeout(60); assert 'Ничего не услышал' in p.inner_text('#dy-said')
+    # «Вчера … сегодня …» вслух, без запятых: показателем становится только сегодняшнее.
+    p.click('.dy-mic'); p.wait_for_timeout(60); p.evaluate("hear('вчера сатурация восемьдесят пять сегодня девяносто четыре')"); hush(); assert 'Sat 94%' in text() and 'Вчера сатурация 85.' in text() and p.input_value('[data-dp="f.vit.spo2"]') == '94', text()
     # Ушли в другую запись или вкладку — микрофон выключен, сказанное никуда не вписано.
     p.click('.dy-mic'); p.wait_for_timeout(60); p.evaluate("window.old=SR.cur"); slot('21:00'); t = text(); assert p.evaluate("SR.log.at(-1)") == 'abort'
     p.evaluate("old.onresult({results:[Object.assign([{transcript:'судороги'}],{isFinal:true})]})"); hush(); assert text() == t

@@ -686,10 +686,10 @@ var NeoDiary = (function () {
     ['font', 'родничок|родничка|б\\.?\\s?р\\.?'], ['pup', 'зрачк~|зрачок'], ['stool', 'стул~'], ['sput', 'мокрот~|санаци~'], ['hemo', 'гемодинамик~'], ['state', 'состояни~|динамик~'], ['limb', 'конечност~|ручки|ножки'], ['refl', 'рефлекс~'],
     ['urine', 'диурез~|моч~'], ['cry', 'крик~|плач~'], ['feed', 'кормлени~|питани~'], ['chest', 'грудн~(?: клетк~)?'], ['ett', 'этт|трубк~'], ['zond', 'зонд~|ж\\/зонд~'], ['other', 'остальн~(?: статус~)?']].map(function (a) { return [a[0], qr(a[1])]; });
   /* Дальше в этой фразе программа ничего не меняет: отрицание, отмена, план, эпизод. */
-  var STOP = qr('не|ни|без|нет|отсутств~|отмен~|сня[лт]~|убра~|прекра~|закончи~|останов~|уменьш~|снизил~сь|прош[её]л|прошл~|исчез~|купир~|уш[её]л|ушл~|меньше|эпизод~|приступ~|периодич~|временами|иногда|однократн~|кратковременн~|планир~|возможн~|вероятн~|если|подозр~|угроз~|риск~|готов~|реша~|хоте~|хотим|надо|нужн~|необходим~|рекоменд~|завтра|вчера|ранее|раньше|был|была|было|были|перед|тенденци~|склонн~|исключ~|контрол~|после');
+  var STOP = qr('не|ни|без|нет|отсутств~|отмен~|сня[лт]~|убра~|прекра~|закончи~|останов~|уменьш~|снизил~сь|прош[её]л|прошл~|исчез~|купир~|уш[её]л|ушл~|меньше|эпизод~|приступ~|периодич~|временами|иногда|однократн~|кратковременн~|планир~|возможн~|вероятн~|если|подозр~|угроз~|риск~|готов~|реша~|хоте~|хотим|надо|нужн~|необходим~|рекоменд~|завтра|вчера|позавчера|накануне|ранее|раньше|был|была|было|были|перед|тенденци~|склонн~|исключ~|контрол~|после');
   var DOUBT = /под вопрос|планирует|не удал|отказ|нельзя|противопоказ|\?|отлож|пока не|попытк/;
   var UNDO = /^\s*(нет|не было|не отмеч|не выслуш|отсутств|прош|исчез|уш[её]л|ушл|купир|уменьш|разреш|спал|меньше|сня[лт]|убра|отмен)[а-я]*/, GONE = /^\s*(нет|не было|не отмеч|прош|исчез|уш[её]л|ушл|купир|разреш|спал|сня[лт]|убра|отмен)/, NOT = /^(не|нет|без|прош[её]л|прошл[а-я]*|исчез[а-я]*|уш[её]л|ушл[а-я]*)$/;
-  var FILL = qr('и|а|но|в|на|у|с|к|по|все|вс[её]|уже|сейчас|теперь|стал~|появил~|есть|отмечает~|также|тоже|ребенок|ребенка|он|она|переве~|перевод~|взял~|взят~|подключ~|поставил~|продолж~|более|менее|дали|начал~|проводит~|подня~|повысил~|увеличил~|снизил~|режим~|парамет~|выгляд~|мл|раз~|фоне');
+  var FILL = qr('и|а|но|в|на|у|с|к|по|все|вс[её]|уже|сейчас|теперь|сегодня|стал~|появил~|есть|отмечает~|также|тоже|ребенок|ребенка|он|она|переве~|перевод~|взял~|взят~|подключ~|поставил~|продолж~|более|менее|дали|начал~|проводит~|подня~|повысил~|увеличил~|снизил~|режим~|парамет~|выгляд~|мл|раз~|фоне');
   /* Слова, после которых речь идёт о том же: «кожа к вечеру умеренно бледная». Любое другое незнакомое слово — уже о другом: «губы бледные». */
   var SAME = /\d|о$|^(очень|слегка|чуть|крайне|более|ноч[а-я]*|утр[а-я]*|вечер[а-я]*|дн[её]м|час[а-я]*|смен[а-я]*)$/, ADJ = /(ая|яя|ый|ий|ое|ее|ые|ие|ой|ых|ую|ым|им|ен|на|ны)$/;
   function quickRules() {
@@ -775,21 +775,41 @@ var NeoDiary = (function () {
   function rule(R, c, i, sub) { if (R[2] && !R[2](sub)) return null; R[0].lastIndex = i; var m = R[0].exec(c); return m && m[0] ? m : null; }
   var RULES_Q = null, LABS = /^(срб|crp|оак|кос|кщс|глюкоз|гликеми|сахар|гемоглобин|hb|нв |лейкоцит|тромбоцит|билирубин|лактат|ph|пкт|прокальцитонин|натри|кали[йя]|кальци|посев|бак)/, INSTR = /^(нсг|эхокг|эхо|рентген|r-?|узи|кт |мрт)/;
   function quickRest(f) { var a = []; (f.quick || []).forEach(function (q) { (q.rest || []).forEach(function (s) { if (a.indexOf(s) < 0) a.push(s); }); }); return a; }
+  /* «Вчера … сегодня …»: вчерашнее остаётся словами врача, сегодняшнее меняет осмотр. В речи запятых нет, поэтому делим по самим словам времени. */
+  var E = '(?![а-яё])', DAY1 = '(?:позавчера|вчера|накануне)', NOWADAYS = '(?:сегодня|сейчас|теперь)', PAST = new RegExp('(?:^|\\s)(?:' + DAY1 + '|раньше|ранее|был[аои]?|падал[аои]?|ночью|утром|дн[её]м|вечером|прошл[а-я]+)' + E, 'i'),
+    TODAY = new RegExp('\\s+(?:(?:а|но|и)\\s+)?(?=' + NOWADAYS + E + ')', 'i'),
+    ENDS = new RegExp('(?:^|\\s)' + DAY1 + '(?:\\s+(?:вечером|ночью|утром|дн[её]м))?(?:\\s+(?:в|около|к)\\s+\\d{1,2}(?:[:. ]\\d{2})?(?:\\s*час[а-я]*)?)?$', 'i'),
+    CMP = new RegExp('(^|[,;.]\\s*)((?:(?:в целом|состояние|сегодня|стал[ао]?|реб[её]нок)\\s+)*)(лучше|хуже|тяжелее|без (?:динамики|изменений|перемен)|вс[её] (?:так же|по-прежнему|то же(?: самое)?)|так же|то же самое|вс[её])\\s*,?\\s*(?:чем|как и|как|по сравнению со?|в сравнении со?|со?)\\s+(?:вчера(?:шн[а-яё]+(?:\\s+(?:дн[а-яё]+|смен[а-яё]+))?)?|накануне|прошл[а-яё]+\\s+(?:смен[а-яё]+|дн[а-яё]+|запис[а-яё]+))' + E, 'gi'),
+    VNAME = /(?:^|\s)(сатурац[а-я]*|сат|sat|spo2|чсс|пульс|температур[а-я]*|давлени[а-я]*|ад|чд|fio2|фио ?2)(?![а-яa-z0-9])/g, KNOWN = /^(?:(?:за|ре|пере)?инту|экстуб|перев[её]|сат|spo|чсс|темп|давлен|фио|fio|ад |чд )/;
+  function phrases(src) {
+    var out = [];
+    src.replace(CMP, function (all, a, pre, what, i) { var rest = src.slice(i + all.length).toLowerCase().replace(/ё/g, 'е'), go = rest.trim(); if (go && !/^[,;.]/.test(go) && !about(go, 0) && !KNOWN.test(go)) return all; return a + pre + (/^вс[её]$/i.test(what) ? what + ' так же' : what) + (go && !/^[,;.]/.test(go) ? ',' : ''); })
+      .split(/[;\n]+|,(?!\d)|[.!](?=\s|$)/).forEach(function (raw) {
+        for (raw = raw.trim(); raw;) {
+          var k = TODAY.exec(raw); if (k && !PAST.test(raw.slice(0, k.index))) k = null;
+          out.push(k ? raw.slice(0, k.index) : raw); raw = k ? raw.slice(k.index + k[0].length).trim() : '';
+        }
+      });
+    return out;
+  }
   function quick(f, text, ctx) {
     var src = String(text || '').trim(), out = { t: src, said: [], rest: [], undo: {} }; if (!src) return out;
     RULES_Q = RULES_Q || quickRules();
     var before = clone(f), sub = '', par = {}, pend = [], fresh = {}, say = function (s) { if (s && out.said.indexOf(s) < 0) out.said.push(s); };
     var at = function (path) { var k = path.split('.'), o = k.length > 1 ? (f[k[0]] = f[k[0]] || {}) : f; return [o, k[k.length - 1]]; }, sup = function () { return K.SUPPORT[(f.resp || {}).mode] || {}; };
     /* Запятая между цифрами — дробь: «36,8». */
-    src.split(/[;\n]+|,(?!\d)|[.!](?=\s|$)/).forEach(function (raw) {
-      raw = raw.trim(); var c = raw.toLowerCase().replace(/ё/g, 'е'), i = 0, hit = 0, left = 0, stop = DOUBT.test(c), keep = stop, late = []; if (!c) return;
+    var ago = null; /* о чём говорили в прошедшем времени: «вчера сатурация 85, сегодня 94» */
+    phrases(src).forEach(function (raw) {
+      var c = raw.toLowerCase().replace(/ё/g, 'е'), i = 0, hit = 0, left = 0, stop = DOUBT.test(c) || ENDS.test(c), keep = stop, late = [], then = ago, n0 = out.said.length, g0 = (out.gone || []).length; if (!c) return;
+      ago = null; if (PAST.test(c)) { ago = { v: '', s: '' }; c.replace(VNAME, function (m, v) { ago.v = v; }); for (var a0 = 0; a0 < c.length; a0++) if (!a0 || c[a0 - 1] === ' ') ago.s = about(c, a0) || (/^корм/.test(c.slice(a0)) ? 'feed' : '') || ago.s; }
+      if (!then || !new RegExp('^' + NOWADAYS + E).test(c)) then = null; else { if (then.v) c = c.replace(new RegExp('^' + NOWADAYS + '\\s+(?:уже\\s+)?(?=\\d)'), then.v + ' '); if (then.s) sub = then.s; }
       if (sub === '?') sub = '';
       if (!stop && (LABS.test(c) || INSTR.test(c)) && !/завтра|план|контрол|взя/.test(c)) { var kk = LABS.test(c) ? 'labs' : 'instr', had = String(f[kk] || '').trim(); f[kk] = had ? had.replace(/[.;,]+$/, '') + '; ' + raw : raw; say((kk === 'labs' ? 'анализы: ' : 'обследование: ') + raw); return; }
       var q = { ctx: ctx || {}, clause: c, own: '', keep: function () { keep = true; }, same: function () {}, inv: function () { return !!sup().invasive; }, about: function (s) { sub = q.own = s; },
         add: function (path, v) { var a = at(path); a[0][a[1]] = put(path, a[0][a[1]], v); fresh[path + v] = 1; say((path === 'reasons' ? 'за счет ' : path === 'urine.q' ? 'диурез ' : path === 'exam.skin' && /^с /.test(v) ? 'кожа ' : path === 'exam.ausc' && !/дыхани|хрип/.test(v) ? 'дыхание ' : path === 'exam.abd' && /^(напряж|болезн)/.test(v) ? 'живот ' : '') + v.replace(/ с ДН.*/, '')); },
         drop: function (path, vs) { var a = at(path), had = list(a[0][a[1]]), n0 = had.length; (vs || []).forEach(function (v) { if (had.indexOf(v) >= 0 && !fresh[path + v]) { had = had.filter(function (x) { return x !== v; }); a[0][a[1]] = had; out.gone = (out.gone || []).concat([v]); } }); return had.length < n0; }, now: function () { return (f.resp || {}).mode; },
         set: function (path, v, label) { var a = at(path); a[0][a[1]] = v; say(label); },
-        vital: function (k, v, lo, hi, label) { var n = +String(v).replace(',', '.'); if (!(n >= lo && n <= hi)) return false; q.set('vit.' + k, v, label + num(v)); },
+        vital: function (k, v, lo, hi, label) { if (/(^|\s)(ночью|утром|днем|вечером)(?![а-я])/.test(c.slice(0, i))) return false; var n = +String(v).replace(',', '.'); if (!(n >= lo && n <= hi)) return false; q.set('vit.' + k, v, label + num(v)); },
         param: function (k, v) { var n = +String(v).replace(',', '.'); if (k === 'fio2') { if (n > 0.2 && n <= 1) { n = Math.round(n * 100); v = String(n); } if (n < 21 || n > 100) return false; }
           par[k] = v; if ((sup().params || []).indexOf(k) < 0) { pend.push([k, raw]); return; } f.resp[k] = v; say(P_LABEL[k] + ' ' + num(v) + (k === 'fio2' ? '%' : '')); },
         mode: function (m) { var was = (f.resp || {}).mode, inv = q.inv(); if (m === 'ext' && was && was !== 'ext' && fresh.mode) return; if (m === 'ivl' && inv) return;
@@ -797,6 +817,7 @@ var NeoDiary = (function () {
           fresh.mode = 1; out.said = out.said.filter(function (s) { return s !== MODE_SHORT.ivl && s !== MODE_SHORT.ext; }); say(MODE_SHORT[m]);
           if (inv && !q.inv()) { q.drop('respExtra', RESP_EXTRA.slice(0, 1).concat(RESP_EXTRA.slice(2, 4))); if (f.lines) { delete f.lines.ett; delete f.lines.ettDepth; } } out.fit = true; },
         state: function (k, v, soft) { if (q.own && q.own !== 'state') return false; if (soft) out.soft = v; else late.push([k, v]); } };
+      if (then) q.own = then.s;
       while (i < c.length) {
         if (!/[а-яa-z0-9<>«"]/.test(c[i])) { i++; continue; }
         var end = 0, w = /[а-яa-z0-9]+(?:[.,\/-][а-яa-z0-9]+)*|./y; w.lastIndex = i; w = w.exec(c)[0];
@@ -812,7 +833,7 @@ var NeoDiary = (function () {
         i += end;
       }
       late.forEach(function (x) { if (left || stop) { keep = true; return; } f[x[0]] = x[1]; say(x[0] === 'sev' || x[1] === DYN[3] ? 'состояние ' + x[1] : x[1]); });
-      if (keep || left || !hit) out.rest.push(raw.replace(/[.\s]+$/, ''));
+      if (keep || left || !hit || then && out.said.length === n0 && (out.gone || []).length === g0) out.rest.push(raw.replace(/[.\s]+$/, ''));
     });
     pend.forEach(function (x) { if (((f.resp || {})[x[0]] == null || (sup().params || []).indexOf(x[0]) < 0) && out.rest.indexOf(x[1]) < 0) out.rest.push(x[1]); });
     /* «Всё так же» — «без динамики», только если в строке больше ничего не изменилось, кроме показателей. */
