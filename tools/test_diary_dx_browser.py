@@ -41,6 +41,7 @@ with sync_playwright() as pw:
     slot('12:00'); t = text()
     assert 'Кожные покровы бледные, конечности прохладные' in t and 'влажные хрипы' in t and 'Пупочный' not in t and 'клетчатка' not in t, t
     assert 'перенесён из записи 22.12.2026 08:30' in p.inner_text('.dy-form') and p.locator('[data-act=carry]').count() == 0
+    p.click('[data-act=wide]')
     p.click('input[data-dp="f.full"]'); assert 'Пупочный остаток' in text() and 'клетчатка' in text()
     p.click('input[data-dp="f.full"]'); assert 'Пупочный' not in text()
     # Диагноз изменился: замена осмотра по кнопке, показатели остаются.

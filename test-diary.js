@@ -197,5 +197,58 @@ t('фототерапия: только по отметке врача, пере
   const e = D.makeEntry('2026-12-22', '', at); D.prefill(e, D.newStore(), Object.assign({}, ctx, { dx: ['jaundice'] }));
   assert.ok(e.f.photo == null && !/фототерап/i.test(D.composeDiary(e, ctx, null)), 'диагноз «желтуха» сам фототерапию не ставит');
 });
+/* «Что изменилось» одной строкой. base — запись, перенесённая из прошлой: CPAP, осмотр по диагнозу РДС. */
+const QC = { ...ctx, dx: ['rds', 'preterm'], ga: 28, orders: [] };
+const qbase = (mode = 'cpap') => { const f = { resp: { mode, fio2: '30' } }; return Object.assign(f, D.clinic(QC, f, '2026-12-22T12:00', false), { carried: '2026-12-22T08:30' }); };
+const q = (text, mode, tune) => { const f = qbase(mode); if (tune) tune(f); const was = JSON.stringify(f), r = D.quick(f, text, QC), now = JSON.stringify({ ...f, quick: undefined }); return { f, r, same: was === now, said: r.said.join(' · '), rest: r.rest.join(' / ') }; };
+const skin = x => x.f.exam.skin[0];
+t('что изменилось: меняется только названное', () => {
+  let x = q('кожа бледная, мраморная'); assert.deepEqual(x.f.exam.skin.slice(0, 2), ['кожные покровы бледные', 'с мраморным рисунком']); assert.equal(x.rest, '');
+  const b = qbase(); for (const k of ['chest', 'ausc', 'heart', 'abd']) assert.deepEqual(x.f.exam[k], b.exam[k]); assert.deepEqual(x.f.resp, b.resp); assert.deepEqual(x.f.neuro, b.neuro);
+  x = q('заинтубировали, симв, фио2 0,4, пип 18, пеер 5, чд 40'); assert.deepEqual(x.f.resp, { mode: 'simv', fio2: '40', pip: '18', peep: '5', rate: '40' }); assert.equal(x.f.dn, 'III'); assert.ok(x.f.exam.ausc.includes('аппаратное') && !x.f.vit);
+  x = q('экстубировали на сипап, фио2 30', 'simv', f => { f.lines = { ett: '3', ettDepth: '8', via: ['ЦВК'] }; }); assert.deepEqual(x.f.resp, { mode: 'cpap', fio2: '30' }); assert.deepEqual(x.f.lines, { via: ['ЦВК'] }); assert.ok(!x.f.exam.ausc.includes('аппаратное')); assert.equal(x.f.dn, 'II');
+  x = q('чсс 140, сат 94, ад 60/32, т 36,8, чд 45'); assert.deepEqual(x.f.vit, { hr: '140', spo2: '94', bp: '60/32', t: '36,8', rr: '45' });
+  x = q('живот вздут, застойное по зонду, кормим по 10 мл каждые 3 часа'); assert.ok(x.f.exam.abd.includes('живот вздут') && !x.f.exam.abd.includes('не вздут')); assert.equal(x.f.feed.vol + '/' + x.f.feed.every, '10/3');
+  x = q('СРБ 12, НСГ: ВЖК 1 ст'); assert.equal(x.f.labs + '|' + x.f.instr, 'СРБ 12|НСГ: ВЖК 1 ст');
+  x = q('кожа бледная заинтубировали живот мягкий'); assert.ok(skin(x) === 'кожные покровы бледные' && x.f.resp.mode === 'ivl' && x.rest === '');
+  for (const [s, v] of [['все так же', D.DYN[0]], ['все по-прежнему', D.DYN[0]], ['без изменений', D.DYN[0]], ['стало хуже', D.DYN[2]], ['ребенок стабилен', D.DYN[3]], ['лучше', D.DYN[1]]]) { x = q(s); assert.equal(x.f.dyn, v, s); assert.equal(x.rest, '', s); }
+  assert.equal(q('кожа бледная, остальное без изменений').f.dyn, undefined);
+  for (const s of ['все так же, заинтубировали', 'все так же заинтубировали кожа бледная', 'без изменений, судороги в 14:20']) assert.equal(q(s).f.dyn, undefined, s);
+  assert.equal(q('все так же, чсс 140').f.dyn, D.DYN[0]); assert.equal(q('без динамики, кожа бледная').f.dyn, D.DYN[0]);
+});
+t('что изменилось: живая речь — порядок слов, «с … на …», диапазоны', () => {
+  for (const [s, m] of [['перевели с сипапа на ивл', 'ivl'], ['с сипапа перевели на канюли', 'o2'], ['сняли с сипапа на канюли', 'o2'], ['перевели с ивл симв на вчо', 'hfo'], ['самоэкстубировался, реинтубирован, симв', 'simv']]) { const x = q(s); assert.equal(x.f.resp.mode, m, s); assert.ok(!/CPAP|не указана/.test(x.said), s + ' → ' + x.said); }
+  for (const s of ['увеличили фио2 с 30 до 50', 'фио2 увеличили до 50', 'фио 2 50%', 'fio2 0,5']) assert.equal(q(s).f.resp.fio2, '50', s);
+  for (const s of ['сатурация 94-96', 'температура 36 и 8', 'диурез 2,5 мл/кг/ч', 'чсс 140-150', 'мраморность уменьшилась', 'мраморность кожи уменьшилась']) { const x = q(s); assert.ok(x.same, s + ' → ' + x.said); assert.equal(x.rest, s); }
+  let x = q('чсс 145 в минуту сатурация 95 процентов давление 55 на 30'); assert.deepEqual(x.f.vit, { hr: '145', spo2: '95', bp: '55/30' }); assert.equal(x.rest, '');
+  assert.equal(q('лампы убрали', 'cpap', f => { f.photo = true; }).f.photo, false); assert.ok(q('ивл продолжается', 'simv').same); assert.equal(q('кормление увеличили до 15 мл').f.feed.vol, '15');
+});
+t('что изменилось: режим и цифры, которых врач не назвал, не угадываются', () => {
+  const x = q('заинтубировали'), e = Object.assign(D.makeEntry('2026-12-22', '12:00'), { f: x.f }), s = D.composeDiary(e, QC, { f: qbase(), at: '2026-12-22T08:30' });
+  assert.deepEqual(x.f.resp, { mode: 'ivl' }); assert.match(s, /Проводится инвазивная ИВЛ в режиме ___ со следующими параметрами: ___\./); assert.match(s, /CPAP → ИВЛ\./);
+  const y = q('экстубировали', 'simv'); assert.deepEqual(y.f.resp, { mode: 'ext' }); assert.match(D.composeDiary(Object.assign(D.makeEntry('2026-12-22', '12:00'), { f: y.f }), QC, null), /Респираторная поддержка: ___\./);
+  assert.ok(!D.MODES.includes('ivl') && !D.MODES.includes('ext'));
+  for (const s2 of ['сат 940', 'т 368', 'фио2 5', 'чсс 5']) { const z = q(s2); assert.ok(z.same || !z.f.vit && z.f.resp.fio2 === '30', s2); assert.equal(z.rest, s2); }
+});
+t('что изменилось: отрицание, план, эпизод и чужое слово осмотр не меняют', () => {
+  for (const s of ['кожа не бледная', 'планируем экстубацию', 'готовим к экстубации', 'возможно заинтубируем', 'экстубация под вопросом', 'попытка экстубации не удалась', 'эпизоды апноэ с брадикардией до 80', 'сат падает до 70', 'желтый стул', 'моча красная', 'губы бледные', 'нарастает кислородозависимость',
+    'мекониальная аспирация', 'поставили периферическую канюлю', 'кровь из зонда', 'рвота желчью', 'лежит на животе', 'кал зеленый', 'переливали кровь', 'риск судорог', 'перед интубацией премедикация', 'вчера был цианоз', 'дыхание самостоятельное', 'физраствор по 10 мл', 'пип 18']) {
+    const x = q(s); assert.ok(x.same, s + ' → ' + x.said); assert.equal(x.rest, s); }
+  assert.ok(q('кормим по 10 мл, физраствор по 20 мл').f.feed.vol === '10'); assert.equal(q('дыхание жесткое, проводится терапия').f.exam.ausc.includes('дыхание проводится по всем полям равномерно'), true);
+  // «судороги» — свои слова врача, а «судорог нет» из осмотра уходит
+  const z = q('судороги в 14:20', 'cpap', f => { f.neuro.push('судорог нет'); }); assert.ok(!z.f.neuro.includes('судорог нет')); assert.equal(z.rest, 'судороги в 14:20');
+  // «прошло», «нет», «сняли» снимает находку, которая была
+  const sick = f => { f.exam.skin = ['кожные покровы бледные', 'с мраморным рисунком']; f.exam.heart.push('брадикардия'); f.neuro.push('тремор подбородка и конечностей'); };
+  for (const [s, k, v] of [['бледность прошла', 'skin', 'кожные покровы бледные'], ['мраморности нет', 'skin', 'с мраморным рисунком'], ['брадикардии нет', 'heart', 'брадикардия']]) { const x = q(s, 'cpap', sick); assert.ok(!x.f.exam[k].includes(v), s); assert.equal(x.rest, '', s); }
+  assert.ok(!q('нет тремора', 'cpap', sick).f.neuro.includes('тремор подбородка и конечностей')); assert.equal(q('сипап сняли').f.resp.mode, 'ext');
+});
+t('что изменилось: слова врача попадают в текст, «Отменить» возвращает прежнее', () => {
+  const x = q('стало хуже, кожа мраморная, заинтубировали в 14:20, подключили добутамин 5 мкг/кг/мин'), s = D.composeDiary(Object.assign(D.makeEntry('2026-12-22', '15:00'), { f: x.f }), QC, null);
+  assert.match(s, /с отрицательной динамикой/); assert.match(s, /гемодинамических нарушений/); assert.ok(!/гемодинамика стабильная/i.test(s)); assert.match(s, /Заинтубировали в 14:20\. Подключили добутамин 5 мкг\/кг\/мин\./);
+  const f = qbase('simv'); f.lines = { ett: '3', ettDepth: '8' }; const was = JSON.stringify(Object.entries(f).sort()); D.quick(f, 'экстубировали на сипап фио2 30, кожа бледная, чсс 150', QC); f.sev = 'крайне тяжелое'; D.unquick(f);
+  assert.equal(f.sev, 'крайне тяжелое'); f.sev = 'тяжелое'; delete f.vit; assert.equal(JSON.stringify(Object.entries(f).sort()), was);
+  const e = Object.assign(D.makeEntry('2026-12-22', '12:00'), { f: q('кожа бледная, рвота в 13:00').f }), n2 = D.makeEntry('2026-12-22', '15:00'); D.prefill(n2, { entries: [e] }, QC);
+  assert.equal(n2.f.exam.skin[0], 'кожные покровы бледные'); assert.ok(!n2.f.quick && !/рвота/i.test(D.composeDiary(n2, QC, e)), 'следующая запись продолжает находки, но не события');
+});
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);

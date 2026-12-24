@@ -45,6 +45,7 @@ with sync_playwright() as pw:
 
     # правка и сразу перемещение — запись уезжает с ребёнком, не остаётся на прежней койке
     p.click('[data-act="slot"][data-slot="12:00"]')
+    p.click('[data-act=wide]')  # повторная запись: осмотр свёрнут
     p.click('.dy-chip[data-ck="f.sev"][data-cv="средней тяжести"]')
     p.evaluate("moveBed('3','9')")
     p.wait_for_timeout(400)

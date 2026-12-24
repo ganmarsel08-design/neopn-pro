@@ -95,7 +95,7 @@ var NeoDiary = (function () {
   var RESP_EXTRA = ['с аппаратом синхронизирует', 'оксигенация достаточная', 'санация ЭТТ: мокрота слизистая, скудная', 'санация ЭТТ: мокрота гнойная', 'сохраняется кислородозависимость'];
 
   var MODES = ['none', 'o2', 'hfnc', 'cpap', 'bipap', 'nippv', 'simv', 'acv', 'vg', 'hfo'];
-  var MODE_SHORT = { none: 'Без поддержки', o2: 'О₂ канюли', hfnc: 'ВПНК', cpap: 'CPAP', bipap: 'BiPhasic', nippv: 'NIPPV', simv: 'ИВЛ SIMV', acv: 'ИВЛ A/C', vg: 'ИВЛ VG', hfo: 'ВЧИВЛ' };
+  var MODE_SHORT = { none: 'Без поддержки', o2: 'О₂ канюли', hfnc: 'ВПНК', cpap: 'CPAP', bipap: 'BiPhasic', nippv: 'NIPPV', simv: 'ИВЛ SIMV', acv: 'ИВЛ A/C', vg: 'ИВЛ VG', ivl: 'ИВЛ', ext: 'поддержка не указана', hfo: 'ВЧИВЛ' };
   function paramsText(r) {
     var k = K.SUPPORT[(r || {}).mode] || {}, p = r || {};
     return (k.params || []).filter(function (x) { return has(p[x]); }).map(function (x) { return K.PARAM_LABEL[x].replace('{v}', num(p[x])); }).join('; ').replace(/\.$/, '');
@@ -103,6 +103,7 @@ var NeoDiary = (function () {
   function respText(r, extra) {
     if (!r || !r.mode) return '';
     var k = K.SUPPORT[r.mode] || {}, prm = paramsText(r);
+    if (r.mode === 'ext') return 'Респираторная поддержка: ' + BLANK + '.' + (list(extra).length ? ' ' + sentence(extra) : '');
     if (r.mode === 'none') return 'Дыхание самостоятельное, без дотации кислорода.' + (list(extra).length ? ' ' + sentence(extra) : '');
     var missing = (k.params || []).filter(function (x) { return !has(r[x]) && (x === 'fio2' || x === 'peep' || x === 'pip' || x === 'map'); });
     return (k.invasive ? 'Проводится ' : 'Проводится респираторная поддержка – ') + k.name + (prm ? ' со следующими параметрами: ' + prm : ' со следующими параметрами: ' + BLANK) +
@@ -227,6 +228,7 @@ var NeoDiary = (function () {
       if (!a.length) return;
       /* «Кожные покровы бледные, кожные покровы иктеричные» → «Кожные покровы бледные, иктеричные». */
       a = a.map(function (s, i) { var m = /^(кожные покровы|видимые слизистые|тоны сердца|живот) /i.exec(s); return m && i && a.slice(0, i).some(function (q) { return q.toLowerCase().indexOf(m[0].toLowerCase()) === 0; }) ? s.slice(m[0].length) : s; });
+      if (g.id === 'abd' && /^(не вздут|напряжен|доступен|болезненный|запавший)/.test(a[0])) a[0] = 'живот ' + a[0];
       out.push(g.lead ? g.lead + ' ' + low(sentence(a)) : sentence(a));
     });
     return out.join(' ');
@@ -266,6 +268,7 @@ var NeoDiary = (function () {
       (list(f.hemo).length || has(f.hemoText)) ? sentence(list(f.hemo).concat(has(f.hemoText) ? [f.hemoText] : [])) : '', urineText(f, ctx, at), stoolText(f)].filter(has).join(' ');
     var dyn = f.useDynamics ? dynamics(prev, f) : [];
     var blocks = [head.join('\n'), body1.join(' ') + '\n' + main];
+    var own = quickRest(f); if (own.length) blocks.push(own.map(function (s) { return dot(cap(s)); }).join(' '));
     if (dyn.length) blocks.push('В сравнении с предыдущим осмотром: ' + dyn.join('; ') + '.');
     blocks.push(neuroText(f));
     blocks.push([linesText(f), full ? daysText(ctx, inv) : ''].filter(has).join(' '));
@@ -492,13 +495,13 @@ var NeoDiary = (function () {
      Программа предлагает типичную клинику, врач меняет то, что не сходится. Базовые фразы — из дневников автора
      (neo-oritn/pathway/engine.js, systemsText), отличия по диагнозам — из справочника K.DIAGNOSES и CLINIC ниже.
      Не заполняются никогда: показатели, анализы, диурез, стул, объёмы кормления, выполненные манипуляции, «назначения получает», план. */
-  var SKIN = { rose: 'кожные покровы розовые', pr: 'кожные покровы бледно-розовые', pale: 'кожные покровы бледные', ict: 'кожные покровы иктеричные', red: 'кожные покровы гиперемированы' };
+  var SKIN = { rose: 'кожные покровы розовые', pr: 'кожные покровы бледно-розовые', pale: 'кожные покровы бледные', ict: 'кожные покровы иктеричные', red: 'кожные покровы гиперемированы', grey: 'кожные покровы с серым оттенком' };
   var CHEST = 'обе половины симметрично участвуют в акте дыхания', CHEST_V = 'обе половины симметрично участвуют в акте аппаратного дыхания';
   var CRY = ['на осмотр и манипуляции реагирует эмоциональным плачем', 'на осмотр реагирует слабым плачем'], MOVE = 'на осмотр реагирует двигательной активностью';
   var EVEN = 'дыхание проводится по всем полям равномерно', RALES = ['выслушиваются крепитирующие хрипы', 'выслушиваются влажные хрипы', 'выслушиваются проводные хрипы'];
   /* Взаимоисключающие фразы: новая убирает прежнюю. Только то, что вместе не бывает. */
   var ONE_OF = [
-    [SKIN.rose, SKIN.pr, SKIN.pale, SKIN.red], [SKIN.ict, SKIN.rose], [SKIN.ict, SKIN.pr], [SKIN.ict, SKIN.red],
+    [SKIN.rose, SKIN.pr, SKIN.pale, SKIN.red], [SKIN.grey, SKIN.rose], [SKIN.grey, SKIN.pr], [SKIN.grey, SKIN.red], [SKIN.ict, SKIN.rose], [SKIN.ict, SKIN.pr], [SKIN.ict, SKIN.red],
     ['конечности теплые', 'конечности прохладные'], ['симптом «белого пятна» менее 3 сек', 'симптом «белого пятна» более 3 сек'], ['чистые от высыпаний', 'петехиальная сыпь'],
     ['подкожно-жировая клетчатка слабо развита, равномерно распределена', 'подкожно-жировая клетчатка развита умеренно, равномерно распределена'],
     ['видимые слизистые розовые, влажные, чистые', 'видимые слизистые бледные'], ['видимые слизистые розовые, влажные, чистые', 'видимые слизистые суховатые'],
@@ -647,6 +650,169 @@ var NeoDiary = (function () {
     if (t.feed && f.feed && !examBlank({ exam: { a: [f.feed.milk, f.feed.vol, f.feed.day] } })) delete t.feed;
     Object.assign(f, t); return true;
   }
+  /* ---------- «Что изменилось» одной строкой (просьба врача 24.12.2026) ----------
+     Врач пишет коротко, программа меняет в осмотре только названное. Чего не поняла или в чём не уверена (отрицание, план,
+     эпизод, лишние слова), вписывает в дневник словами врача. Режим и цифры, которых врач не назвал, не угадываются. */
+  var QE = '(?![.,]?\\d|\\s*[-–—]\\s*\\d|\\s+и\\s+\\d)', QN = '(\\d+(?:[.,]\\d+)?)' + QE, QI = '(\\d+)' + QE, QS = '\\s*(?:№|[-–—:=])?\\s*', QT = '(?:\\s+(?:увеличил~|повысил~|подня~|снизил~|уменьшил~))?(?:\\s*с\\s*\\d+(?:[.,]\\d+)?\\s*%?)?\\s*(?:[-–—:=]|до|на)?\\s*', QP = '(?:\\s*%|\\s*процент~)?';
+  /* «~» — любое окончание слова, пробел — любые пробелы; правило сверяется с начала слова. */
+  function qr(t) { return new RegExp('(?:' + t.replace(/~/g, '[а-яa-z]*').replace(/ /g, '\\s+') + ')(?![а-яa-z])', 'y'); }
+  var MARBLE = 'с мраморным рисунком', CYAN = ['с цианотичным оттенком', 'акроцианоз', 'периоральный цианоз'], CLEAN = 'чистые от высыпаний', EDEMA = 'отечный синдром';
+  var PULL = ['втяжение нижней апертуры грудной клетки', 'втяжение уступчивых мест грудной клетки'], MUSC = 'участие вспомогательной мускулатуры в акте дыхания';
+  var WEAK = ['ослабленное', 'дыхание ослаблено справа', 'дыхание ослаблено слева'], SOFT = 'живот мягкий', PALP = 'доступен поверхностной и глубокой пальпации', TENSE = 'напряжен', PAIN = 'болезненный при пальпации';
+  var TOL = ['в заданном объеме', 'усваивает'], ZOND = ['по ж/зонду патологического отделяемого нет', 'по ж/зонду застойное отделяемое', 'по ж/зонду геморрагическое отделяемое'], MURMUR = ['патологические шумы не выслушиваются', 'выслушивается систолический шум'];
+  var P_LABEL = { fio2: 'FiO₂', pip: 'PIP', peep: 'PEEP', map: 'MAP', flow: 'поток', ti: 'Ti', rate: 'ЧД аппарата', vt: 'Vt', amp: 'амплитуда', hz: 'частота, Гц' };
+  /* О чём идёт речь: «кожа … мраморная», «живот … мягкий». */
+  var ABOUT = [['skin', 'кож~|цвет~|покров~'], ['ppc', 'слизист~'], ['abd', 'живот~|животик~'], ['ausc', 'дыхани~|аускультативно|легки~|легких'], ['heart', 'тон|тоны|тонов|сердц~'], ['per', 'перистальтик~'], ['tone', 'тонус~'],
+    ['font', 'родничок|родничка|б\\.?\\s?р\\.?'], ['pup', 'зрачк~|зрачок'], ['stool', 'стул~'], ['sput', 'мокрот~|санаци~'], ['hemo', 'гемодинамик~'], ['state', 'состояни~|динамик~'], ['limb', 'конечност~|ручки|ножки'], ['refl', 'рефлекс~'],
+    ['urine', 'диурез~|моч~'], ['cry', 'крик~|плач~'], ['feed', 'кормлени~|питани~'], ['chest', 'грудн~(?: клетк~)?'], ['ett', 'этт|трубк~'], ['zond', 'зонд~|ж\\/зонд~'], ['other', 'остальн~(?: статус~)?']].map(function (a) { return [a[0], qr(a[1])]; });
+  /* Дальше в этой фразе программа ничего не меняет: отрицание, отмена, план, эпизод. */
+  var STOP = qr('не|ни|без|нет|отсутств~|отмен~|сня[лт]~|убра~|прекра~|закончи~|останов~|уменьш~|снизил~сь|прош[её]л|прошл~|исчез~|купир~|уш[её]л|ушл~|меньше|эпизод~|приступ~|периодич~|временами|иногда|однократн~|кратковременн~|планир~|возможн~|вероятн~|если|подозр~|угроз~|риск~|готов~|реша~|хоте~|хотим|надо|нужн~|необходим~|рекоменд~|завтра|вчера|ранее|раньше|был|была|было|были|перед|тенденци~|склонн~|исключ~|контрол~|после');
+  var DOUBT = /под вопрос|планирует|не удал|отказ|нельзя|противопоказ|\?|отлож|пока не|попытк/;
+  var UNDO = /^\s*(нет|не было|не отмеч|не выслуш|отсутств|прош|исчез|уш[её]л|ушл|купир|уменьш|разреш|спал|меньше|сня[лт]|убра|отмен)[а-я]*/, GONE = /^\s*(нет|не было|не отмеч|прош|исчез|уш[её]л|ушл|купир|разреш|спал|сня[лт]|убра|отмен)/, NOT = /^(не|нет|без|прош[её]л|прошл[а-я]*|исчез[а-я]*|уш[её]л|ушл[а-я]*)$/;
+  var FILL = qr('и|а|но|в|на|у|с|к|по|все|вс[её]|уже|сейчас|теперь|стал~|появил~|есть|отмечает~|также|тоже|ребенок|ребенка|он|она|переве~|перевод~|взял~|взят~|подключ~|поставил~|продолж~|более|менее|дали|начал~|проводит~|подня~|повысил~|увеличил~|снизил~|режим~|парамет~|выгляд~|мл|раз~|фоне');
+  /* Слова, после которых речь идёт о том же: «кожа к вечеру умеренно бледная». Любое другое незнакомое слово — уже о другом: «губы бледные». */
+  var SAME = /\d|о$|^(очень|слегка|чуть|крайне|более|ноч[а-я]*|утр[а-я]*|вечер[а-я]*|дн[её]м|час[а-я]*|смен[а-я]*)$/, ADJ = /(ая|яя|ый|ий|ое|ее|ые|ие|ой|ых|ую|ым|им|ен|на|ны)$/;
+  function quickRules() {
+    var R = [], on = function (t, fn, sub) { R.push([qr(t), fn, sub, fn.neg]); };
+    /* neg — «нет тремора», «бледность прошла», «сипап сняли»: снимается именно эта находка, если она была. */
+    var add = function (path, v, drop) { var fn = function (m, q) { q.drop(path, drop); q.add(path, v); }; fn.neg = function (q) { return q.drop(path, [v]); }; return fn; };
+    var sk = 'exam.skin', au = 'exam.ausc', ab = 'exam.abd', he = 'exam.heart', is = function () { var a = arguments; return function (s) { return [].indexOf.call(a, s) >= 0; }; }, but = is('', 'skin', 'state');
+    /* дыхание */
+    /* «с сипапа на канюли»: важен только новый режим */
+    on('(?:сня[лт]~ )?(?:с|со) (?:сипап~|cpap|впнк|канюл~|nippv|бифазик~|бипап~|симв|simv|вчо|вчивл|ивл)(?: симв| simv)?(?=\\s+(?:перевел~\\s+|переведен~\\s+)?на\\s)', function () {});
+    on('на (?:носов~ |назальн~ )?канюл~', function (m, q) { q.mode('o2'); });
+    on('самоэкстубир~|реинтубир~|переинтубир~', function (m, q) { q.keep(); if (/^реин/.test(m[0]) && !q.inv()) q.mode('ivl'); });
+    on('параметр~ (?:ивл )?(?:прежн~|те же|без изменений)', function (m, q) { q.same(); });
+    on('экстубир~|экстубац~|(?:сня[лт]~|отлуч~) (?:с|от) (?:аппарата )?ивл|(?:сня[лт]~|отлуч~) с (?:сипап~|cpap|впнк|канюл~|nippv|бифазик~|бипап~)', function (m, q) { q.mode('ext'); });
+    [['simv', 'p\\/?simv|simv|симв'], ['acv', '[aа]\\/[cс]'], ['vg', 'vg|объемн~ гарант~'], ['hfo', 'hfo|вчо(?: ивл)?|вчивл|вч ивл|высокочастотн~(?: осцилляторн~)?(?: ивл| вентиляц~)?'], ['cpap', 'сипап~|си-?пап~|cpap'],
+      ['bipap', 'бифазик~|biphasic|бипап~|bipap'], ['nippv', 'nippv|нипв|ниппв'], ['hfnc', 'впнк|hfnc|высокопоточн~(?: назальн~)?(?: канюл~| кислород~)?'], ['none', 'дыш~ сам(?:а|остоятельно)?|сам~ дыш~|самостоятельно~ дыхани~|без (?:респираторной )?поддержки|без (?:дотации )?кислорода']]
+      .forEach(function (a) { var fn = function (m, q) { q.mode(a[0]); }; if (a[0] !== 'none') fn.neg = function (q) { return q.now() === a[0] && (q.mode('ext'), true); }; on(a[1], fn); });
+    on('заинтубир~|интубир~|интубац~|ивл', function (m, q) { if (!q.inv()) q.mode('ivl'); else q.same(); });
+    [['fio2', '(?:fi\\s?o\\s?2?|фи\\s?о\\s?2?|кислород(?:а|ом|е)?|[оo]2)' + QT + QN + QP], ['pip', '(?:pip|пип|пик)' + QT + QN], ['peep', '(?:peep|пеер|пиип|пееп|пдкв)' + QT + QN], ['map', '(?:map|мап|мэп)' + QT + QN], ['flow', '(?:flow|поток)' + QT + QN], ['ti', 'ti' + QT + QN], ['vt', 'vt' + QT + QN],
+      ['amp', '(?:амплитуд~|амп)' + QT + QN], ['hz', '(?:частот~)?' + QT + QN + '\\s*(?:гц|герц~|hz)']].forEach(function (a) { on(a[1], function (m, q) { return q.param(a[0], m[1]); }); });
+    on('сохраняется кислородозависим~', add('respExtra', RESP_EXTRA[4])); on('(?:дотаци~ |на )кислород(?:а|е|ом)?(?: через (?:носов~ |назальн~ )?(?:канюл~|маск~))?(?: ' + QN + '\\s*%)?|на (?:носов~ |назальн~ )?канюлях|(?:носов~|назальн~) канюл~', function (m, q) { q.mode('o2'); if (m[1]) q.param('fio2', m[1]); });
+    on('не синхрон~', function (m, q) { q.drop('respExtra', ['с аппаратом синхронизирует']); q.keep(); });
+    on('(?:с аппаратом )?синхрон~(?: с аппаратом)?', add('respExtra', 'с аппаратом синхронизирует'));
+    on('(?:этт|(?:интубационн~ )?трубк~)' + QS + QN, function (m, q) { if (!(+m[1].replace(',', '.') >= 2 && +m[1].replace(',', '.') <= 5)) return false; q.set('lines.ett', m[1], 'ЭТТ № ' + num(m[1])); q.about('ett'); });
+    on('глубин~' + QS + QN + '(?:\\s*см)?', function (m, q) { q.set('lines.ettDepth', m[1], 'ЭТТ на глубине ' + num(m[1]) + ' см'); }, is('ett'));
+    /* показатели — только цифры врача */
+    on('(?:т|t|темп~)' + QS + QN + '(?:\\s*(?:°|град~))?', function (m, q) { return q.vital('t', m[1], 30, 43, 'Т '); });
+    on('(?:чсс|пульс~)' + QS + QI + '(?: в мин~)?', function (m, q) { return q.vital('hr', m[1], 30, 300, 'ЧСС '); });
+    on('(?:sat|сат|сатурац~|spo2|спо2)' + QS + QI + QP, function (m, q) { return q.vital('spo2', m[1], 20, 100, 'Sat '); });
+    on('(?:ад|давлени~)' + QS + '(\\d+\\s*(?:\\/|на)\\s*\\d+(?:\\s*\\(\\s*\\d+\\s*\\)|\\s*\\/\\s*\\d+)?)', function (m, q) { var bp = m[1].replace(/\s+/g, '').replace('на', '/'); q.set('vit.bp', bp, 'АД ' + bp); });
+    on('(?:чд|частота дыхания)' + QS + QI + '(?: в мин~)?', function (m, q) { return q.inv() ? q.param('rate', m[1]) : q.vital('rr', m[1], 10, 150, 'ЧД '); });
+    /* кожа и слизистые */
+    on('(?:нет|без|прош[её]л|уш[её]л|исчез) (?:акро)?цианоз~|(?:акро)?цианоз~ (?:нет|прош[её]л|уш[её]л|исчез)|порозовел~', function (m, q) { var d = q.drop(sk, CYAN.concat(SKIN.grey)); if (/^поро/.test(m[0])) { q.drop(sk, [MARBLE]); q.add(sk, SKIN.rose); } else if (!d) q.keep(); });
+    on('бледно-?\\s?розов~', add(sk, SKIN.pr, [MARBLE].concat(CYAN)), but); on('розов~', add(sk, SKIN.rose, [MARBLE].concat(CYAN)), but); on('бледн~|побледнел~', add(sk, SKIN.pale), but);
+    on('пожелтел~', add(sk, SKIN.ict)); on('иктерич~|желтушн~|желт~', add(sk, SKIN.ict), but); on('гиперемир~|красн~|покраснел~|багров~', add(sk, SKIN.red), but); on('сер(?:ый|ая|ое|ые|ого|ым)|посерел~|землист~', add(sk, SKIN.grey), but);
+    on('мрамор~', add(sk, MARBLE), but); on('акроцианоз~', add(sk, CYAN[1])); on('периоральн~ цианоз~|цианоз~ носогубн~(?: треугольник~)?', add(sk, CYAN[2])); on('цианоз~|цианотич~|синюшн~|посинел~|син(?:ий|яя|ие)', add(sk, CYAN[0]), but);
+    on('т[её]пл~', add(sk, 'конечности теплые'), is('limb', 'skin')); on('холодн~|прохладн~', add(sk, 'конечности прохладные'), is('limb', 'skin'));
+    on('(?:симптом~ )?(?:«|")?бел~ пятн~(?:»|")?' + QS + '(менее|более|меньше|больше|<|>)?\\s*(\\d+)(?:\\s*сек~)?', function (m, q) { var n = +m[2], w = m[1] || ''; if (n === 3 && !w || /менее|меньше|</.test(w) && n > 3 || /более|больше|>/.test(w) && n < 3) return false; q.add(sk, n > 3 || /более|больше|>/.test(w) ? 'симптом «белого пятна» более 3 сек' : 'симптом «белого пятна» менее 3 сек'); });
+    on('(?:нет|без) от[её]к~|от[её]к~ (?:нет|прошл~|сошл~|спал~)', function (m, q) { if (!q.drop(sk, [EDEMA])) q.keep(); }); on('от[её]к~|от[её]чн~(?: синдром~)?', add(sk, EDEMA));
+    on('петехи~(?: сыпь| высыпани~)?|сыпь петехиальн~', add(sk, 'петехиальная сыпь')); on('сыпи нет|без сыпи|высыпаний нет|без высыпаний|чист~ от высыпаний', add(sk, CLEAN)); on('сыпь|высыпани~', function (m, q) { q.drop(sk, [CLEAN]); q.keep(); });
+    on('розов~', add('exam.ppc', 'видимые слизистые розовые, влажные, чистые'), is('ppc')); on('бледн~', add('exam.ppc', 'видимые слизистые бледные'), is('ppc')); on('сух~', add('exam.ppc', 'видимые слизистые суховатые'), is('ppc'));
+    /* грудная клетка, лёгкие */
+    on('втяжени~ нет|без втяжени~|нет втяжени~', function (m, q) { if (!q.drop('exam.chest', PULL)) q.keep(); }); on('втяжени~ нижн~ апертур~(?: грудн~ клетк~)?', add('exam.chest', PULL[0])); on('втяжени~(?: уступчив~ мест~)?(?: грудн~ клетк~)?|втягива~(?: уступчив~ мест~)?', add('exam.chest', PULL[1]));
+    on('(?:участ~ )?вспомогательн~ мускулатур~', add('exam.chest', MUSC)); on('стона нет|без стона|не стонет', function (m, q) { if (!q.drop('exam.chest', ['экспираторный стон'])) q.keep(); }); on('(?:экспираторн~ )?стон|стонет|стонущ~', add('exam.chest', 'экспираторный стон'));
+    on('хрипов нет|нет хрипов|без хрипов|хрипы не выслушива~|хрипы прошли|хрипы исчезли', add(au, 'хрипов нет', RALES)); on('крепит~(?: хрип~)?|хрипы крепит~', add(au, RALES[0])); on('влажн~ хрип~|хрипы влажн~', add(au, RALES[1])); on('проводн~ хрип~|хрипы проводн~', add(au, RALES[2]));
+    on('хрип~', function (m, q) { q.drop(au, ['хрипов нет']); q.keep(); });
+    on('(?:дыхани~ )?ослаб~ (?:дыхани~ )?справа|справа (?:дыхани~ )?ослаб~', add(au, WEAK[1], WEAK)); on('(?:дыхани~ )?ослаб~ (?:дыхани~ )?слева|слева (?:дыхани~ )?ослаб~', add(au, WEAK[2], WEAK)); on('дыхани~ ослаб~|ослаб~ дыхани~', add(au, WEAK[0], WEAK)); on('ослаб~', add(au, WEAK[0], WEAK), is('ausc')); on('ж[её]стк~(?: дыхани~)?', add(au, 'жесткое'));
+    on('дыхани~ проводит~(?: равномерно)?(?: по всем полям| с обеих сторон)?(?: равномерно)?', add(au, EVEN, WEAK));
+    /* сердце, гемодинамика */
+    on('глух~', add(he, 'тоны сердца глухие'), is('heart')); on('приглуш~', add(he, 'тоны сердца приглушенные')); on('ясн~', add(he, 'тоны сердца ясные'), is('heart')); on('тахикарди~', add(he, 'тахикардия')); on('брадикарди~', add(he, 'брадикардия'));
+    on('шум~ нет|шум~ не выслуш~|без шумов', add(he, MURMUR[0])); on('систолическ~ шум~|шум~ систолическ~', add(he, MURMUR[1])); on('шум~', function (m, q) { q.drop(he, [MURMUR[0]]); q.keep(); }, is('', 'heart'));
+    on('гемодинамик~ нестабильн~|нестабильн~ гемодинамик~', add('hemo', HEMO[3], HEMO)); on('нестабильн~', add('hemo', HEMO[3], HEMO), is('hemo'));
+    on('гемодинамик~ стабильн~ на (?:фоне )?(?:инотроп~|д[оа][пф]амин~|добутамин~|милринон~)(?: терапи~| поддержк~)?', add('hemo', HEMO[1], HEMO)); on('гемодинамик~ стабильн~', function (m, q) { q.drop('hemo', HEMO); q.add('hemo', hemoOf(q.ctx)); });
+    on('(?:добутамин|д[оа][пф]амин|милринон|норадреналин|адреналин|инотроп|вазопрессор)~', function (m, q) { if (/отмен|сня[лт]|убра|прекра|закончи|останов/.test(q.clause)) q.drop('hemo', HEMO.slice(1, 3)); else { q.drop('hemo', HEMO.slice(0, 1)); q.add('reasons', 'гемодинамических нарушений'); } q.keep(); });
+    /* живот, кормление, стул, диурез */
+    on('мягк~', add(ab, SOFT, [TENSE]), is('abd', '')); on('не вздут~', add(ab, 'не вздут')); on('вздут~|вздул~', add(ab, 'живот вздут')); on('поддут~', function (m, q) { q.drop(ab, ['не вздут']); q.keep(); });
+    on('напряж[её]н~', add(ab, TENSE, [SOFT, PALP]), is('abd')); on('безболезнен~', function (m, q) { q.drop(ab, [PAIN]); }, is('abd')); on('болезнен~(?: при пальпации)?', add(ab, PAIN, [PALP]), is('abd'));
+    on('(?:перистальтик~ )?(?:не выслушива~|не слышн~)|перистальтики нет|нет перистальтики', add(ab, 'перистальтика не выслушивается'), is('per', '')); on('ослаб~|вял~', add(ab, 'перистальтика ослаблена'), is('per')); on('выслушива~|активн~|хорош~', add(ab, 'перистальтика выслушивается'), is('per'));
+    on('не корм~|голод~|энтеральн~ пауза|(?:сня[лт]~ с|отмен~) (?:энтеральн~ )?кормлени~|кормлени~ отмен~', function (m, q) { q.drop('feed.tol', TOL); q.set('feed.npo', true, 'не кормится'); });
+    on('(?:корм~|ест|получает|объем~ кормлени~)(?: (?:увеличил~|снизил~|уменьшил~))?(?: по| до)?' + QS + QN + '\\s*мл', function (m, q) { q.set('feed.npo', false); q.set('feed.vol', m[1], 'кормление по ' + num(m[1]) + ' мл'); q.about('feed'); }); on('по ' + QN + '\\s*мл', function (m, q) { q.set('feed.npo', false); q.set('feed.vol', m[1], 'кормление по ' + num(m[1]) + ' мл'); }, is('feed'));
+    on('каждые ' + QN + '\\s*ч~', function (m, q) { q.set('feed.every', m[1], 'каждые ' + num(m[1]) + ' ч'); }, is('feed'));
+    on('не усваив~', function (m, q) { q.drop('feed.tol', TOL); q.keep(); }); on('усваив~', function (m, q) { q.add('feed.tol', 'усваивает'); q.about('feed'); }); on('не срыгив~', add('feed.tol', 'не срыгивает')); on('срыгив~|срыгнул~', add('feed.tol', 'срыгивает')); on('застой~(?: отделяем~| содержим~)?', add('feed.tol', ZOND[1]));
+    on('стула (?:не было|нет)|нет стула|без стула', add('stool.q', 'стула не было')); on('(?:стул )?мекони(?:й|я|ем|и)', add('stool.q', 'стул меконий')); on('переходн~', add('stool.q', 'стул переходный'), is('stool')); on('стул с кровью|кровь в стуле|с (?:примесью )?крови', add('stool.q', 'стул с примесью крови', ['стула не было']), is('stool', '')); on('с (?:примесью )?слиз~', add('stool.q', 'стул с примесью слизи', ['стула не было']), is('stool'));
+    on('стул~?(?: был)?' + QS + QI + '\\s*раз~?', function (m, q) { q.drop('stool.q', ['стула не было']); q.set('stool.n', m[1], 'стул ' + m[1] + ' ' + plural(+m[1], 'раз', 'раза', 'раз')); });
+    on('диурез~' + QS + QN + '(?:\\s*мл)?(?: за ' + QN + '\\s*ч~)?(?!\\s*(?:мл)?\\s*\\/)', function (m, q) { q.set('urine.ml', m[1], 'диурез ' + num(m[1]) + ' мл' + (m[2] ? ' за ' + num(m[2]) + ' ч' : '')); if (m[2]) q.set('urine.h', m[2]); });
+    on('(?:диурез~ )?снижен~|снижен~ диурез~|олигури~', add('urine.q', 'снижен', ['свободный']), is('urine', 'x')); on('олигури~|диурез~ снижен~|диурез~ снизил~', add('urine.q', 'снижен', ['свободный'])); on('мочится(?: хорошо| достаточно| свободно)?|(?:адекватн~|свободн~) диурез~|диурез~ (?:адекватн~|достаточн~|свободн~)', add('urine.q', 'свободный', ['снижен']));
+    /* неврология */
+    on('судорог нет|нет судорог|без судорог|судороги купир~', add('neuro', 'судорог нет')); on('судорог~|судорож~', function (m, q) { q.drop('neuro', ['судорог нет']); q.keep(); });
+    on('угнет[её]н~|загруж~', add('neuro', 'угнетен')); on('вял(?:ый|ая|ое)', add('neuro', 'угнетен'), is('', 'state', 'skin')); on('актив(?:ен|на|ный|ная|нее|изировал~)', add('neuro', 'активен', LOW_NEURO.slice(0, 1)), is('', 'state', 'skin')); on('возбужд~', add('neuro', 'возбужден'));
+    on('седаци~|седирован~', add('neuro', 'на фоне седации', ['активен'])); on('(?:в )?сознани~', add('neuro', 'ребенок в сознании')); on('гипотони~|тонус~ сниж~', add('neuro', 'мышечная гипотония')); on('сниж~', add('neuro', 'мышечная гипотония'), is('tone')); on('дистони~', add('neuro', 'мышечная дистония')); on('удовлетворительн~|нормальн~', add('neuro', 'мышечный тонус удовлетворительный'), is('tone'));
+    on('гиподинами~', add('neuro', 'гиподинамия')); on('тремор~(?: подбородка)?(?: и конечностей| конечностей)?', add('neuro', 'тремор подбородка и конечностей')); on('не напряж[её]н~|спокоен', add('neuro', 'Б.р. 1,0х1,0 см, не напряжен'), is('font')); on('напряж[её]н~|выбухает', add('neuro', 'Б.р. напряжен'), is('font'));
+    on('вял~', add('neuro', 'реакция зрачков на свет вялая'), is('pup')); on('жив(?:ая|о)', add('neuro', 'реакция зрачков на свет живая'), is('pup')); on('громк~|эмоциональн~', add('neuro', CRY[0]), is('cry')); on('слаб~', add('neuro', CRY[1]), is('cry')); on('(?:громко|эмоционально) (?:кричит|плачет)|кричит', add('neuro', CRY[0])); on('слабо (?:кричит|плачет)|слаб~ (?:крик|плач)', add('neuro', CRY[1]));
+    /* условия */
+    on('(?:сня[лт]~ с|убра~|отмен~|закончи~|прекра~|без) (?:фототерап~|ламп~)|(?:фототерапи~|ламп~) (?:снят~|сняли|убра~|закончен~|отменен~|прекращен~)', function (m, q) { q.set('photo', false, 'фототерапия снята'); }); on('фототерапи~|под ламп~', function (m, q) { q.set('photo', true, 'фототерапия'); });
+    [['kuvez', 'кувез~|инкубатор~', 'кувез'], ['ors', 'орс|(?:под )?лучист~ тепл~', 'ОРС'], ['crib', 'кроватк~', 'кроватка']].forEach(function (a) { on(a[1], function (m, q) { q.set('env', a[0], a[2]); }); }); on('влажност~' + QT + '(\\d+)\\s*%?', function (m, q) { q.set('hum', m[1], 'влажность ' + m[1] + '%'); });
+    /* состояние и динамика */
+    on('крайне тяж~', function (m, q) { return q.state('sev', SEV[3]); }); on('средн~(?: степени)? тяж~', function (m, q) { return q.state('sev', SEV[1]); }); on('тяж[её]л(?:ое|ый|ая|о)', function (m, q) { return q.state('sev', SEV[2]); }); on('удовлетворительн~', function (m, q) { return q.state('sev', SEV[0]); }, is('', 'state'));
+    on('без (?:изменени~|динамики|перемен)|так\\s?же|по-?\\s?прежнему|прежн~|то же(?: самое)?|не изменил~|не меня~', function (m, q) { return q.own && q.own !== 'state' ? q.same() : q.state('dyn', DYN[0], /динамик/.test(m[0]) ? '' : 'rest'); }); on('стабил~', function (m, q) { return q.state('dyn', DYN[3]); });
+    on('хуже|ухудш~|отрицательн~|утяжел~|тяжелее', function (m, q) { return q.state('dyn', DYN[2]); }); on('лучше|улучш~|положительн~', function (m, q) { return q.state('dyn', DYN[1]); });
+    return R;
+  }
+  function about(c, i, full) { for (var a = 0; a < ABOUT.length; a++) { ABOUT[a][1].lastIndex = i; var b = ABOUT[a][1].exec(c); if (b) return full ? [ABOUT[a][0], b[0].length] : ABOUT[a][0]; } return full ? null : ''; }
+  function rule(R, c, i, sub) { if (R[2] && !R[2](sub)) return null; R[0].lastIndex = i; var m = R[0].exec(c); return m && m[0] ? m : null; }
+  var RULES_Q = null, LABS = /^(срб|crp|оак|кос|кщс|глюкоз|гликеми|сахар|гемоглобин|hb|нв |лейкоцит|тромбоцит|билирубин|лактат|ph|пкт|прокальцитонин|натри|кали[йя]|кальци|посев|бак)/, INSTR = /^(нсг|эхокг|эхо|рентген|r-?|узи|кт |мрт)/;
+  function quickRest(f) { var a = []; (f.quick || []).forEach(function (q) { (q.rest || []).forEach(function (s) { if (a.indexOf(s) < 0) a.push(s); }); }); return a; }
+  function quick(f, text, ctx) {
+    var src = String(text || '').trim(), out = { t: src, said: [], rest: [], undo: {} }; if (!src) return out;
+    RULES_Q = RULES_Q || quickRules();
+    var before = clone(f), sub = '', par = {}, pend = [], fresh = {}, say = function (s) { if (s && out.said.indexOf(s) < 0) out.said.push(s); };
+    var at = function (path) { var k = path.split('.'), o = k.length > 1 ? (f[k[0]] = f[k[0]] || {}) : f; return [o, k[k.length - 1]]; }, sup = function () { return K.SUPPORT[(f.resp || {}).mode] || {}; };
+    /* Запятая между цифрами — дробь: «36,8». */
+    src.split(/[;\n]+|,(?!\d)|[.!](?=\s|$)/).forEach(function (raw) {
+      raw = raw.trim(); var c = raw.toLowerCase().replace(/ё/g, 'е'), i = 0, hit = 0, left = 0, stop = DOUBT.test(c), keep = stop, late = []; if (!c) return;
+      if (sub === '?') sub = '';
+      if (!stop && (LABS.test(c) || INSTR.test(c)) && !/завтра|план|контрол|взя/.test(c)) { var kk = LABS.test(c) ? 'labs' : 'instr', had = String(f[kk] || '').trim(); f[kk] = had ? had.replace(/[.;,]+$/, '') + '; ' + raw : raw; say((kk === 'labs' ? 'анализы: ' : 'обследование: ') + raw); return; }
+      var q = { ctx: ctx || {}, clause: c, own: '', keep: function () { keep = true; }, same: function () {}, inv: function () { return !!sup().invasive; }, about: function (s) { sub = q.own = s; },
+        add: function (path, v) { var a = at(path); a[0][a[1]] = put(path, a[0][a[1]], v); fresh[path + v] = 1; say((path === 'reasons' ? 'за счет ' : path === 'urine.q' ? 'диурез ' : path === 'exam.skin' && /^с /.test(v) ? 'кожа ' : path === 'exam.ausc' && !/дыхани|хрип/.test(v) ? 'дыхание ' : path === 'exam.abd' && /^(напряж|болезн)/.test(v) ? 'живот ' : '') + v.replace(/ с ДН.*/, '')); },
+        drop: function (path, vs) { var a = at(path), had = list(a[0][a[1]]), n0 = had.length; (vs || []).forEach(function (v) { if (had.indexOf(v) >= 0 && !fresh[path + v]) { had = had.filter(function (x) { return x !== v; }); a[0][a[1]] = had; out.gone = (out.gone || []).concat([v]); } }); return had.length < n0; }, now: function () { return (f.resp || {}).mode; },
+        set: function (path, v, label) { var a = at(path); a[0][a[1]] = v; say(label); },
+        vital: function (k, v, lo, hi, label) { var n = +String(v).replace(',', '.'); if (!(n >= lo && n <= hi)) return false; q.set('vit.' + k, v, label + num(v)); },
+        param: function (k, v) { var n = +String(v).replace(',', '.'); if (k === 'fio2') { if (n > 0.2 && n <= 1) { n = Math.round(n * 100); v = String(n); } if (n < 21 || n > 100) return false; }
+          par[k] = v; if ((sup().params || []).indexOf(k) < 0) { pend.push([k, raw]); return; } f.resp[k] = v; say(P_LABEL[k] + ' ' + num(v) + (k === 'fio2' ? '%' : '')); },
+        mode: function (m) { var was = (f.resp || {}).mode, inv = q.inv(); if (m === 'ext' && was && was !== 'ext' && fresh.mode) return; if (m === 'ivl' && inv) return;
+          if (was !== m) { f.resp = { mode: m }; (K.SUPPORT[m].params || []).forEach(function (k) { if (par[k] != null) { f.resp[k] = par[k]; say(P_LABEL[k] + ' ' + num(par[k]) + (k === 'fio2' ? '%' : '')); } }); }
+          fresh.mode = 1; out.said = out.said.filter(function (s) { return s !== MODE_SHORT.ivl && s !== MODE_SHORT.ext; }); say(MODE_SHORT[m]);
+          if (inv && !q.inv()) { q.drop('respExtra', RESP_EXTRA.slice(0, 1).concat(RESP_EXTRA.slice(2, 4))); if (f.lines) { delete f.lines.ett; delete f.lines.ettDepth; } } out.fit = true; },
+        state: function (k, v, soft) { if (q.own && q.own !== 'state') return false; if (soft) out.soft = v; else late.push([k, v]); } };
+      while (i < c.length) {
+        if (!/[а-яa-z0-9<>«"]/.test(c[i])) { i++; continue; }
+        var end = 0, w = /[а-яa-z0-9]+(?:[.,\/-][а-яa-z0-9]+)*|./y; w.lastIndex = i; w = w.exec(c)[0];
+        /* «вялая перистальтика», «бледная кожа»: прилагательное относится к следующему слову, если о чём речь ещё не сказано. */
+        var cur = q.own || (ADJ.test(w) || !sub ? sub : '?'), next = ADJ.test(w) ? about(c, i + w.length + 1) : '', subs = next && !q.own ? [next] : next ? [cur, next] : [cur], m;
+        for (var z = 0; z < subs.length && !end && !stop; z++) for (var n = 0; n < RULES_Q.length && !end; n++) { var R = RULES_Q[n]; m = rule(R, c, i, subs[z]); if (!m) continue;
+          var tail = c.slice(i + m[0].length).replace(/^\s+(?:кожи|кожных покровов|конечностей)(?=\s)/, function (x) { return ' '.repeat(x.length); }), u = UNDO.exec(tail);
+          if (u) { if (GONE.test(tail) && R[3] && R[3](q)) { end = m[0].length + u[0].length; hit++; } else stop = keep = true; break; }
+          var mark = { said: out.said.slice(), gone: out.gone }; if (R[1](m, q) === false) { out.said = mark.said; out.gone = mark.gone; continue; } end = m[0].length; hit++; }
+        if (!end && !stop && NOT.test(w)) { var j = i + w.length; while (c[j] === ' ') j++; for (var y = 0; y < RULES_Q.length && !end; y++) { m = rule(RULES_Q[y], c, j, about(c, j + 1 + (/^[а-я]+/.exec(c.slice(j)) || [''])[0].length) || sub); if (m && RULES_Q[y][3] && RULES_Q[y][3](q)) { end = j - i + m[0].length; hit++; } } }
+        if (!end && !stop) { var b = about(c, i, true); if (b) { sub = q.own = b[0]; end = b[1]; } }
+        if (!end) { STOP.lastIndex = i; FILL.lastIndex = i; if (!stop && STOP.test(c)) { stop = keep = true; } else if (!FILL.test(c) || stop) { left++; if (!q.own && !SAME.test(w)) sub = '?'; } end = w.length; }
+        i += end;
+      }
+      late.forEach(function (x) { if (left || stop) { keep = true; return; } f[x[0]] = x[1]; say(x[0] === 'sev' || x[1] === DYN[3] ? 'состояние ' + x[1] : x[1]); });
+      if (keep || left || !hit) out.rest.push(raw.replace(/[.\s]+$/, ''));
+    });
+    pend.forEach(function (x) { if (((f.resp || {})[x[0]] == null || (sup().params || []).indexOf(x[0]) < 0) && out.rest.indexOf(x[1]) < 0) out.rest.push(x[1]); });
+    /* «Всё так же» — «без динамики», только если в строке больше ничего не изменилось, кроме показателей. */
+    if (out.soft && !out.rest.length && !(out.gone || []).length && out.said.every(function (v) { return /^(Т|ЧСС|Sat|АД|ЧД) /.test(v); })) { f.dyn = out.soft; out.said.unshift(out.soft); }
+    delete out.soft;
+    if (out.fit) { if (f.dn || list(f.reasons).some(function (r) { return /\{dn\}/.test(r); })) { var dn = f.dn; f.dnAuto = true; f.carried || f.auto ? fitSupport(f) : f.dn = supportOf(f).dn; if ((f.resp || {}).mode === 'ext') f.dn = dn; else if (f.dn && f.dn !== dn) say('ДН ' + f.dn); } else fitSupport(f); }
+    if (f.resp && JSON.stringify(f.resp) !== JSON.stringify(before.resp) || f.sev !== before.sev) f.useDynamics = true;
+    out.gone = (out.gone || []).filter(function (v, k, a) { return a.indexOf(v) === k && out.said.indexOf(v) < 0; });
+    /* Для «Отменить»: что было и что стало в каждом затронутом месте. */
+    var flat = function (o) { var r = {}; Object.keys(o).forEach(function (k) { if (k === 'quick') return; if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && k !== 'resp') Object.keys(o[k]).forEach(function (j) { r[k + '.' + j] = o[k][j]; }); else r[k] = o[k]; }); return r; }, A = flat(before), B = flat(f);
+    Object.keys(Object.assign({}, A, B)).forEach(function (k) { if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) out.undo[k] = [A[k] === undefined ? null : clone(A[k]), B[k] === undefined ? null : clone(B[k])]; });
+    delete out.fit; f.quick = (f.quick || []).concat([out]);
+    return out;
+  }
+  /* «Отменить»: возвращается прежнее, кроме того, что врач после этого поменял сам. */
+  function unquick(f) {
+    var q = (f.quick || []).slice(-1)[0]; if (!q) return f; f.quick = f.quick.slice(0, -1); if (!f.quick.length) delete f.quick;
+    Object.keys(q.undo || {}).forEach(function (k) { var p = k.split('.'), o = p.length > 1 ? (f[p[0]] = f[p[0]] || {}) : f, j = p[p.length - 1], now = o[j] === undefined ? null : o[j]; if (JSON.stringify(now) !== JSON.stringify(q.undo[k][1])) return; if (q.undo[k][0] === null) delete o[j]; else o[j] = clone(q.undo[k][0]); });
+    return f;
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function entryFor(store, shift, slot) { return (store.entries || []).filter(function (e) { return e.shift === shift && e.slot === slot && e.kind !== 'extra'; })[0] || null; }
   function prevEntry(store, at, id) { return (store.entries || []).filter(function (e) { return e.at < at && e.id !== id && e.f; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0] || null; }
@@ -672,7 +838,7 @@ var NeoDiary = (function () {
     dayOfLife: dayOfLife, pca: pca, ageText: ageText, durText: durText, paramsText: paramsText, respText: respText, ordersDiff: ordersDiff, dynamics: dynamics,
     weightAt: weightAt, composeDiary: composeDiary, composePrimary: composePrimary, composeProtocol: composeProtocol, composeEpicrisis: composeEpicrisis, protoTitle: protoTitle, epiTitle: epiTitle,
     dueEpicrises: dueEpicrises, diagnosisText: diagnosisText, newStore: newStore, adopt: adopt, entryFor: entryFor, prevEntry: prevEntry, makeEntry: makeEntry, carryFrom: carryFrom,
-    toggle: toggle, clinic: clinic, prefill: prefill, detail: detail, brief: brief, fitSupport: fitSupport, examBlank: examBlank, isFull: isFull, ONE_OF: ONE_OF, CLINIC: CLINIC,
+    toggle: toggle, quick: quick, unquick: unquick, clinic: clinic, prefill: prefill, detail: detail, brief: brief, fitSupport: fitSupport, examBlank: examBlank, isFull: isFull, ONE_OF: ONE_OF, CLINIC: CLINIC,
     confirm: confirm, reopen: reopen, uid: uid };
   return api;
 })();

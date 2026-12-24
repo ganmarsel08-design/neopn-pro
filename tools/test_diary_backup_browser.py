@@ -31,6 +31,7 @@ def kid(p, bed, name, card):
 def entry(p, slot, sev, confirm):
     p.evaluate("show('diary')")
     p.click(f'[data-act="slot"][data-slot="{slot}"]')
+    if p.locator('[data-ck="f.sev"]').count() == 0: p.click('[data-act=wide]')
     p.click(f'.dy-chip[data-ck="f.sev"][data-cv="{sev}"]')
     if confirm:
         p.click("#dy-confirm")

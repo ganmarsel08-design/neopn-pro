@@ -255,7 +255,10 @@
     simv:  { name: 'инвазивная ИВЛ в режиме P/SIMV', acc: 'инвазивную ИВЛ в режиме P/SIMV', invasive: true, params: ['fio2', 'pip', 'peep', 'map', 'rate', 'ti', 'ie'] },
     acv:   { name: 'инвазивная ИВЛ в режиме A/C', acc: 'инвазивную ИВЛ в режиме A/C', invasive: true, params: ['fio2', 'pip', 'peep', 'map', 'rate', 'ti'] },
     vg:    { name: 'инвазивная ИВЛ в режиме объемной гарантии (VG)', acc: 'инвазивную ИВЛ в режиме объемной гарантии (VG)', invasive: true, params: ['fio2', 'vt', 'peep', 'map', 'rate', 'ti'] },
-    hfo:   { name: 'высокочастотная осцилляторная ИВЛ (ВЧО ИВЛ)', acc: 'высокочастотную осцилляторную ИВЛ (ВЧО ИВЛ)', invasive: true, params: ['fio2', 'map', 'amp', 'hz'] }
+    hfo:   { name: 'высокочастотная осцилляторная ИВЛ (ВЧО ИВЛ)', acc: 'высокочастотную осцилляторную ИВЛ (ВЧО ИВЛ)', invasive: true, params: ['fio2', 'map', 'amp', 'hz'] },
+    /* Врач написал «заинтубировали» или «экстубировали» без режима: режим не угадывается, в тексте остаётся «___». */
+    ivl:   { name: 'инвазивная ИВЛ в режиме ___', acc: 'инвазивную ИВЛ в режиме ___', invasive: true, params: ['fio2', 'pip', 'peep', 'map', 'rate', 'ti'] },
+    ext:   { name: '___', acc: '___', invasive: false }
   };
   var PARAM_LABEL = { fio2: 'FiO₂ {v}%', pip: 'PIP {v} см.вод.ст.', peep: 'PEEP {v} см.вод.ст.', map: 'MAP {v} см.вод.ст.',
     flow: 'Flow {v} л/мин', ti: 'Ti {v} сек.', rate: 'ЧД {v} в мин.', ie: 'I:E {v}', vt: 'Vt {v} мл/кг', amp: 'амплитуда {v}', hz: 'частота {v} Гц' };

@@ -82,7 +82,7 @@ const neoLook=(()=>{
  // Размер ребёнка по массе: длина тела растёт как кубический корень из массы; 3500 г — во весь рисунок. Массы нет — обычный.
  const size=g=>g>=300&&g<=8000?+Math.min(1,Math.max(.5,Math.cbrt(g/3500))).toFixed(3):1;
  // Режим из дневника → что нарисовать. Нет данных или дышит сам — рисунок прежний.
- const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
+ const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',ivl:'ivl',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
  // Запись дневника и дата начала ИВЛ из карты: верим более поздней; в один день — записи, у неё есть время.
  function support(entry,ivl){
   if(ivl&&!(entry&&entry.mode&&entry.at.slice(0,10)>=ivl))return {kind:'ivl',from:ivl};

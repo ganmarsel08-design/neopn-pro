@@ -146,4 +146,16 @@ for (let i = 0; i < 4000; i++) {
 // Без диагноза и без прошлой записи ничего не подставляется; запись старше прошлой смены не переносится.
 { const e = D.makeEntry('2026-12-14', '08:30'), old = D.makeEntry('2026-12-11', '08:30'); old.f.sev = 'тяжелое';
   assert.ok(!D.prefill(e, { entries: [old] }, { ...ctx0, dx: [] }) && !Object.keys(e.f).length); }
+/* «Что изменилось»: случайные строки. Каждая цифра в понятом есть у врача, «Отменить» возвращает всё, непонятое не теряется. */
+{ const W = 'кожа живот дыхание слизистые стул моча родничок тонус перистальтика зрачки тоны бледная мраморная желтый мягкий вздут напряжен вялая ослаблено жесткое глухие не нет без прошла сняли отменили планируем эпизод заинтубировали экстубировали сипап ивл симв вчо фио2 40 пип 18 пеер 5 чсс 150 сат 94 т 37,2 ад 60/32 кормим по 10 мл хуже лучше стабильно тяжелый судороги хрипы влажные цианоз кровь рвота губы ночью умеренно после и а'.split(' ');
+  const c = { ...ctx0, dx: ['rds', 'preterm'] }, sorted = f => JSON.stringify(Object.entries(f).filter(([, v]) => !(v && typeof v === 'object' && !Object.keys(v).length)).sort());
+  for (let i = 0; i < 4000; i++) {
+    const f = { resp: { mode: pick(D.MODES) } }; Object.assign(f, D.clinic(c, f, '2026-12-14T12:00', rnd() < 0.3), { carried: '2026-12-14T08:30' }); const was = sorted(f);
+    const text = Array.from({ length: 1 + Math.floor(rnd() * 9) }, () => pick(W) + (rnd() < 0.3 ? ',' : '')).join(' '), r = D.quick(f, text, c), said = r.said.filter(x => !/белого пятна|Б\.р\./.test(x)).join(' ');
+    for (const d of (said.replace(/SpO2|FiO₂/g, '').match(/\d+(?:,\d+)?/g) || [])) assert.ok(text.includes(d), text + ' → ' + said);
+    for (const s of r.rest) assert.ok(text.includes(s), text);
+    for (const [k, v] of Object.entries(f.exam)) for (const x of v) assert.ok(!v.some(y => y !== x && D.ONE_OF.some(g => g.includes(x) && g.includes(y))), text + ' → ' + k + ': ' + v);
+    const t2 = D.composeDiary(Object.assign(D.makeEntry('2026-12-14', '12:00'), { f }), c, null); assert.ok(!/undefined|NaN|null|\[object/.test(t2), text); for (const s of r.rest) assert.ok(norm(t2).includes(norm(s)), text);
+    D.unquick(f); assert.equal(sorted(f), was, text); n++;
+  } }
 console.log(n + ' random fills passed');
