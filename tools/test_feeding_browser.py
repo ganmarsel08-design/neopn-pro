@@ -104,7 +104,11 @@ with sync_playwright() as pw:
  shut=ev("JSON.stringify([printOk,sheetReady,prnBlocks()])")
  p.fill('#enteral','100');assert not p.locator(FEED).count() and ev("JSON.stringify([printOk,sheetReady,prnBlocks()])")==shut,'предупреждение не закрывает печать'
  p.fill('#enteral','200');p.fill('#admit','14:20');assert not p.locator(FEED).count();p.fill('#admit','')
- p.fill('#card','К-другой');assert not p.locator(FEED).count();p.fill('#card','К-7');assert p.locator(FEED).count()==1
+ p.fill('#name','Другая');assert not p.locator(FEED).count();p.fill('#name','Синтетика 7');assert p.locator(FEED).count()==1
+ # Исправили № карты: прошлые дни и история массы на месте, предупреждение не пропадает.
+ kept="()=>JSON.stringify([daysGet('7').card,Object.values(daysGet('7').days).map(q=>q.f.card),Object.keys(histGet('7').days).length])"
+ p.fill('#card','К-');ev('bedSave()');p.fill('#card','К-8');ev('bedSave()');p.wait_for_timeout(100)
+ assert p.evaluate(kept)=='["К-8",["К-8","К-8"],2]',p.evaluate(kept);assert p.locator(FEED).count()==1
  # Новый пациент — снова каждые 3 часа.
  ev("clearAll()");assert labels(p)==THREE and ev('feedEvery')==3
  # Телефон: сетка по 4 в ряд, ничего не выходит за край, кнопки под палец.

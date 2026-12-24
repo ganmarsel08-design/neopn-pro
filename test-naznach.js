@@ -138,6 +138,7 @@ function run(test) {
     let h = rec(null, '2026-12-10', '1400', '120');
     h = rec(h, '2026-12-10', '1410', '130');   // тот же день — перезапись
     assert.equal(JSON.stringify(h.days['2026-12-10']), JSON.stringify({ w: 1410, t: 130 }));
+    assert.equal(Object.keys(cx.histNext(JSON.parse(JSON.stringify(h)), { f: { weight: '1420', total: '130', card: '78' } }, '2026-12-11', true).days).length, 2, 'исправленный № карты историю не стирает');
     h = rec(h, '2026-12-11', '', '');           // пустой ввод — дня нет
     assert.equal(Object.keys(h.days).length, 1);
     assert.equal(cx.histHtml(rec(h, '2026-12-11', '1390', '140'), 1500), '');   // 2 дня — квартирант, графика нет
@@ -185,7 +186,7 @@ function run(test) {
 
   test('дни койки: каждый день хранится отдельно, прошлый день правится и удаляется, новый № карты начинает архив заново', () => {
     const ui = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8'), vm = require('node:vm');
-    const src = ['daysGet', 'daysNext', 'daysPut', 'daysRec'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |const |\\$\\()'))[0]).join('\n');
+    const src = ['sameBaby', 'cardFix', 'daysGet', 'daysNext', 'daysPut', 'daysRec'].map((k) => ui.match(new RegExp('function ' + k + '\\([^]*?\\n(?=function |const |\\$\\()'))[0]).join('\n');
     const mem = {}, cx = { keepNightSheet: require('./network/rollover.cjs').keepNightSheet, DAYS_MAX: 3, daysKey: (b) => 'neopn.days.' + b, localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v) }, removeItem: (k) => { delete mem[k] } } };
     vm.runInNewContext(src + ';this.daysGet=daysGet;this.daysRec=daysRec;this.daysNext=daysNext', cx);
     const x = (day, w, card = '77', naz = {}) => ({ day, f: { card, weight: w }, naz, inf: [] });
@@ -204,6 +205,19 @@ function run(test) {
     assert.deepEqual(Object.keys(cx.daysGet('5').days).sort(), ['2026-12-02', '2026-12-03', '2026-12-04']);
     // другой ребёнок на койке (новый № карты): архив заново
     cx.daysRec('5', x('2026-12-05', '2100', '99'), '2026-12-05', false); assert.deepEqual(Object.keys(cx.daysGet('5').days), ['2026-12-05']); assert.equal(cx.daysGet('5').card, '99');
+    // исправили № карты у того же ребёнка (фамилия, дата и масса при рождении те же): дни остаются и получают новый номер
+    const kid = (day, card, f = {}, q = {}) => ({ day, f: { card, name: 'Синтетика', bd: '2026-12-10', bw: '1000', ...f }, ...q });
+    const base = () => { delete mem['neopn.days.6']; cx.daysRec('6', kid('2026-12-11', '12345', {}, { manual: [{ key: 'm', sig: 'доза|12345|синтетика|2026-12-10', pt: '12345|синтетика|2026-12-10' }] }), '2026-12-11', false); cx.daysRec('6', kid('2026-12-12', '12345'), '2026-12-12', false); };
+    base(); for (const c of ['1234', '', '12346']) cx.daysRec('6', kid('2026-12-12', c), '2026-12-12', false);
+    const fixed = cx.daysGet('6');
+    assert.deepEqual(Object.keys(fixed.days).sort(), ['2026-12-11', '2026-12-12']); assert.equal(fixed.card, '12346');
+    assert.equal(fixed.days['2026-12-11'].f.card, '12346');
+    assert.deepEqual({ ...fixed.days['2026-12-11'].manual[0] }, { key: 'm', sig: 'доза|12346|синтетика|2026-12-10', pt: '12346|синтетика|2026-12-10' });
+    // двойня с той же фамилией, другая фамилия, неполные данные: это другой ребёнок, архив заново
+    for (const f of [{ bw: '1200' }, { name: 'Другая' }, { bd: '2026-12-09' }, { bw: '' }]) { base(); cx.daysRec('6', kid('2026-12-12', '99', f), '2026-12-12', false); assert.deepEqual(Object.keys(cx.daysGet('6').days), ['2026-12-12']); }
+    // фамилию вписали поверх прежнего ребёнка и сразу сменили № карты: чужие дни не остаются
+    base(); cx.daysRec('6', kid('2026-12-12', '12345', { name: 'Другая' }), '2026-12-12', false); cx.daysRec('6', kid('2026-12-12', '99', { name: 'Другая' }), '2026-12-12', false);
+    assert.deepEqual(Object.keys(cx.daysGet('6').days), ['2026-12-12']);
     // интерфейс: выбор дня, удаление, правки прошлого дня не трогают сегодняшнюю запись и сводку смены
     assert.match(ui, /<label>День <select id="bedday"/); assert.match(ui, /<button id="daydel" aria-label="Удалить этот день"[^>]*type="button" hidden><span class="wide-only">Удалить этот день<\/span><svg class="phone-only"/);
     assert.match(ui, /if\(!bedView\)\{if\(e\)localStorage\.removeItem\(bedKey\(bedCur\)\);else localStorage\.setItem\(bedKey\(bedCur\),JSON\.stringify\(x\)\)\}daysRec\(bedCur,x,x\.day,e\)/);

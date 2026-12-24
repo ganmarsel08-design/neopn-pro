@@ -2186,13 +2186,14 @@ function bedSave(atomic=false){
  const x=bedCollect(),e=bedEmpty(x);
  if(loadedBed?.b===bedCur&&loadedBed.values===bedValues(x))return true;
  if(!bedView&&bedGet(bedCur)?.day>x.day){bedInfo('Новая смена уже открыта в другой вкладке. Сверьте ввод.');return false}
+ const was=daysGet(bedCur),same=sameBaby(was,x,x.day),fixed=same&&was.card&&x.f.card&&was.card!==String(x.f.card).trim();
  try{
   if(atomic===true){
    // Сверка и запись листа одного дня должны сохраняться вместе.
    const archive=daysNext(daysGet(bedCur),x,x.day,e);
    replaceBundles({[bedCur]:[e?null:JSON.stringify(x),Object.keys(archive.days).length?JSON.stringify(archive):null,localStorage.getItem(histKey(bedCur))]});
   }else{if(bedView&&bedGet(bedCur)?.day===bedView&&!e)localStorage.setItem(bedKey(bedCur),JSON.stringify(x));if(!bedView){if(e)localStorage.removeItem(bedKey(bedCur));else localStorage.setItem(bedKey(bedCur),JSON.stringify(x))}daysRec(bedCur,x,x.day,e)}
- }catch(er){$('bedinfo').classList.remove('routine');$('bedinfo').textContent='Этот браузер не даёт сохранять — данные не запомнятся.';return false}histRec(bedCur,x,x.day);histRender();dayOpts();loadedBed={b:bedCur,values:bedValues(x)};return true}
+ }catch(er){$('bedinfo').classList.remove('routine');$('bedinfo').textContent='Этот браузер не даёт сохранять — данные не запомнятся.';return false}histRec(bedCur,x,x.day,same);histRender();dayOpts();loadedBed={b:bedCur,values:bedValues(x)};if(fixed)setTimeout(render,0);return true}
 const bedDays=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 function bedApply(x,past){const old=!past&&x.day<today(),next=old&&addDate(x.day,1)===today(),short=next&&x.admitTime&&x.admitTime!=='09:00';
  carryFrom=old?x.day:x.carryFrom||'';
@@ -2235,9 +2236,14 @@ const bedQ=()=>{if(bedBusy||!bedCur)return;clearTimeout(bedT);bedT=setTimeout(be
 for(const event of ['input','change'])document.addEventListener(event,e=>{if(!e.target.closest('dialog,.round-date,#mobile-cards'))bedQ()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-infx],[data-infp],#addinf'))bedQ()});
 window.addEventListener('pagehide',()=>{if(bedCur){clearTimeout(bedT);bedSave()}});
 // ── Дни койки (13.12.2026, просьба врача): каждый день хранится отдельно, до DAYS_MAX дней. Можно открыть прошлый день, исправить, дополнить или удалить его;
-// правки прошлого дня пишутся только в этот день, сегодняшний ввод и сводка смены не меняются. Новый № карты начинает архив заново (как история массы).
+// правки прошлого дня пишутся только в этот день, сегодняшний ввод и сводка смены не меняются. Другой ребёнок (новый № карты) начинает архив заново (как история массы); исправленный № карты — нет.
 function daysGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(daysKey(b))||'null')}catch(e){return null}}
-function daysNext(a,x,day,empty){const card=String((x&&x.f||{}).card||'').trim();if(a&&a.card&&card&&a.card!==card)a=null;a=a||{v:1,card,days:{}};if(card)a.card=card;
+// Исправили № карты: фамилия, дата и масса при рождении те же, что в соседнем листе. Двойня отличается массой при рождении.
+function sameBaby(a,x,day){const id=q=>['name','bd','bw'].map(k=>String(q?.f?.[k]??'').trim().toLowerCase()),me=id(x),k=Object.keys(a?.days||{}).filter(d=>d!==day).sort().pop();
+ return !!k&&me.every(Boolean)&&id(a.days[k]).join('|')===me.join('|')}
+function cardFix(a,card){const old=a.card;for(const set of [a.days,a.nights])for(const q of Object.values(set||{}))if(q?.f&&String(q.f.card??'').trim()===old){q.f.card=card;
+  const pt=c=>[c,q.f.name,q.f.bd].map(v=>String(v??'').trim().toLowerCase()).join('|');for(const o of [...(q.manual||[]),...(q.advanced||[])])if(o?.pt===pt(old)){o.pt=pt(card);if(o.sig?.endsWith('|'+pt(old)))o.sig=o.sig.slice(0,-pt(old).length)+o.pt}}}
+function daysNext(a,x,day,empty){const card=String((x&&x.f||{}).card||'').trim();if(a&&a.card&&card&&a.card!==card){if(sameBaby(a,x,day))cardFix(a,card);else a=null}a=a||{v:1,card,days:{}};if(card)a.card=card;
  if(empty)delete a.days[day];else{keepNightSheet(a,day,x);a.days[day]=x}const ks=Object.keys(a.days).sort();for(const k of ks.slice(0,Math.max(0,ks.length-DAYS_MAX)))delete a.days[k];return a}
 function daysPut(b,a){if(a&&Object.keys(a.days).length)localStorage.setItem(daysKey(b),JSON.stringify(a));else localStorage.removeItem(daysKey(b))}
 function daysRec(b,x,day,empty){daysPut(b,daysNext(daysGet(b),x,day,empty))}
@@ -2260,8 +2266,8 @@ $('daydel').onclick=()=>{const b=bedCur;if(!b)return;const day=bedView||today(),
 const HIST_MIN=3,HIST_MAX=60,histKey=b=>'neopn.hist.'+b;
 function histGet(b){if(!b)return null;try{return JSON.parse(localStorage.getItem(histKey(b))||'null')}catch(e){return null}}
 // Масса, перенесённая с прошлой смены, не записывается как измерение этого дня.
-function histNext(h,x,day){const f=x.f||{},w=x.weightFrom?0:n(f.weight),t=n(f.total),card=String(f.card||'').trim();
- if(h&&h.card&&card&&h.card!==card)h=null;h=h||{v:1,card,days:{}};if(card)h.card=card;if(!(w>0||t>0))return h;
+function histNext(h,x,day,same){const f=x.f||{},w=x.weightFrom?0:n(f.weight),t=n(f.total),card=String(f.card||'').trim();
+ if(h&&h.card&&card&&h.card!==card&&!same)h=null;h=h||{v:1,card,days:{}};if(card)h.card=card;if(!(w>0||t>0))return h;
  h.days[day]={w:w>0?w:null,t:t>0?t:null};const ks=Object.keys(h.days).sort();for(const k of ks.slice(0,Math.max(0,ks.length-HIST_MAX)))delete h.days[k];return h}
 // Масса из последнего сохранённого дня до открытого (не старше недели): для проверки опечатки в массе сегодня.
 function prevWeight(){const h=bedCur?histGet(bedCur):null,day=bedView||today();if(!h?.days||h.card!==$('card').value.trim())return null;
@@ -2269,7 +2275,7 @@ function prevWeight(){const h=bedCur?histGet(bedCur):null,day=bedView||today();i
 // Энтерально за вчера: только тот же ребёнок и только полные сутки оба дня, иначе объёмы не сравнить.
 function prevFeed(o){const full=t=>!t||t==='09:00';if(!bedCur||!full(o.admitTime))return null;
  const y=addDate(bedView||today(),-1),q=ownSheets(daysGet(bedCur),y,{card:$('card').value,name:$('name').value,bd:$('bd').value}).at(-1);return q&&q[0]===y&&full(q[1].admitTime)?numStrict(q[1].f.enteral)??null:null}
-function histRec(b,x,day){if(!b)return;try{const h=histNext(histGet(b),x,day||today());if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
+function histRec(b,x,day,same){if(!b)return;try{const h=histNext(histGet(b),x,day||today(),same);if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
 function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[0].d,d1=pts[pts.length-1].d,span=Math.max(1,d1-d0);
  let lo=Math.min(...pts.map(p=>p.v),ref>0?ref:Infinity),hi=Math.max(...pts.map(p=>p.v),ref>0?ref:-Infinity);const pad=(hi-lo)*0.12||Math.max(1,hi*0.05);lo-=pad;hi+=pad;
  const X=d=>L+(d-d0)/span*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),fv=v=>(Math.round(v*10**dec)/10**dec).toString().replace('.',','),dm=s=>s.split('-').reverse().slice(0,2).join('.');
