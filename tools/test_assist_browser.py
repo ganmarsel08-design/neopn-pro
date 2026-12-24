@@ -20,12 +20,17 @@ def refused(job, out):
 with tempfile.TemporaryDirectory() as t:
     out = Path(t) / 'a'; r = run(JOB, out, PAGE, CH, NOW); one = (out / 'pervichnyj-osmotr.txt').read_text()
     # 80 мл/кг × 1,49 кг = 119,2 мл; дозы и кратность — из схемы самой программы.
-    assert r['расчёт'] == {'в/в, мл': 119.2, 'энтерально, мл': 0, 'белок, г/кг': 2, 'жиры, г/кг': 1, 'СУГ, мг/кг/мин': 3.6} and r['лист'] == 'готов' and not r['не названо'] and 'ошибки программы' not in r, r
+    assert r['расчёт'] == {'в/в, мл': 119.2, 'энтерально, мл': 0, 'белок, г/кг': 2, 'жиры, г/кг': 1, 'СУГ, мг/кг/мин': 3.6} and r['лист'] == 'готов' and not r['не названо'] and not r['НЕ СОШЛОСЬ'] and 'ошибки программы' not in r, r
     assert [x.split(' · ')[0] for x in r['препараты']] == ['Ампициллин', 'Гентамицин'] and (out / 'list-naznachenij.pdf').read_bytes()[:4] == b'%PDF'
     assert 'CPAP' in one and 'ЧСС – 148' in one and 'Sat ___' in one.replace('Sat – ___', 'Sat ___') and '5/7' in one and 'Гентамицин' in one, one
     # Следующая фраза продолжает того же ребёнка: меняется только названное.
     r = run({'bed': '5', 'off': ['genta'], 'diary': [{'slot': '12:00', 'say': 'заинтубировали, симв, кожа бледная'}]}, out, PAGE, CH, NOW); two = (out / 'dnevnik-12-00.txt').read_text()
     assert r['карта']['weight'] == '1490' and [x.split(' · ')[0] for x in r['препараты']] == ['Ампициллин'] and 'SIMV' in two and 'Кожные покровы бледные' in two and 'ЧСС – ___' in two, (r, two)
+    assert 'другой ребёнок' in refused({'bed': '5', 'card': {'bd': '2026-12-20', 'weight': '900'}}, out)
+    # Инотроп: доза названа — скорость считает программа, препарат стоит на листе и в дневнике. Чего нет на листе, о том сказано.
+    r = run({'bed': '5', 'ino': {'dopa': 5}, 'naz': ['vanco'], 'diary': [{'slot': '12:00'}]}, out, PAGE, CH, NOW); dopa = next(x for x in r['препараты'] if x.startswith('Допамин'))
+    assert len(r['НЕ СОШЛОСЬ']) == 1 and 'Ванкомицин' in r['НЕ СОШЛОСЬ'][0] and 'мл/ч' in dopa and 'допамин' in r['тексты']['dnevnik-12-00']['проверьте'], r
+    r = run({'bed': '5', 'off': ['dopa', 'vanco']}, out, PAGE, CH, NOW); assert not r['НЕ СОШЛОСЬ'] and [x.split(' · ')[0] for x in r['препараты']] == ['Ампициллин'], r
     # Не названо — пусто и сказано об этом; лист не печатается, и прошлый не остаётся.
     r = run({'bed': '6', 'card': {'bw': '900'}}, out, PAGE, CH, NOW); assert 'ФПЖ' in r['не названо'] and 'масса сегодня' in r['не названо'] and r['лист'].startswith('закрыт') and not (out / 'list-naznachenij.pdf').exists(), r
     assert 'Не понял' in refused({'bed': '5', 'card': {'вес': '1'}}, out) and 'репозитория' in refused(JOB, ROOT / 'tools' / 'zz') and not (ROOT / 'tools' / 'zz').exists()
