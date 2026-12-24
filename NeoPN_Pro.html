@@ -808,9 +808,9 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  .d-preview .np-identity h2{font-size:24px}
  .np-trio{display:flex;justify-content:space-between;padding:12px 18px 3px}
  .np-trio b{display:block;font-size:18px}
- .np-preview-food{padding:12px 18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+ .np-preview-food{padding:12px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
  .np-preview-food .np-between+.np-between{font-size:14px;margin-top:10px}
- .np-preview-food .np-bar{height:10px}
+ .np-preview-food .np-bar{height:10px;margin-bottom:0}
  .d-preview .np-meds :is(td,th){padding:7px 8px;font-size:13px;height:36px}
  .d-preview .np-meds :is(td,th):first-child{padding-left:17px}
  .d-preview .np-time{background:none;border:0;padding:0 2px;margin:0;font-size:12px}
@@ -1016,6 +1016,33 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  body[data-pane=shift] #side>:not(.sky-bar){position:relative}
  body[data-pane=shift] .sky-bar{display:block;position:absolute;inset:0 0 0 46%;pointer-events:none}
  .sky-bar .sky-orb{left:calc(4% + 88%*var(--sky-path));top:calc(38px - 28px*var(--sky-height))}
+ /* Схема залов: пол, стена с окнами (в них то же небо), кувезы на своих местах */
+ .pl-defs{position:absolute}
+ .pl-ward{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:2px 16px 18px}
+ .pl-one{grid-template-columns:minmax(0,1fr)}
+ .pl-room{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid #cfdfe3;background:#eef5f6}
+ .pl-room header{display:flex;align-items:center;gap:14px;padding:9px 12px;font-size:13px;color:#dff3ef;background:linear-gradient(90deg,#1c4b56,var(--sky-mid) 70%,var(--sky-edge))}
+ .pl-room header b{margin-right:auto;font-size:15px;color:#fff}
+ .pl-room header span:before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:#ff8d7d}
+ .pl-room header .pl-cpap:before{background:#7cc6ff}
+ .pl-septic header{background:linear-gradient(90deg,#6b4a1d,#8a5a22 60%,#5e4a3c)}
+ .pl-floor{flex:1;align-content:start;align-items:start;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;padding:10px 8px 8px;background:repeating-linear-gradient(90deg,#0f4c5c0a 0 1px,transparent 1px 34px),repeating-linear-gradient(#0f4c5c0a 0 1px,transparent 1px 34px)}
+ .np .pl-cot{position:relative;display:block;padding:5px 3px 4px;border-radius:12px;text-align:center;border:2px solid transparent;transition:transform .14s,background-color .14s}
+ .np .pl-cot:hover{background:#fff;transform:translateY(-2px)}
+ .np .pl-on{background:#fff;border-color:var(--pri);box-shadow:var(--lift)}
+ .pl-art{display:block;width:100%;height:auto}
+ .pl-baby{transform-origin:92px 122.6px}
+ .pl-no{position:absolute;left:4px;top:3px;font:700 12px/18px Inter,"Segoe UI",Arial,sans-serif;min-width:23px;border-radius:7px;background:#0f4c5c;color:#fff}
+ .pl-on .pl-no{background:var(--pri)}
+ .pl-draft{position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#f0a92e;box-shadow:0 0 0 2px #fff}
+ .pl-cot span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:2px;padding-top:6px;font-size:12.5px;font-weight:650;line-height:1.25;background:no-repeat top/58% 3px}
+ .np .pl-cot small{display:block;font-size:12px;line-height:1.25}
+ .pl-cot[data-resp=ivl] span{background-image:linear-gradient(#d1402c,#d1402c)}
+ .pl-cot[data-resp=cpap] span{background-image:linear-gradient(#2a7fd0,#2a7fd0);background-size:20% 3px}
+ .pl-free .pl-art{opacity:.3;filter:grayscale(.7)}
+ .pl-free .pl-no{background:#8ba4ad}
+ .pl-dim{opacity:.3}
+ .pl-old .pl-art{filter:grayscale(1)}
  .d-bed{display:inline-grid;place-items:center;min-width:32px;height:28px;border-radius:9px;background:var(--pri2);color:var(--pri);font-weight:700}
  .d-beds tr.d-on .d-bed{background:var(--pri);color:#fff}
  .np .d-beds tr.d-on td:first-child{box-shadow:none}
@@ -1369,7 +1396,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 <section id="desk-hours" class="np noprint" hidden></section>
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
-<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
+<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · септическая палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
 <button id="night-sheet" type="button" hidden>Открыть вчерашний лист до 09:00</button><button id="night-own" type="button" hidden>Ночной лист до 09:00</button><button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><details id="carry-box" hidden><summary>Предыдущие назначения</summary><b id="carry-label"></b><div id="carry-prev"></div></details>
 <div id="span-card"><label>С поступления <input type="time" id="admit" aria-label="Время поступления для расчёта до 09:00"></label> <span id="span-end" hidden>до <b>09:00</b></span><strong id="span-info"></strong><button type="button" id="full-day" hidden>Полные сутки</button>
 <div id="span-note" hidden>ФПЖ и автоматические суточные цели пересчитаны по времени. Кормления и ручные мл вводите за период. Для в/в препаратов проверьте часы или число введений до 09:00. Начало инфузий в часах от поступления.</div></div>
@@ -7681,6 +7708,17 @@ const neoLook=(()=>{
  const eyeShield='<g class="neo-photo" stroke-linecap="round"><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#2b5fa8" stroke-width="4.4"/><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#dcebff" stroke-width="3.2"/><path d="M104.4 87.6Q105.4 84.6 109.6 84.8L114.6 85.2Q118.6 86 118.2 90.2Q117.6 95 112.6 95.2Q105.6 95.2 104.4 87.6Z" fill="#f4f9ff" stroke="#2b5fa8" stroke-width="1.1"/></g>';
  // Размер ребёнка по массе: длина тела растёт как кубический корень из массы; 3500 г — во весь рисунок. Массы нет — обычный.
  const size=g=>g>=300&&g<=8000?+Math.min(1,Math.max(.5,Math.cbrt(g/3500))).toFixed(3):1;
+ // Кувез для схемы зала: тот же рисунок без градиентов и движения, мелкие детали крупнее.
+ const tube=(d,c)=>'<path d="'+d+'" stroke="#0b3a52" stroke-width="6.4"/><path d="'+d+'" stroke="'+c+'" stroke-width="4.4"/>';
+ const KIT={
+  o2:'<path d="M98.6 96.8Q108 101 117 99.5Q127 97 130 84V-60" stroke="#1f8fb0" stroke-width="3.2"/><path d="M98.6 96.8Q108 101 117 99.5Q127 97 130 84V-60" stroke="#a9f3ff" stroke-width="1.7"/>',
+  cpap:hat.replace('url(#respHat)','#4fa9e6')+tube('M97 92Q94 78 104 70Q111 65 112 54V-60','#a9dcff')+'<path d="M101.2 90L96 90.6Q92.6 94.2 95.8 98L101 98.6Q102.6 94 101.2 90Z" fill="#e8fbff" stroke="#1c6f9c" stroke-width="1.6"/>',
+  ivl:tube('M91.8 87Q87 74 96 66Q101 61 101.5 54V-60','#8ed4ff')+tube('M94 86.4Q93.4 78 102 70.6Q110.5 64.5 111 54V-60','#f2f7fb')+'<path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#0b3a52" stroke-width="5"/><path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#dff8ff" stroke-width="3.2"/>'
+ };
+ const cot=(kind,baby,photo)=>'<svg class="pl-art" viewBox="6 50 168 114" focusable="false" aria-hidden="true"><g clip-path="url(#planGlass)"><use href="#neo-icon"/>'+
+  (baby?'<g class="pl-baby" style="transform:scale('+baby+')"><use href="#neo-baby"/>'+(photo?eyeShield.replace('class="neo-photo"',''):'')+(KIT[kind==='hfo'?'ivl':kind]?'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+KIT[kind==='hfo'?'ivl':kind]+'</g>':'')+'</g>':'')+
+  (photo?'<path d="M52 56H128L156 106V124H24V106Z" fill="#3f86ff" fill-opacity=".42"/><rect x="52" y="53" width="76" height="6" rx="3" fill="#eef2ff" stroke="#5f82ff" stroke-width="1.4"/>':'')+'</g></svg>';
+ const cotGlass='<svg class="pl-defs" width="0" height="0" aria-hidden="true"><clipPath id="planGlass"><path d="M42 53H138Q146 53 151 58L163 71Q168 76 168 91V124Q172 134 166 137Q162 160 139 160H40Q18 160 14 137Q8 135 12 124V89Q12 78 18 70L29 58Q34 53 42 53Z"/></clipPath></svg>';
  // Режим из дневника → что нарисовать. Нет данных или дышит сам — рисунок прежний.
  const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',ivl:'ivl',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
  // Запись дневника и дата начала ИВЛ из карты: верим более поздней; в один день — записи, у неё есть время.
@@ -7717,7 +7755,7 @@ const neoLook=(()=>{
   watch.observe(document.body,{attributes:true,attributeFilter:['data-pane']});
   watch.observe($('np-id'),{childList:true});
  }
- return {support,size,sun,at,ribbon,season,festive,milestone,curve,local,start};
+ return {support,cot,cotGlass,size,sun,at,ribbon,season,festive,milestone,curve,local,start};
 })();
 // Desktop presentation reads the same form values, calculated totals and order rows as the editor.
 const neoUI=(()=>{
@@ -7849,7 +7887,7 @@ function npNumber(value,unit){
  return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
 }
 function npIdentity(b,name,card,ga,tag,days=[]){
- const room=b==='22'?'Отдельная палата':b?'Зал '+Math.ceil(+b/7):'';
+ const room=b==='22'?'Септическая палата':b?'Зал '+Math.ceil(+b/7):'';
  return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед',...days].filter(Boolean).join('　·　'))+'</small></div></div>';
 }
 function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
@@ -8000,11 +8038,29 @@ function deskSchedule(list,flows,notice,food,mass,info){
  '<small>По введённым часам. Правки печатного бланка здесь не показаны.</small></div><div class="np-stack">'+food+mass+'</div></div>';
 }
 let deskRoom=0,deskDraft=false,deskSelected='';
+// Схема зала: как койки стоят на самом деле. Меняется только здесь.
+const WARD_PLAN=[[1,2,3,4,5,6,7],[8,9,10,11,12,13,14],[15,16,17,18,19,20,21],[22]];
+const wardList=()=>localStorage.getItem('neopn.wardView')==='list';
+function wardPlan(rows,visible,current,day,draft){
+ const count=(list,k)=>list.filter(r=>k.includes(r.plan.kind)).length;
+ for(const r of rows){const s=bedSupport(r.b,r.record,day);r.plan={kind:s.kind,text:s.text,photo:typeof diaryPhoto==='function'&&diaryPhoto(r.b,r.record)}}
+ return neoLook.cotGlass+'<div class="pl-ward'+(deskRoom?' pl-one':'')+'">'+WARD_PLAN.map((beds,i)=>{
+  if(deskRoom&&deskRoom!==i+1)return '';
+  const own=rows.filter(r=>beds.includes(+r.b)),sum=[['ИВЛ',count(own,['ivl','hfo'])],['CPAP',count(own,['cpap'])]].filter(x=>x[1]).map(([t,c])=>'<span class="pl-'+(t==='ИВЛ'?'ivl':'cpap')+'">'+t+' '+c+'</span>').join('');
+  return '<section class="pl-room'+(i===3?' pl-septic':'')+'"><header><b>'+(i===3?'Септическая палата':'Зал '+(i+1))+'</b>'+sum+'</header><div class="pl-floor">'+beds.map(k=>{
+   const b=String(k),r=own.find(x=>x.b===b),no='<i class="pl-no">'+b.padStart(2,'0')+'</i>';
+   if(!r)return '<button type="button" class="pl-cot pl-free" data-plan="'+b+'" '+(calendarDay?'disabled':'data-np="openCalc" data-bednum="'+b+'"')+' title="Свободна">'+neoLook.cot('',0)+no+'<span>&nbsp;</span></button>';
+   const v=r.record.f,name=v.name||'№ '+(v.card||b);
+   return '<button type="button" class="pl-cot'+(r===current?' pl-on':'')+(visible.includes(r)?'':' pl-dim')+(r.old?' pl-old':'')+'" data-plan="'+b+'" data-pick="'+b+'" data-resp="'+({ivl:'ivl',hfo:'ivl',cpap:'cpap'}[r.plan.kind]||'')+'" aria-pressed="'+(r===current)+'" title="'+esc([name,r.plan.text,r.plan.photo&&'Фототерапия',r.old&&'Данные от '+dayDm(r.record.day),draft(r)&&'Черновик'].filter(Boolean).join(' · '))+'">'+
+    neoLook.cot(r.plan.kind,neoLook.size(n(v.weight)),r.plan.photo)+no+(draft(r)?'<i class="pl-draft"></i>':'')+'<span>'+esc(name)+'</span><small>'+(v.weight?esc(v.weight)+' г':'')+'</small></button>';
+  }).join('')+'</div></section>';
+ }).join('')+'</div>';
+}
 function deskRoster(rows,day){
  const host=$('desk-list');
  host.onclick=null;
  if(!deskWide.matches){host.replaceChildren();return}
- const draft=r=>!!r.record.carryFrom&&!r.old;
+ const draft=r=>!!r.record.carryFrom&&!r.old,list=wardList();
  const visible=rows.filter(r=>(!deskRoom||Math.ceil(+r.b/7)===deskRoom)&&(!deskDraft||draft(r)));
  const current=visible.find(r=>r.b===(deskSelected||bedCur))||visible[0];
  const btn=(i,t,on)=>'<button class="np-filter" type="button" data-room="'+i+'" aria-pressed="'+on+'">'+t+'</button>';
@@ -8031,16 +8087,17 @@ function deskRoster(rows,day){
  }
  const free=Array.from({length:22},(_,i)=>String(i+1)).filter(b=>!rows.some(r=>r.b===b));
  host.innerHTML='<div class="np-between np-title"><div class="np-line"><h1>Сводка смены</h1>'+npTag(rows.length+' из 22 коек')+'</div><div class="np-filters">'+btn(6,'Все дети · '+rows.length,!deskDraft)+btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div></div>'+
- '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Отд. палата'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><small>Детей · '+visible.length+'</small></div>'+
- (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
+ '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Септическая'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><div class="np-filters">'+btn(7,'Схема',!list)+btn(8,'Список',list)+'</div></div>'+
+ (!list?wardPlan(rows,visible,current,day,draft):visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
  visible.map(r=>{
   const v=r.record.f,{since,graph,pct,age}=stats.get(r);
   return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td><span class="d-bed">'+r.b.padStart(2,'0')+'</span></td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b>'+(since?'<small class="np-since">от '+esc(dayDm(since))+'</small>':'')+'</td><td>'+graph.change+'</td><td>'+
   (pct===null?'—':'<div class="np-track"><span><i style="width:'+Math.min(100,pct)+'%"></i></span>'+f(pct)+'%</div>')+'</td><td>'+tag(r)+'</td></tr>';
  }).join('')+'</tbody></table>':'<div class="np-empty">'+(rows.length?'Нет записей по фильтру':'За выбранный день записей нет')+'</div>')+
- '<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div></section>'+
+ (!list?'':'<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div>')+'</section>'+
  (current?details(current):'<section class="np-panel np-empty">Выберите зал или откройте карту ребёнка.</section>')+'</div>'+
  npButton('list','Полная сводка · все залы, перемещение и история ↓');
+ if(!list&&!calendarDay)for(const el of host.querySelectorAll('.pl-cot')){el.draggable=true;dragBed(el,el.dataset.plan)}
  $('np-when').disabled=!current;
  host.onclick=e=>{
   const room=e.target.closest('[data-room]'),pick=e.target.closest('[data-pick]');
@@ -8048,11 +8105,11 @@ function deskRoster(rows,day){
    if(day!==(calendarDay||today())||JSON.stringify(current.record)!==JSON.stringify(calRecord(current.b))){shiftRender();return}
    $('shift').querySelector('[data-bed="'+current.b+'"][data-bed-action="open"]').click();return;
   }
-  if(room){const i=+room.dataset.room;if(i===5||i===6)deskDraft=i===5;else deskRoom=i}
+  if(room){const i=+room.dataset.room;if(i===5||i===6)deskDraft=i===5;else if(i>6)try{localStorage.setItem('neopn.wardView',i===8?'list':'plan')}catch{}else deskRoom=i}
   else if(pick)deskSelected=pick.dataset.pick;
   else return;
   deskRoster(rows,day);
-  host.querySelector(room?'[data-room="'+room.dataset.room+'"]':'.d-on button')?.focus({preventScroll:true});
+  host.querySelector(room?'[data-room="'+room.dataset.room+'"]':'.d-on button,.pl-on')?.focus({preventScroll:true});
  };
 }
 
@@ -9452,10 +9509,10 @@ function moveBed(from,to){if(calendarDay||bedView)return;
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}
 }
-function dragBed(button){
+function dragBed(button,b=button.dataset.cot){
  button.addEventListener('dragstart',e=>{
-  if(!bedGet(button.dataset.cot)){e.preventDefault();return}
-  e.dataTransfer.setData('application/x-neopn-bed',button.dataset.cot);e.dataTransfer.effectAllowed='move';
+  if(!bedGet(b)){e.preventDefault();return}
+  e.dataTransfer.setData('application/x-neopn-bed',b);e.dataTransfer.effectAllowed='move';
  });
  button.addEventListener('dragover',e=>{
   if(!e.dataTransfer.types.includes('application/x-neopn-bed'))return;
@@ -9464,7 +9521,7 @@ function dragBed(button){
  button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));
  button.addEventListener('drop',e=>{
   e.preventDefault();button.classList.remove('drop-target');
-  moveBed(e.dataTransfer.getData('application/x-neopn-bed'),button.dataset.cot);
+  moveBed(e.dataTransfer.getData('application/x-neopn-bed'),b);
  });
 }
 try{recoverMove()}catch{bedInfo('Не удалось восстановить записи. Не очищайте данные браузера.')}
@@ -9474,7 +9531,7 @@ function wardInit(){
  const host=$('ward-beds');
  for(let i=0;i<4;i++){
   const label=document.createElement('div');
-  label.className='ward-hall';label.textContent=i===3?'Отдельная палата':'Зал '+(i+1);host.append(label);
+  label.className='ward-hall';label.textContent=i===3?'Септическая палата':'Зал '+(i+1);host.append(label);
   const row=document.createElement('div');row.className='ward-row';host.append(row);
   for(let j=1;j<=(i===3?1:7);j++){
    const b=String(7*i+j),button=document.createElement('button');
@@ -9736,7 +9793,7 @@ function showBedStart(){
   const b=original.dataset.cot;
   if((Number(b)-1)%7===0){
    const title=document.createElement('div');
-   title.className='bs-hall';title.textContent=b==='22'?'Отдельная палата':'Зал '+Math.ceil(+b/7);
+   title.className='bs-hall';title.textContent=b==='22'?'Септическая палата':'Зал '+Math.ceil(+b/7);
    row=document.createElement('div');row.className='bs-row';
    row.setAttribute('role','group');row.setAttribute('aria-label',title.textContent);
    rooms.append(title,row);

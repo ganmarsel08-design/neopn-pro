@@ -849,7 +849,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 <section id="desk-hours" class="np noprint" hidden></section>
 <div id="phsum" class="noprint" aria-live="polite"></div>
 <div class="card noprint" id="inputs">
-<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · отдельная палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
+<div class="bed-bar"><label>Койка <select id="bed"><option value="">не выбрана</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22 · септическая палата</option></select></label><label>День <select id="bedday" disabled><option value="">сегодня</option></select></label><button id="daydel" aria-label="Удалить этот день" title="Удалить этот день" type="button" hidden><span class="wide-only">Удалить этот день</span><svg class="phone-only" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span class="hint" id="bedinfo"></span></div><div id="hist" class="hist" hidden></div>
 <button id="night-sheet" type="button" hidden>Открыть вчерашний лист до 09:00</button><button id="night-own" type="button" hidden>Ночной лист до 09:00</button><button id="from-archive" type="button" hidden>Взять препараты из этого дня на сегодня</button><details id="carry-box" hidden><summary>Предыдущие назначения</summary><b id="carry-label"></b><div id="carry-prev"></div></details>
 <div id="span-card"><label>С поступления <input type="time" id="admit" aria-label="Время поступления для расчёта до 09:00"></label> <span id="span-end" hidden>до <b>09:00</b></span><strong id="span-info"></strong><button type="button" id="full-day" hidden>Полные сутки</button>
 <div id="span-note" hidden>ФПЖ и автоматические суточные цели пересчитаны по времени. Кормления и ручные мл вводите за период. Для в/в препаратов проверьте часы или число введений до 09:00. Начало инфузий в часах от поступления.</div></div>
@@ -2459,10 +2459,10 @@ function moveBed(from,to){if(calendarDay||bedView)return;
   wardBeds();if(!$('view-shift').hidden)shiftRender();
  }catch(e){alert('Не удалось завершить перенос. Проверьте место в хранилище. '+e.message)}
 }
-function dragBed(button){
+function dragBed(button,b=button.dataset.cot){
  button.addEventListener('dragstart',e=>{
-  if(!bedGet(button.dataset.cot)){e.preventDefault();return}
-  e.dataTransfer.setData('application/x-neopn-bed',button.dataset.cot);e.dataTransfer.effectAllowed='move';
+  if(!bedGet(b)){e.preventDefault();return}
+  e.dataTransfer.setData('application/x-neopn-bed',b);e.dataTransfer.effectAllowed='move';
  });
  button.addEventListener('dragover',e=>{
   if(!e.dataTransfer.types.includes('application/x-neopn-bed'))return;
@@ -2471,7 +2471,7 @@ function dragBed(button){
  button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));
  button.addEventListener('drop',e=>{
   e.preventDefault();button.classList.remove('drop-target');
-  moveBed(e.dataTransfer.getData('application/x-neopn-bed'),button.dataset.cot);
+  moveBed(e.dataTransfer.getData('application/x-neopn-bed'),b);
  });
 }
 try{recoverMove()}catch{bedInfo('Не удалось восстановить записи. Не очищайте данные браузера.')}
@@ -2481,7 +2481,7 @@ function wardInit(){
  const host=$('ward-beds');
  for(let i=0;i<4;i++){
   const label=document.createElement('div');
-  label.className='ward-hall';label.textContent=i===3?'Отдельная палата':'Зал '+(i+1);host.append(label);
+  label.className='ward-hall';label.textContent=i===3?'Септическая палата':'Зал '+(i+1);host.append(label);
   const row=document.createElement('div');row.className='ward-row';host.append(row);
   for(let j=1;j<=(i===3?1:7);j++){
    const b=String(7*i+j),button=document.createElement('button');
@@ -2743,7 +2743,7 @@ function showBedStart(){
   const b=original.dataset.cot;
   if((Number(b)-1)%7===0){
    const title=document.createElement('div');
-   title.className='bs-hall';title.textContent=b==='22'?'Отдельная палата':'Зал '+Math.ceil(+b/7);
+   title.className='bs-hall';title.textContent=b==='22'?'Септическая палата':'Зал '+Math.ceil(+b/7);
    row=document.createElement('div');row.className='bs-row';
    row.setAttribute('role','group');row.setAttribute('aria-label',title.textContent);
    rooms.append(title,row);

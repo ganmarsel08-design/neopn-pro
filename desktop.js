@@ -128,7 +128,7 @@ function npNumber(value,unit){
  return value==null||value===''?'—':esc(value)+' <span class="np-unit">'+unit+'</span>';
 }
 function npIdentity(b,name,card,ga,tag,days=[]){
- const room=b==='22'?'Отдельная палата':b?'Зал '+Math.ceil(+b/7):'';
+ const room=b==='22'?'Септическая палата':b?'Зал '+Math.ceil(+b/7):'';
  return '<div class="np-identity"><div class="np-bed"><small>Койка</small>'+esc(b?b.padStart(2,'0'):'—')+'</div><div><div class="np-line"><h2>'+esc(name||(b?'Новая карта':'Выберите койку'))+'</h2>'+tag+'</div><small>'+esc([room,card&&'№ '+card,ga&&'ГВ '+ga+' нед',...days].filter(Boolean).join('　·　'))+'</small></div></div>';
 }
 function npTag(s,warm=false){return '<span class="np-tag'+(warm?' np-warm':'')+'">'+esc(s)+'</span>'}
@@ -279,11 +279,29 @@ function deskSchedule(list,flows,notice,food,mass,info){
  '<small>По введённым часам. Правки печатного бланка здесь не показаны.</small></div><div class="np-stack">'+food+mass+'</div></div>';
 }
 let deskRoom=0,deskDraft=false,deskSelected='';
+// Схема зала: как койки стоят на самом деле. Меняется только здесь.
+const WARD_PLAN=[[1,2,3,4,5,6,7],[8,9,10,11,12,13,14],[15,16,17,18,19,20,21],[22]];
+const wardList=()=>localStorage.getItem('neopn.wardView')==='list';
+function wardPlan(rows,visible,current,day,draft){
+ const count=(list,k)=>list.filter(r=>k.includes(r.plan.kind)).length;
+ for(const r of rows){const s=bedSupport(r.b,r.record,day);r.plan={kind:s.kind,text:s.text,photo:typeof diaryPhoto==='function'&&diaryPhoto(r.b,r.record)}}
+ return neoLook.cotGlass+'<div class="pl-ward'+(deskRoom?' pl-one':'')+'">'+WARD_PLAN.map((beds,i)=>{
+  if(deskRoom&&deskRoom!==i+1)return '';
+  const own=rows.filter(r=>beds.includes(+r.b)),sum=[['ИВЛ',count(own,['ivl','hfo'])],['CPAP',count(own,['cpap'])]].filter(x=>x[1]).map(([t,c])=>'<span class="pl-'+(t==='ИВЛ'?'ivl':'cpap')+'">'+t+' '+c+'</span>').join('');
+  return '<section class="pl-room'+(i===3?' pl-septic':'')+'"><header><b>'+(i===3?'Септическая палата':'Зал '+(i+1))+'</b>'+sum+'</header><div class="pl-floor">'+beds.map(k=>{
+   const b=String(k),r=own.find(x=>x.b===b),no='<i class="pl-no">'+b.padStart(2,'0')+'</i>';
+   if(!r)return '<button type="button" class="pl-cot pl-free" data-plan="'+b+'" '+(calendarDay?'disabled':'data-np="openCalc" data-bednum="'+b+'"')+' title="Свободна">'+neoLook.cot('',0)+no+'<span>&nbsp;</span></button>';
+   const v=r.record.f,name=v.name||'№ '+(v.card||b);
+   return '<button type="button" class="pl-cot'+(r===current?' pl-on':'')+(visible.includes(r)?'':' pl-dim')+(r.old?' pl-old':'')+'" data-plan="'+b+'" data-pick="'+b+'" data-resp="'+({ivl:'ivl',hfo:'ivl',cpap:'cpap'}[r.plan.kind]||'')+'" aria-pressed="'+(r===current)+'" title="'+esc([name,r.plan.text,r.plan.photo&&'Фототерапия',r.old&&'Данные от '+dayDm(r.record.day),draft(r)&&'Черновик'].filter(Boolean).join(' · '))+'">'+
+    neoLook.cot(r.plan.kind,neoLook.size(n(v.weight)),r.plan.photo)+no+(draft(r)?'<i class="pl-draft"></i>':'')+'<span>'+esc(name)+'</span><small>'+(v.weight?esc(v.weight)+' г':'')+'</small></button>';
+  }).join('')+'</div></section>';
+ }).join('')+'</div>';
+}
 function deskRoster(rows,day){
  const host=$('desk-list');
  host.onclick=null;
  if(!deskWide.matches){host.replaceChildren();return}
- const draft=r=>!!r.record.carryFrom&&!r.old;
+ const draft=r=>!!r.record.carryFrom&&!r.old,list=wardList();
  const visible=rows.filter(r=>(!deskRoom||Math.ceil(+r.b/7)===deskRoom)&&(!deskDraft||draft(r)));
  const current=visible.find(r=>r.b===(deskSelected||bedCur))||visible[0];
  const btn=(i,t,on)=>'<button class="np-filter" type="button" data-room="'+i+'" aria-pressed="'+on+'">'+t+'</button>';
@@ -310,16 +328,17 @@ function deskRoster(rows,day){
  }
  const free=Array.from({length:22},(_,i)=>String(i+1)).filter(b=>!rows.some(r=>r.b===b));
  host.innerHTML='<div class="np-between np-title"><div class="np-line"><h1>Сводка смены</h1>'+npTag(rows.length+' из 22 коек')+'</div><div class="np-filters">'+btn(6,'Все дети · '+rows.length,!deskDraft)+btn(5,'Черновики · '+rows.filter(draft).length,deskDraft)+'</div></div>'+
- '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Отд. палата'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><small>Детей · '+visible.length+'</small></div>'+
- (visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
+ '<div class="np-ward"><section class="np-panel"><div class="np-between np-roombar"><div class="np-filters">'+['Все залы','Зал 1','Зал 2','Зал 3','Септическая'].map((t,i)=>btn(i,t,deskRoom===i)).join('')+'</div><div class="np-filters">'+btn(7,'Схема',!list)+btn(8,'Список',list)+'</div></div>'+
+ (!list?wardPlan(rows,visible,current,day,draft):visible.length?'<table class="d-beds"><thead><tr><th>Койка</th><th>Ребёнок</th><th>Сутки</th><th>Масса, г</th><th>За сутки</th><th>Энтерально</th><th>Лист</th></tr></thead><tbody>'+
  visible.map(r=>{
   const v=r.record.f,{since,graph,pct,age}=stats.get(r);
   return '<tr data-pick="'+r.b+'" class="'+(r===current?'d-on':'')+'"><td><span class="d-bed">'+r.b.padStart(2,'0')+'</span></td><td><button class="np-name" type="button" aria-pressed="'+(r===current)+'">'+esc(v.name||'№ '+(v.card||r.b))+'</button></td><td>'+age+'</td><td><b>'+esc(v.weight||'—')+'</b>'+(since?'<small class="np-since">от '+esc(dayDm(since))+'</small>':'')+'</td><td>'+graph.change+'</td><td>'+
   (pct===null?'—':'<div class="np-track"><span><i style="width:'+Math.min(100,pct)+'%"></i></span>'+f(pct)+'%</div>')+'</td><td>'+tag(r)+'</td></tr>';
  }).join('')+'</tbody></table>':'<div class="np-empty">'+(rows.length?'Нет записей по фильтру':'За выбранный день записей нет')+'</div>')+
- '<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div></section>'+
+ (!list?'':'<div class="np-free"><small>Без записей</small>'+free.map(b=>calendarDay?'<small>'+b+'</small>':npButton('openCalc',b.padStart(2,'0'),'np-freebed','data-bednum="'+b+'"')).join('')+'</div>')+'</section>'+
  (current?details(current):'<section class="np-panel np-empty">Выберите зал или откройте карту ребёнка.</section>')+'</div>'+
  npButton('list','Полная сводка · все залы, перемещение и история ↓');
+ if(!list&&!calendarDay)for(const el of host.querySelectorAll('.pl-cot')){el.draggable=true;dragBed(el,el.dataset.plan)}
  $('np-when').disabled=!current;
  host.onclick=e=>{
   const room=e.target.closest('[data-room]'),pick=e.target.closest('[data-pick]');
@@ -327,10 +346,10 @@ function deskRoster(rows,day){
    if(day!==(calendarDay||today())||JSON.stringify(current.record)!==JSON.stringify(calRecord(current.b))){shiftRender();return}
    $('shift').querySelector('[data-bed="'+current.b+'"][data-bed-action="open"]').click();return;
   }
-  if(room){const i=+room.dataset.room;if(i===5||i===6)deskDraft=i===5;else deskRoom=i}
+  if(room){const i=+room.dataset.room;if(i===5||i===6)deskDraft=i===5;else if(i>6)try{localStorage.setItem('neopn.wardView',i===8?'list':'plan')}catch{}else deskRoom=i}
   else if(pick)deskSelected=pick.dataset.pick;
   else return;
   deskRoster(rows,day);
-  host.querySelector(room?'[data-room="'+room.dataset.room+'"]':'.d-on button')?.focus({preventScroll:true});
+  host.querySelector(room?'[data-room="'+room.dataset.room+'"]':'.d-on button,.pl-on')?.focus({preventScroll:true});
  };
 }

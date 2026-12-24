@@ -172,9 +172,9 @@
  .d-preview .np-identity h2{font-size:24px}
  .np-trio{display:flex;justify-content:space-between;padding:12px 18px 3px}
  .np-trio b{display:block;font-size:18px}
- .np-preview-food{padding:12px 18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+ .np-preview-food{padding:12px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
  .np-preview-food .np-between+.np-between{font-size:14px;margin-top:10px}
- .np-preview-food .np-bar{height:10px}
+ .np-preview-food .np-bar{height:10px;margin-bottom:0}
  .d-preview .np-meds :is(td,th){padding:7px 8px;font-size:13px;height:36px}
  .d-preview .np-meds :is(td,th):first-child{padding-left:17px}
  .d-preview .np-time{background:none;border:0;padding:0 2px;margin:0;font-size:12px}

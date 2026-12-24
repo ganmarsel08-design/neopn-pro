@@ -81,6 +81,17 @@ const neoLook=(()=>{
  const eyeShield='<g class="neo-photo" stroke-linecap="round"><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#2b5fa8" stroke-width="4.4"/><path d="M106 88.6Q124 84.5 142.6 90" fill="none" stroke="#dcebff" stroke-width="3.2"/><path d="M104.4 87.6Q105.4 84.6 109.6 84.8L114.6 85.2Q118.6 86 118.2 90.2Q117.6 95 112.6 95.2Q105.6 95.2 104.4 87.6Z" fill="#f4f9ff" stroke="#2b5fa8" stroke-width="1.1"/></g>';
  // Размер ребёнка по массе: длина тела растёт как кубический корень из массы; 3500 г — во весь рисунок. Массы нет — обычный.
  const size=g=>g>=300&&g<=8000?+Math.min(1,Math.max(.5,Math.cbrt(g/3500))).toFixed(3):1;
+ // Кувез для схемы зала: тот же рисунок без градиентов и движения, мелкие детали крупнее.
+ const tube=(d,c)=>'<path d="'+d+'" stroke="#0b3a52" stroke-width="6.4"/><path d="'+d+'" stroke="'+c+'" stroke-width="4.4"/>';
+ const KIT={
+  o2:'<path d="M98.6 96.8Q108 101 117 99.5Q127 97 130 84V-60" stroke="#1f8fb0" stroke-width="3.2"/><path d="M98.6 96.8Q108 101 117 99.5Q127 97 130 84V-60" stroke="#a9f3ff" stroke-width="1.7"/>',
+  cpap:hat.replace('url(#respHat)','#4fa9e6')+tube('M97 92Q94 78 104 70Q111 65 112 54V-60','#a9dcff')+'<path d="M101.2 90L96 90.6Q92.6 94.2 95.8 98L101 98.6Q102.6 94 101.2 90Z" fill="#e8fbff" stroke="#1c6f9c" stroke-width="1.6"/>',
+  ivl:tube('M91.8 87Q87 74 96 66Q101 61 101.5 54V-60','#8ed4ff')+tube('M94 86.4Q93.4 78 102 70.6Q110.5 64.5 111 54V-60','#f2f7fb')+'<path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#0b3a52" stroke-width="5"/><path d="M100.6 100.2Q95.5 97 93.4 89.5" stroke="#dff8ff" stroke-width="3.2"/>'
+ };
+ const cot=(kind,baby,photo)=>'<svg class="pl-art" viewBox="6 50 168 114" focusable="false" aria-hidden="true"><g clip-path="url(#planGlass)"><use href="#neo-icon"/>'+
+  (baby?'<g class="pl-baby" style="transform:scale('+baby+')"><use href="#neo-baby"/>'+(photo?eyeShield.replace('class="neo-photo"',''):'')+(KIT[kind==='hfo'?'ivl':kind]?'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+KIT[kind==='hfo'?'ivl':kind]+'</g>':'')+'</g>':'')+
+  (photo?'<path d="M52 56H128L156 106V124H24V106Z" fill="#3f86ff" fill-opacity=".42"/><rect x="52" y="53" width="76" height="6" rx="3" fill="#eef2ff" stroke="#5f82ff" stroke-width="1.4"/>':'')+'</g></svg>';
+ const cotGlass='<svg class="pl-defs" width="0" height="0" aria-hidden="true"><clipPath id="planGlass"><path d="M42 53H138Q146 53 151 58L163 71Q168 76 168 91V124Q172 134 166 137Q162 160 139 160H40Q18 160 14 137Q8 135 12 124V89Q12 78 18 70L29 58Q34 53 42 53Z"/></clipPath></svg>';
  // Режим из дневника → что нарисовать. Нет данных или дышит сам — рисунок прежний.
  const RESP={o2:'o2',hfnc:'o2',cpap:'cpap',bipap:'cpap',nippv:'cpap',ivl:'ivl',simv:'ivl',acv:'ivl',vg:'ivl',hfo:'hfo'};
  // Запись дневника и дата начала ИВЛ из карты: верим более поздней; в один день — записи, у неё есть время.
@@ -117,6 +128,6 @@ const neoLook=(()=>{
   watch.observe(document.body,{attributes:true,attributeFilter:['data-pane']});
   watch.observe($('np-id'),{childList:true});
  }
- return {support,size,sun,at,ribbon,season,festive,milestone,curve,local,start};
+ return {support,cot,cotGlass,size,sun,at,ribbon,season,festive,milestone,curve,local,start};
 })();
 if (typeof module !== 'undefined') module.exports = { neoLook };

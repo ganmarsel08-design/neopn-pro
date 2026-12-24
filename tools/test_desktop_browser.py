@@ -30,6 +30,7 @@ with sync_playwright() as pw:
       }
       show('shift');
     }""")
+    p.click('[data-room="8"]')
     assert p.locator(".d-beds tbody tr").count()==2
     p.click('[data-room="5"]')
     assert p.locator(".d-beds tbody tr").count()==1
