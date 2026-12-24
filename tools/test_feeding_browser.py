@@ -58,10 +58,9 @@ with sync_playwright() as pw:
  # Расписание.
  reopen(p,'3');p.click('#desk-time');rows=p.inner_text('.np-feeds');assert rows.count(' мл')==12 and '7,5 мл' in rows,rows
  ev("show('calc')")
- # Дневник (если он есть в сборке): частота берётся из карты вместе с объёмом, только по кнопке.
+ # Дневник (если он есть в сборке): питание новой записи берётся из карты само (решение врача 24.12.2026).
  if ev("typeof NeoDiary==='object'"):
-  p.click('#ward-diary');p.locator('[data-act="slot"]').first.click();assert 'каждые' not in p.input_value('#dy-text')
-  p.click('[data-act="feedFromCard"]');t=p.input_value('#dy-text');assert 'каждые 2 часа (72,5 мл/сут)' in t,t
+  p.click('#ward-diary');p.locator('[data-act="slot"]').first.click();t=p.input_value('#dy-text');assert 'каждые 2 часа (72,5 мл/сут)' in t,t
   ev("show('calc')")
  # Печать: один лист и вся смена дают одну и ту же третью группу кормлений.
  ev("window.print=()=>{};show('shift')");p.click('#sheets-open');p.click('#ss-go')

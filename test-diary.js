@@ -250,5 +250,118 @@ t('что изменилось: слова врача попадают в тек
   const e = Object.assign(D.makeEntry('2026-12-22', '12:00'), { f: q('кожа бледная, рвота в 13:00').f }), n2 = D.makeEntry('2026-12-22', '15:00'); D.prefill(n2, { entries: [e] }, QC);
   assert.equal(n2.f.exam.skin[0], 'кожные покровы бледные'); assert.ok(!n2.f.quick && !/рвота/i.test(D.composeDiary(n2, QC, e)), 'следующая запись продолжает находки, но не события');
 });
+
+/* ---------- помощники: цифры из карты, вне нормы, противоречия, этапный эпикриз, голос ---------- */
+const FEEDS = (v, inc = '') => [9, 12, 15, 18, 21, 0, 3, 6].map(h => ({ h, vol: v, inc }));
+const now = (o = {}) => Object.assign({}, ctx, { now: true, enteral: '80', milk: 'PRE NAN', feedEvery: 3, feeds: FEEDS('10'), ivlDays: 0, orders: [], pn: { total: 140, aa: 3, fat: 2, gir: 6, iv: 100, ent: 80 } }, o);
+const entry = (slot, f = {}, shift = '2026-12-20') => Object.assign(D.makeEntry(shift, slot), { f });
+const said = (e, c, prev) => D.checks(e, c, prev || null).map(x => x.t).join('; ');
+t('питание берётся из карты; прошлая смена и пустая карта ничего не дают', () => {
+  const st = D.newStore(); let e = entry('12:00');
+  assert.ok(D.fromCard(e, st, now())); assert.strictEqual(e.f.pnMode, 'partial');
+  assert.match(D.composeDiary(e, now(), null), /Получает энтеральное кормление по 10 мл смеси PRE NAN через ___ каждые 3 часа \(80 мл\/сут\)\./);
+  e = entry('12:00'); assert.ok(!D.fromCard(e, st, now({ now: false }))); assert.deepStrictEqual(e.f, {});
+  e = entry('12:00'); D.fromCard(e, st, now({ enteral: '', feeds: [], pn: {} })); assert.ok(!e.f.feed && !e.f.pnMode);
+  e = entry('12:00'); D.fromCard(e, st, now({ enteral: '', feeds: [], pn: { total: 140, aa: 3, ent: 0 } })); assert.ok(!e.f.feed && e.f.pnMode === 'full');
+});
+t('объём — на час записи: ещё не начатое и отменённое кормление не пишется', () => {
+  const st = D.newStore(), late = FEEDS('10').map(x => x.h === 9 || x.h === 12 ? { h: x.h, vol: '' } : x.h === 21 ? { h: 21, vol: '12', inc: '2' } : x);
+  let e = entry('12:00'); assert.ok(!D.fromCard(e, st, now({ feeds: late }))); assert.ok(!e.f.feed);
+  e = entry('21:00'); D.fromCard(e, st, now({ feeds: late })); assert.match(D.composeDiary(e, now(), null), /по 12\+2 мл/);
+  e = entry('08:30'); D.fromCard(e, st, now()); assert.strictEqual(e.f.feed.vol, '10');
+  const two = Array.from({ length: 12 }, (_, i) => ({ h: (9 + i * 2) % 24, vol: String(i + 1) }));
+  for (const [slot, v] of [['08:30', '1'], ['12:00', '2'], ['15:00', '4'], ['00:00', '8'], ['06:00', '11']]) { e = entry(slot); D.fromCard(e, st, now({ feeds: two, feedEvery: 2 })); assert.strictEqual(e.f.feed.vol, v, slot); }
+});
+t('написанное врачом картой не переписывается, нетронутое обновляется', () => {
+  const st = D.newStore(), a = entry('12:00'); D.fromCard(a, st, now()); a.f.feed.route = 'ж/зонд'; st.entries.push(a);
+  let b = entry('15:00', D.carryFrom(a)); D.fromCard(b, st, now({ enteral: '96', feeds: FEEDS('12') })); assert.strictEqual(b.f.feed.vol, '12'); assert.strictEqual(b.f.feed.route, 'ж/зонд');
+  a.f.feed.vol = '7'; b = entry('15:00', D.carryFrom(a)); D.fromCard(b, st, now({ enteral: '96', feeds: FEEDS('12') })); assert.strictEqual(b.f.feed.vol, '7');
+  assert.match(said(b, now({ enteral: '96' })), /в карте кормление 96 мл\/сут, а в дневнике — 80/);
+  D.takeCard(b, now({ enteral: '96', feeds: FEEDS('12') })); assert.strictEqual(b.f.feed.vol, '12'); assert.strictEqual(said(b, now({ enteral: '96', feeds: FEEDS('12') })), '');
+  const n = entry('15:00', { feed: { npo: true, tol: ['по ж/зонду застойное отделяемое'] } }); D.fromCard(n, D.newStore(), now()); assert.ok(n.f.feed.npo && !n.f.feed.vol);
+  assert.match(said(n, now()), /в карте кормление 80 мл\/сут, а в дневнике — не кормится/);
+});
+t('противоречия: находятся настоящие и молчат, когда всё сходится', () => {
+  const ok = { sev: 'тяжелое', dyn: 'без динамики', resp: { mode: 'simv' }, reasons: ['респираторных нарушений с ДН {dn} степени'], dn: 'III', hemo: [D.HEMO[0]], pnMode: 'partial', feed: { vol: '10', day: '80', every: '3' } };
+  assert.strictEqual(said(entry('12:00', ok), now({ ivlDays: 3 }), entry('08:30', ok)), '');
+  const f = (o) => entry('12:00', Object.assign({}, ok, o));
+  assert.match(said(f({ resp: { mode: 'cpap' } }), now({ ivlDays: 3 })), /в карте отмечена ИВЛ, а в дневнике — CPAP/);
+  assert.match(said(f({ resp: { mode: 'none' } }), now()), /ДН III степени, а дыхательной поддержки нет/);
+  assert.match(said(f({}), now({ orders: [{ name: 'Допамин', dose: '5 мкг' }] })), /в листе назначений допамин, а в дневнике — без инотропной поддержки/);
+  assert.match(said(f({ hemo: [D.HEMO[1]] }), now({ orders: [{ name: 'Ампициллин' }] })), /инотропов нет/);
+  assert.match(said(f({ pnMode: 'none' }), now()), /парентеральное питание: в карте — частичное, в дневнике — не проводится/);
+  assert.match(said(f({ sev: 'крайне тяжелое' }), now(), f({})), /состояние тяжелее прошлой записи, а отмечено «без динамики»/);
+  assert.match(said(f({ dyn: D.DYN[1] }), now(), f({ resp: { mode: 'cpap' } })), /перевели на ИВЛ, а динамика положительная/);
+  assert.match(said(f({ stool: { q: [D.STOOL[0]], n: '2' } }), now()), /стула не было, а указан стул 2 раза/);
+  assert.match(said(f({ urine: { q: ['свободный'], ml: '6', h: '12' } }), now()), /диурез свободный, а по объёму 0,3 мл\/кг\/ч/);
+  // Прошлая смена с сегодняшней картой не сверяется; без расчёта ПП — тоже.
+  assert.strictEqual(said(f({ resp: { mode: 'cpap' }, pnMode: 'none' }), now({ now: false, ivlDays: 3 })), '');
+});
+t('правленный вручную текст сверяется по тексту, а не по кнопкам', () => {
+  const e = entry('12:00', { resp: { mode: 'cpap' }, hemo: [D.HEMO[0]] }); e.manual = true; e.text = 'Ребенок дышит самостоятельно.';
+  const c = now({ ivlDays: 3, orders: [{ name: 'Добутамин' }] });
+  assert.strictEqual(said(e, c), 'в карте отмечена ИВЛ, а в тексте — дышит самостоятельно');
+  e.text = 'Продолжается ИВЛ.'; assert.strictEqual(said(e, c), '');
+  e.manual = false; assert.match(said(e, c), /CPAP.*добутамин/);
+});
+t('вне нормы: границы, опечатки, пустые поля и поддержка', () => {
+  const at = '2026-12-20T12:00', n = (vit, o = {}, c = {}) => D.norms(Object.assign({ vit }, o), Object.assign({}, ctx, c), at);
+  assert.deepStrictEqual(n({ t: '36,5', rr: '30', hr: '180', bp: '60/32', spo2: '90' }), {});
+  assert.deepStrictEqual(n({}), {}); assert.deepStrictEqual(n({ hr: 'не определяется', bp: 'не определяется' }), {});
+  assert.deepStrictEqual(n({ t: '36,4', hr: '181', rr: '61', spo2: '89' }), { 'vit.t': '36,5–37,5', 'vit.hr': '100–180', 'vit.rr': '30–60', 'vit.spo2': '≥ 90' });
+  assert.deepStrictEqual(n({ hr: '1450', t: '63', spo2: '101', bp: '32/60' }), { 'vit.hr': 'опечатка?', 'vit.t': 'опечатка?', 'vit.spo2': 'опечатка?', 'vit.bp': 'опечатка?' });
+  assert.deepStrictEqual(n({ hr: '145–150', rr: '45-70' }), { 'vit.rr': '30–60' });
+  assert.deepStrictEqual(n({ rr: '70' }, { resp: { mode: 'simv' } }), {});
+  assert.deepStrictEqual(n({ spo2: '98' }, { resp: { mode: 'cpap', fio2: '21' } }), {}); assert.deepStrictEqual(n({ spo2: '98' }, { resp: { mode: 'cpap', fio2: '30' } }), { 'vit.spo2': '90–95' });
+  assert.deepStrictEqual(n({ spo2: '98' }, { resp: { mode: 'cpap', fio2: '30' } }, { ga: 39 }), {});
+  assert.deepStrictEqual(n({ bp: '40/20' }), { 'vit.bp': 'ср. ≥ 31' }); assert.deepStrictEqual(n({ bp: '40/20 (33)' }), {}); assert.deepStrictEqual(n({ bp: '40/20' }, {}, { ga: '' }), {});
+  assert.deepStrictEqual(n({}, { urine: { ml: '10', h: '12' } }), { 'urine.ml': '≥ 1 мл/кг/ч' }); assert.deepStrictEqual(n({}, { urine: { ml: '10' } }), {});
+  assert.deepStrictEqual(D.norms({ urine: { ml: '10', h: '12' } }, ctx, '2026-12-18T12:00'), {}, 'первые сутки не оцениваются');
+});
+t('подсказки не попадают в текст дневника', () => {
+  const e = entry('12:00', { vit: { hr: '190' }, resp: { mode: 'cpap' } }), c = now({ ivlDays: 3 }); assert.ok(said(e, c));
+  assert.ok(!/опечатка|100–180|отмечена ИВЛ|Проверьте/.test(D.composeDiary(e, c, null)));
+});
+t('этапный эпикриз на любые сутки: период после прошлого, течение из дневников', () => {
+  const st = D.newStore('Т-001', 'А'), add = (shift, slot, f) => { const e = entry(slot, f, shift); st.entries.push(e); return e; };
+  add('2026-12-19', '12:00', { sev: 'крайне тяжелое', feed: { npo: true }, photo: true, labs: 'СРБ 40' });
+  const q = add('2026-12-21', '12:00', { sev: 'крайне тяжелое', feed: { npo: true }, photo: true }); D.quick(q.f, 'был эпизод апноэ', ctx);
+  add('2026-12-22', '12:00', { sev: 'тяжелое', feed: { vol: '2', day: '16', every: '3', route: 'ж/зонд' }, photo: false, changes: ['отменён гентамицин'], labs: 'СРБ 12' });
+  add('2026-12-22', '15:00', { sev: 'тяжелое', feed: { vol: '2', day: '16', every: '3', route: 'ж/зонд' } });
+  const all = D.composeEpicrisis('stage', st, ctx, '2026-12-23T10:00');
+  assert.match(all, /^Этапный эпикриз \(6 сутки\)/);
+  assert.match(all, /Течение заболевания \(по записям\):\n19\.12\.2026 – состояние крайне тяжелое; энтерально не кормится; проводится фототерапия\.\n21\.12\.2026 – был эпизод апноэ\.\n22\.12\.2026 – состояние тяжелое; начато энтеральное кормление; фототерапия прекращена; отменён гентамицин\./);
+  assert.match(all, /Состояние на момент эпикриза: тяжелое.*Получает энтеральное кормление по 2 мл через ж\/зонд/);
+  st.epi = [{ id: 'p', kind: 'e3', at: '2026-12-20T10:00' }];
+  const part = D.composeEpicrisis('stage', st, ctx, '2026-12-23T10:00');
+  assert.match(part, /Течение после эпикриза от 20\.12\.2026 \(по записям\):\n21\.12\.2026 – состояние крайне тяжелое; был эпизод апноэ\.\n22/); assert.ok(!/СРБ 40/.test(part) && /СРБ 12/.test(part));
+  assert.match(D.composeEpicrisis('discharge', st, ctx, '2026-12-23T10:00'), /Течение заболевания \(по записям\):\n19/);
+  assert.match(D.composeEpicrisis('stage', D.newStore(), ctx, '2026-12-23T10:00'), /Течение заболевания \(по записям\):\n___/);
+});
+t('речь: числа и названия записываются как в дневнике', () => {
+  for (const [a, b] of [['фио два сорок', 'FiO2 40'], ['сатурация девяносто два чсс сто пятьдесят', 'сатурация 92 ЧСС 150'], ['температура тридцать шесть и восемь', 'температура 36,8'], ['давление шестьдесят на тридцать два', 'давление 60 на 32'],
+    ['перевели на си пап', 'перевели на CPAP'], ['кормим по двенадцать миллилитров', 'кормим по 12 мл'], ['кожа бледная запятая живот вздут точка', 'кожа бледная, живот вздут,'], ['всё так же', 'всё так же'], ['', '']]) assert.strictEqual(D.spoken(a), b);
+  const f = { resp: { mode: 'cpap' } }; D.quick(f, D.spoken('фио два тридцать пять температура тридцать шесть и девять давление шестьдесят на тридцать два'), ctx);
+  assert.strictEqual(f.resp.fio2, '35'); assert.strictEqual(f.vit.t, '36,9'); assert.strictEqual(f.vit.bp, '60/32');
+});
+/* «Вчера» и «сегодня» в одной фразе, как говорят вслух, — без запятых. */
+t('вчерашнее остаётся словами врача, сегодняшнее меняет осмотр', () => {
+  for (const s of ['вчера заинтубировали', 'заинтубировали вчера', 'заинтубировали вчера вечером', 'заинтубировали вчера в 14:20', 'вчера вечером экстубировали на сипап', 'накануне заинтубировали', 'позавчера кожа мраморная', 'вчера сатурация 85', 'сатурация была 80 вчера', 'вчера стул с кровью', 'утром сатурация 80', 'ночью температура 38', 'судороги как вчера', 'лучше чем вчера дышит', 'кожа лучше чем вчера'])
+    { const x = q(s); assert.ok(x.same, s + ' → ' + x.said); assert.equal(x.rest, s); }
+  for (const [s, k, v, rest] of [['вчера сатурация 85 сегодня 94', 'spo2', '94', 'вчера сатурация 85'], ['вчера температура 38, сейчас 36,8', 't', '36,8', 'вчера температура 38'], ['ночью сатурация падала до 75 сейчас 92', 'spo2', '92', 'ночью сатурация падала до 75'], ['вчера ад 40 на 20 а сегодня 55 на 30', 'bp', '55/30', 'вчера ад 40 на 20']])
+    { const x = q(s); assert.deepEqual(x.f.vit, { [k]: v }, s); assert.equal(x.rest, rest); }
+  const pale = f => { f.exam.skin = ['кожные покровы бледные']; };
+  for (const s of ['вчера кожа была бледная, сегодня розовая', 'вчера кожа была бледная а сегодня розовая', 'кожа вчера была бледная сегодня розовая']) { const x = q(s, 'cpap', pale); assert.equal(skin(x), 'кожные покровы розовые', s); assert.ok(!x.f.exam.skin.includes('кожные покровы бледные')); assert.match(x.rest, /^(вчера кожа|кожа вчера) была бледная$/); }
+  let x = q('вчера был на ивл сегодня на сипапе', 'simv'); assert.equal(x.f.resp.mode, 'cpap'); assert.equal(x.rest, 'вчера был на ивл');
+  x = q('вчера кормили по 5 мл сегодня по 7 мл'); assert.equal(x.f.feed.vol, '7'); assert.equal(x.rest, 'вчера кормили по 5 мл');
+  x = q('вчера фио2 было 50 сейчас 35'); assert.equal(x.f.resp.fio2, '35');
+  assert.equal(q('со вчерашнего дня на симв').f.resp.mode, 'simv'); assert.equal(q('ночью заинтубировали').f.resp.mode, 'ivl');
+  // Непонятое про сегодня не теряется.
+  assert.equal(q('вчера кожа бледная сегодня так же').rest, 'вчера кожа бледная / сегодня так же'); assert.equal(q('вчера срб 40 сегодня 12').rest, 'вчера срб 40 / сегодня 12');
+  x = q('вчера кожа бледная сегодня хуже'); assert.equal(x.f.dyn, undefined); assert.equal(x.rest, 'вчера кожа бледная / сегодня хуже');
+});
+t('сравнение со вчерашним днём — это динамика', () => {
+  for (const [s, v] of [['всё как вчера', D.DYN[0]], ['всё так же, как вчера', D.DYN[0]], ['без изменений со вчерашнего дня', D.DYN[0]], ['лучше, чем вчера', D.DYN[1]], ['стало хуже чем вчера', D.DYN[2]], ['хуже по сравнению со вчерашним днём', D.DYN[2]], ['лучше чем вчера кожа розовая', D.DYN[1]]]) { const x = q(s); assert.equal(x.f.dyn, v, s); assert.equal(x.rest, '', s); }
+});
 console.log((failed ? 'FAILED ' + failed + ', ' : '') + n + ' tests passed');
 if (failed) process.exit(1);
