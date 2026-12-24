@@ -77,6 +77,17 @@
 .dy-bed{background:linear-gradient(150deg,#0b9488,#046a68);color:#fff}.dy-bed small{color:#d5f7f1}
 .dy-pick{display:flex;align-items:center;gap:20px}.dy-pick p{margin:0}.dy-crib{width:104px;flex:none}
 @media (max-width:979px){.dy-crib{display:none}}
-.dy-q textarea{display:block;width:100%;min-width:0;resize:none;overflow:hidden;line-height:1.35;box-sizing:border-box;min-height:42px;border:1.5px solid var(--pri);border-radius:10px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.dy-q{position:relative}.dy-q textarea{display:block;width:100%;min-width:0;resize:none;overflow:hidden;line-height:1.35;box-sizing:border-box;min-height:42px;border:1.5px solid var(--pri);border-radius:10px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
 .dy-q textarea:focus{outline:3px solid var(--pri2)}.dy-q textarea::placeholder{color:#8a9aa5}
 .dy-said{margin:5px 0 6px;font-size:13px;color:var(--ink)}.dy-said:empty{margin:0 0 6px}
+
+/* Микрофон в строке, поле вне нормы, плашка «Проверьте» */
+.dy-mic{position:absolute;right:4px;top:4px;width:34px;height:34px;border:0;border-radius:9px;background:none;color:var(--pri);padding:6px;cursor:pointer}
+.dy-mic svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.dy-mic rect{fill:currentColor;stroke:none}
+.dy-mic:hover{background:var(--pri2)}.dy-mic.on{background:#c0392b;color:#fff;animation:dyMic 1.4s ease-in-out infinite}
+@keyframes dyMic{50%{box-shadow:0 0 0 5px #c0392b33}}@media (prefers-reduced-motion:reduce){.dy-mic.on{animation:none}}
+.dy-q textarea:not(:only-child){padding-right:44px}
+.dy-in.dy-off input{border-color:#c8472f;background:#fff4f1;color:#a5301b}
+.dy-in.dy-off{position:relative}.dy-in.dy-off::after{content:attr(data-n);position:absolute;left:0;top:calc(100% + 1px);color:#a5301b;font-size:11px;line-height:1.2;white-space:nowrap}.dy-row:has(.dy-off){margin-bottom:18px}
+.dy-check{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;background:#fff7e6;border:1px solid #f0d9a8;color:#6b4a00;border-radius:10px;padding:7px 12px;font-size:13px}.dy-check:empty{display:none}
+.dy-check>div{flex:1 1 220px}.dy-check .dy-btn{padding:5px 10px;font-size:13px}

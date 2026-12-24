@@ -158,4 +158,18 @@ for (let i = 0; i < 4000; i++) {
     const t2 = D.composeDiary(Object.assign(D.makeEntry('2026-12-14', '12:00'), { f }), c, null); assert.ok(!/undefined|NaN|null|\[object/.test(t2), text); for (const s of r.rest) assert.ok(norm(t2).includes(norm(s)), text);
     D.unquick(f); assert.equal(sorted(f), was, text); n++;
   } }
+/* Подсказки: на любых значениях не падают, ничего не меняют в записи, речь не теряет цифр. */
+{ const V = ['', '0', '36,8', '190', '60/32', '60 / 32 (41)', '32/60', '145-150', 'нет', '1e9', '<b>', '-5', null, 7], cx = () => ({ ...ctx0, now: rnd() < 0.7, enteral: pick(V), milk: pick(['', 'Гр.молоко', 'NAN 1']), feedEvery: pick(['', 2, 3]), ivlDays: pick([0, 4]),
+    feeds: rnd() < 0.5 ? [] : [9, 12, 15, 18, 21, 0, 3, 6].map(h => ({ h, vol: pick(['', '5', '10']), inc: pick(['', '2']) })), pn: rnd() < 0.3 ? {} : { total: pick(V), aa: pick(V), ent: pick(V), noIv: rnd() < 0.1 }, orders: rnd() < 0.5 ? [] : [{ name: pick(['Допамин', 'Ампициллин', null]) }] });
+  const mk = () => { const e = D.makeEntry('2026-12-14', pick(D.SLOTS)); e.f = { sev: pick(D.SEV.concat('')), dyn: pick(D.DYN.concat('')), dn: pick(D.DN), reasons: [D.REASONS[0]], resp: { mode: pick(D.MODES), fio2: pick(V) }, hemo: [pick(D.HEMO)], pnMode: pick(['', 'full', 'partial', 'none']),
+    feed: rnd() < 0.3 ? undefined : { npo: rnd() < 0.3, vol: pick(V), day: pick(V), every: pick(V) }, urine: { ml: pick(V), h: pick(V), q: [pick(D.URINE)] }, stool: { n: pick(V), q: [pick(D.STOOL)] }, vit: { t: pick(V), hr: pick(V), rr: pick(V), bp: pick(V), spo2: pick(V) } }; return e; };
+  for (let i = 0; i < 4000; i++) {
+    const e = mk(), c = cx(), st = { entries: [mk()] }, was = JSON.stringify(e); if (rnd() < 0.3) { e.manual = true; e.text = D.composeDiary(e, c, null); }
+    const o = D.checks(e, c, st.entries[0]), m = D.norms(e.f, c, e.at); assert.ok(!/undefined|NaN|null|\[object/.test(JSON.stringify([o, m])), JSON.stringify([o, m])); if (!e.manual) assert.equal(JSON.stringify(e), was);
+    if (!c.now) assert.ok(!o.some(x => /в карте/.test(x.t)));
+    // «Взять из карты» убирает всё, что обещала убрать.
+    if (o.some(x => x.fix)) { e.manual = false; D.takeCard(e, c); assert.ok(!D.checks(e, c, null).some(x => x.fix), JSON.stringify([e.f, c, D.checks(e, c, null)])); }
+    const k = mk(); D.fromCard(k, st, c); assert.ok(!/undefined|NaN|null|\[object/.test(D.composeDiary(k, c, null)));
+    const nums = Array.from({ length: 3 }, () => Math.floor(rnd() * 200)), sp = D.spoken('чсс ' + nums.join(' кожа ')); for (const q of nums) assert.ok(sp.includes(String(q)), sp); n++;
+  } }
 console.log(n + ' random fills passed');
