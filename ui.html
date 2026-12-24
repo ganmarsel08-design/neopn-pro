@@ -444,7 +444,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #msgs .msg{padding:5px 10px;margin:3px 0;border:0;border-radius:4px;line-height:1.4;font-size:13px}
  #msgs .msg.note,#msgs .msg.warn{background:#f2f6f9;color:#405967}
  #msgs .msg.blk,#msgs .msg.err{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
- #msgs .msg[data-pnw=weight]{border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
+ #msgs .msg:is([data-pnw=weight],[data-pnw=feed]){border-left:3px solid #bd7c3c;background:#fff6ea;color:#703d15}
  #msgs .pn-sum{margin:5px 0;padding:6px 10px;font-size:13px}
  #msgs .calc-notes summary,#msgs .pn-more summary{cursor:pointer;color:var(--pri);padding:3px 0;font-size:13px}
  #ward-alert{background:transparent;color:#775126;padding:2px 0 6px;text-align:right;width:auto;margin:0 0 3px auto;font-weight:500;font-size:12px}
@@ -526,6 +526,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
 #gas-pn{color:#135767;font-weight:600;padding:8px 0}
 #gas-msg{font-weight:600}
 #fh .outside{opacity:.55}
+ #fh .ff{display:none}
  #fh .fe{display:inline-flex;gap:3px;margin-left:12px;padding:3px;border-radius:9px;background:#e3ecee;vertical-align:middle}
  #fh .fe button{margin:0;padding:4px 12px;border:0;border-radius:7px;background:none;box-shadow:none;color:#40596a;font-size:13px;font-weight:600}
  #fh .fe button[aria-pressed=true]{background:var(--pri);color:#fff}
@@ -585,6 +586,7 @@ label:has(>#weight-from:not([hidden]))>#weight{border-color:#d9a45c;background:#
  #inputs #g1 #fh .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  #fh .fe{display:flex;margin:8px 0 4px}
  #fh .fe button{flex:1;min-height:38px;font-size:14px}
+ #fh .ff:not([hidden]){display:block;width:100%;min-height:38px;margin-top:6px;font-size:14px}
  #inputs #steps input::placeholder{font-size:13px}
  #span-card #span-info{font-size:13px}
  #inputs #g1{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1474,7 +1476,7 @@ function render(){
  if(r.errors){['s_tot','s_ent','s_iv','s_glu','s_glu2'].forEach(i=>$(i).textContent='');STEPS.forEach(([id])=>{$('a_'+id).textContent='';$('u_'+id).textContent=''});m.innerHTML=r.missing?'<div class="msg note">Введите массу сегодня, день жизни и ФПЖ.</div>':`<div class="msg err"><b>Данные не приняты — расчёта нет:</b><ul>${r.errors.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`;calcSheet.innerHTML='';phSum(r);monRender();return}
  steps(o,r);
  let h=ordLast.blockers.concat(roundBlocks()).map(s=>`<div class="msg blk" data-ordb><b>Блок:</b> ${esc(s)}</div>`).join('');if(r.error)h+=`<div class="msg err"><b>${esc(r.error)}</b></div>`;
- const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx,orders:ordLast.list,prevWeight:prevWeight()});
+ const px=r.error?[]:pnWarnings(o,r,{inoGir:inoGirCtx,orders:ordLast.list,prevWeight:prevWeight(),prevFeedMl:prevFeed(o)});
  h+=r.blocks.map(s=>`<div class="msg blk"><b>Блок:</b> ${esc(s)}</div>`).join('')+r.warn.map(s=>`<div class="msg ${/^Растворы не помещаются/.test(s)?'err':'warn'}">${esc(s)}</div>`).join('')+px.map(x=>`<div class="msg warn" data-pnw="${x.key}"><b>Предупреждение:</b> ${esc(x.text)}</div>`).join('')+r.notes.filter(s=>!(r.noIv&&s===r.notes[0])).map(s=>`<div class="msg note">${esc(s)}</div>`).join('');
  if(r.noIv)h=`<div class="msg note" data-noiv><b>${esc(r.notes[0])}</b></div>`+h;
  let more='';if(!r.error)more+='<div class="msg dev"><b>Сверка с КП РК №185 (парентерально, в пересчёте на сутки)</b>'+statTxt(r.hints.fluid,'Жидкость','мл/кг')+statTxt(r.hints.protein,'Белок парентерально','г/кг')+statTxt(r.hints.fat,'Жиры парентерально','г/кг')+(r.deviations.length?'<div class="hint"><b>Расхождения (схема отделения не менялась):</b></div>'+r.deviations.map(d=>`<div class="hint">• ${esc(d.text)}</div>`).join(''):'')+'</div>';
@@ -1485,7 +1487,7 @@ function render(){
  const pc=printCells(o,r), over=pc.overflow;
  // Убираем только пустую строку липидов. Пищевые жиры и итоги остаются в бланке.
  if(!lipidsOn&&r.ml?.fat===0)for(const key of ['AG10','AI37','AQ37','AS37','AW37','AZ37'])delete pc.cells[key];
- {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc)Object.assign(pc.cells,fc)}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}pumpCells(pc.cells,r,r.kg);phSum(r,pc.cells);   // кормления по часам — как введены
+ {const fc=window.fhSlots?ordFeedCells(window.fhSlots(),r.entMl):null;if(fc){Object.assign(pc.cells,fc);const i=window.fhSlots().findIndex(v=>v>0);pc.cells.AL17=pc.cells[['AG','AM','AS'][i>>2]+(18+i%4)]}}{const ic=ordInfCells(r.infusions,ordLast&&ordLast.list);if(ic)Object.assign(pc.cells,ic)}pumpCells(pc.cells,r,r.kg);phSum(r,pc.cells);   // кормления по часам — как введены; «Начать с» — час первого из них
  if(pc.problems.length)$('msgs').insertAdjacentHTML('beforeend',pc.problems.map(t=>`<div class="msg blk"><b>Блок:</b> ${esc(t)}</div>`).join(''));
  if(pc.lost.length)$('msgs').insertAdjacentHTML('beforeend','<div class="msg blk"><b>Блок:</b> назначенное значение слишком мало, чтобы показать его в бланке с достаточной точностью — печать отключена.</div>');
  if(r.incomplete&&r.incomplete.reasons.length)$('msgs').insertAdjacentHTML('beforeend',`<div class="msg warn"><b>Расчёт неполный:</b> ${esc(r.incomplete.reasons.join(', '))}. Клиническая готовность не присваивается.</div>`);
@@ -1493,7 +1495,7 @@ function render(){
  compactNotes();if(noteOpen&&m.querySelector('.calc-notes'))m.querySelector('.calc-notes').open=true;
  sheetReady=printAllowed(r,pc)&&!ordLast.blockers.length&&!roundBlocks().length;
  const okp=sheetReady&&!carryFrom;printOk=okp;wardNutrition(r,pc.cells);$('print').title=okp?'':PRINT_T_BLK;document.body.classList.toggle('noprint-all',!okp);
- calcSheet.innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...px.filter(x=>x.key!=='refeeding').map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Назначение подтверждает врач: ____________</div>`;
+ calcSheet.innerHTML=`${(()=>{const t=[...(r.printWarnings||[]),...px.filter(x=>x.key!=='refeeding'&&x.key!=='feed').map(x=>x.print||x.text)].map((w)=>esc(w.replace(/Осмолярность основного раствора:.*$/,'').trim())).filter(Boolean).join(' ')+(r.girConfirmed?` СУГ: целевая ${f(r.girConfirmed.target,2)}, фактическая ${f(r.girConfirmed.actual,2)} мг/кг/мин — расхождение подтверждено врачом.`:'');return t.trim()?`<div class="rp">${t.trim()}</div>`:'';})()}<div class="pw"><div class="pz">${PRINT_GRID_HTML}</div></div><div class="ord-p" id="ord-over" hidden></div><div class="ps">Назначение подтверждает врач: ____________</div>`;
  calcSheet.querySelectorAll('[data-c]').forEach(td=>{const v=pc.cells[td.dataset.c];if(v!=null){if(td.classList.contains('rot'))td.innerHTML='<span class="rv">'+esc(v)+'</span>';else td.textContent=v}});
  nmFit(calcSheet);periodGrid(calcSheet,r);ordFillSheet();monRender();fit();
 }
@@ -2264,6 +2266,9 @@ function histNext(h,x,day){const f=x.f||{},w=x.weightFrom?0:n(f.weight),t=n(f.to
 // Масса из последнего сохранённого дня до открытого (не старше недели): для проверки опечатки в массе сегодня.
 function prevWeight(){const h=bedCur?histGet(bedCur):null,day=bedView||today();if(!h?.days||h.card!==$('card').value.trim())return null;
  const k=Object.keys(h.days).filter(d=>d<day&&h.days[d].w>0).sort().pop(),gap=k?bedDays(k,day):0;return k&&gap<=7?{g:h.days[k].w,gap,label:dayDm(k)}:null}
+// Энтерально за вчера: только тот же ребёнок и только полные сутки оба дня, иначе объёмы не сравнить.
+function prevFeed(o){const full=t=>!t||t==='09:00';if(!bedCur||!full(o.admitTime))return null;
+ const y=addDate(bedView||today(),-1),q=ownSheets(daysGet(bedCur),y,{card:$('card').value,name:$('name').value,bd:$('bd').value}).at(-1);return q&&q[0]===y&&full(q[1].admitTime)?numStrict(q[1].f.enteral)??null:null}
 function histRec(b,x,day){if(!b)return;try{const h=histNext(histGet(b),x,day||today());if(Object.keys(h.days).length)localStorage.setItem(histKey(b),JSON.stringify(h));else localStorage.removeItem(histKey(b))}catch(e){}}
 function histSvg(pts,ref,unit,dec){const W=320,H=130,L=40,R=10,T=10,B=22,d0=pts[0].d,d1=pts[pts.length-1].d,span=Math.max(1,d1-d0);
  let lo=Math.min(...pts.map(p=>p.v),ref>0?ref:Infinity),hi=Math.max(...pts.map(p=>p.v),ref>0?ref:-Infinity);const pad=(hi-lo)*0.12||Math.max(1,hi*0.05);lo-=pad;hi+=pad;
@@ -2691,25 +2696,31 @@ $('weight').addEventListener('input',()=>{syncInoW();inoRender()});
 (function(){
   const sc=RULES.scheme,box=document.createElement('div');box.className='fh';box.id='fh';
   const t0=Number(String(sc.feedStart).split(':')[0]);let drafts={};
-  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0</span></span><span class="fe" role="group" aria-label="Как часто кормить">'+sc.feedEveryChoices.map(h=>`<button type="button" data-fe="${h}">каждые ${h} ч</button>`).join('')+'</span><div class="g"></div><div class="t" id="fhT"></div>';
+  box.innerHTML='<b style="font-size:12px">Кормление по часам, мл</b> <span class="qh" tabindex="0" role="button" aria-label="Подсказка"><span class="qt">Можно суммой: 10+2,0; отменили — 0. Enter повторит объём в пустых часах</span></span><span class="fe" role="group" aria-label="Как часто кормить">'+sc.feedEveryChoices.map(h=>`<button type="button" data-fe="${h}">каждые ${h} ч</button>`).join('')+'</span><div class="g"></div><div class="t" id="fhT"></div><button type="button" class="ff" hidden>Заполнить пустые часы</button>';
   const ent=$('enteral'),lab=ent.closest('label');lab.parentNode.insertBefore(box,lab.nextSibling);
   const val=v=>String(v||'').split('+').reduce((a,x)=>a+n(x),0),cells=()=>[...box.querySelectorAll('[data-fh]')],typed=()=>cells().some(i=>i.value.trim()!=='');
   const sum=()=>cells().reduce((a,i)=>a+val(i.value),0);
+  // Повтор объёма в пустых часах после введённого: только пустые клетки, ноль (отменённое кормление) не повторяется.
+  const spread=()=>{let v='';return cells().map(e=>{const t=e.value.trim();if(t){if(t.split('+').some(x=>!Number.isFinite(numStrict(x))))v='';else if(val(t)>0)v=t;return null}return v&&!e.disabled?[e,v]:null}).filter(Boolean)};
+  const tail=()=>{box.querySelector('.ff').hidden=!spread().length};
+  const fill=()=>{const a=spread();if(!a.length)return;for(const [e,v] of a)e.value=v;done()};
   const grid=(h,v=[])=>{feedEvery=h;
     box.querySelector('.g').innerHTML=Array.from({length:24/h},(_,i)=>`<label>${String((t0+i*h)%24).padStart(2,'0')}:00<input data-fh="${i}" inputmode="decimal" autocomplete="off"></label>`).join('');
     cells().forEach((e,i)=>e.value=v[i]??'');
-    box.querySelectorAll('[data-fe]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fe===h)))};
+    box.querySelectorAll('[data-fe]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fe===h)));tail()};
   // Смена или очистка карты: сетка этой карты, объёмы другого ребёнка не остаются. Выбор «каждые 2 ч» виден сразу.
   window.fhSet=h=>{drafts={};grid(sc.feedEveryChoices.includes(h)?h:sc.feedEveryH);if(feedEvery!==sc.feedEveryH)box.classList.add('on')};
   window.fhSlots=()=>typed()?cells().map(i=>val(i.value)):null;
-  const done=()=>{if(!typed()){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
+  const done=()=>{tail();if(!typed()){$('fhT').textContent='';bedQ();render();return}const q=sum();ent.value=String(Math.round(q*100)/100);ent.dispatchEvent(new Event('input',{bubbles:true}));$('fhT').textContent=($('admit').value?'До 09:00: ':'Всего за сутки: ')+f(q,2)+' мл → в расчёт'};
   // Другая сетка — другие часы и объёмы: набранное не переносится в чужие часы и вернётся, если вернуть прежний выбор. Суточный объём остаётся.
   box.addEventListener('click',e=>{const h=+e.target.dataset.fe;if(!h||h===feedEvery)return;
     drafts[feedEvery]=cells().map(i=>i.value);grid(h,drafts[h]);done();
     if(!typed()){const k=last?.r?.feedSlots?.filter(q=>q.ml>0).length;if(k)$('fhT').textContent='Поровну: '+k+' × '+f(last.r.entMl/k,2)+' мл'}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.fh!==undefined){e.preventDefault();fill()}});
+  box.querySelector('.ff').onclick=fill;
   ent.addEventListener('focus',()=>box.classList.add('on'));ent.addEventListener('click',()=>box.classList.add('on'));
   box.addEventListener('input',e=>{if(e.target.dataset.fh!==undefined){e.stopPropagation();done()}});
-  ent.addEventListener('input',e=>{if(e.isTrusted){drafts={};cells().forEach(i=>i.value='')}$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
+  ent.addEventListener('input',e=>{if(e.isTrusted){drafts={};cells().forEach(i=>i.value='');tail()}$('fhT').textContent=''});   // ручной ввод итога сбрасывает сетку
   grid(feedEvery);
 })();
 startRounds();

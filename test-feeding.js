@@ -70,4 +70,12 @@ test('следующий день: выбор «каждые 2 часа» ост
   const s = next({ admitTime: '15:30' }); assert.equal(s.feedEvery, 2); assert.deepEqual(s.feedInputs, []); assert.equal(s.f.enteral, '');
 });
 test('в правилах: каждые 3 часа — по умолчанию, выбор только 3 или 2', () => { assert.equal(RULES.scheme.feedEveryH, 3); assert.deepEqual(RULES.scheme.feedEveryChoices, [3, 2]); });
+test('резкая прибавка за сутки: больше 30 мл/кг — предупреждение, не блокировка', () => {
+  const { pnFeedStep, pnWarnings } = require('./pn-checks');
+  assert.equal(pnFeedStep(130, 30, 1.1), 'Проверьте кормление: вчера 30 мл, сегодня 130 мл, прибавка 91 мл/кг.');
+  assert.equal(pnFeedStep(60, 30, 1), ''); assert.match(pnFeedStep(60.5, 30, 1), /прибавка/); assert.equal(pnFeedStep(30, 130, 1.1), '');
+  for (const v of [null, undefined, 0, NaN]) assert.equal(pnFeedStep(130, v, 1.1), '');
+  const o = child({ enteralMl: 130 }), r = calculate(o), before = JSON.stringify(r), w = (prevFeedMl) => pnWarnings(o, r, { prevFeedMl }).filter((x) => x.key === 'feed').length;
+  assert.equal(w(30), 1); assert.equal(w(120), 0); assert.equal(w(undefined), 0); assert.equal(JSON.stringify(r), before);
+});
 console.log(`Кормление: ${n} проверок пройдено`);

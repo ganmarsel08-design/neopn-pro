@@ -31,6 +31,8 @@ function pnWarnings(o, r, ctx = {}) {
   const tiny = orders.filter((x) => x.kind === 'bolus' && x.route === 'iv' && x.perDoseMl > 0 && x.perDoseMl < PN_MIN_DRAW_ML - 1e-9);
   if (tiny.length) out.push({ key: 'tiny', print: 'Есть объёмы меньше 0,1 мл.', text: `Набрать меньше ${pnF(PN_MIN_DRAW_ML)} мл: ${tiny.map((x) => x.name + ' ' + pnF(x.perDoseMl, 2) + ' мл').join(', ')}. Точно отмерить трудно. Дополнительное разведение решает врач.` });
   const odd = pnWeightOdd(fl(o && (o.weightG ?? o.weight)), bw, fl(o && o.dol), ctx.prevWeight);
+  const step = pnFeedStep(r && r.entMl, ctx.prevFeedMl, r && r.kg);
+  if (step) out.unshift({ key: 'feed', print: step, text: step });
   if (odd) out.unshift({ key: 'weight', print: odd, text: odd + ' Все дозы считаются от этой массы.' });
   return out;
 }
@@ -42,6 +44,13 @@ function pnWeightOdd(w, bw, dol, prev) {
   if (prev && prev.g > 0) { const lim = 0.15 + 0.05 * Math.max(1, prev.gap || 1); return Math.abs(w / prev.g - 1) > lim ? `Проверьте массу: сегодня ${g(w)}, ${prev.label} была ${g(prev.g)}.` : ''; }
   if (bw > 0 && (w < 0.7 * bw || w > 1.2 * bw * 1.03 ** (Math.max(1, dol || 1) - 1))) return `Проверьте массу: сегодня ${g(w)}, при рождении ${g(bw)}.`;
   return '';
+}
+// Резкая прибавка энтерального объёма за сутки: ловит лишнюю цифру. Порог подтвердил врач 24.12.2026. Сравниваются только два полных листа подряд.
+const PN_FEED_STEP_ML_KG = 30;
+function pnFeedStep(ml, prevMl, kg) {
+  if (!(ml > 0) || !(prevMl > 0) || !(kg > 0)) return '';
+  const step = (ml - prevMl) / kg;
+  return step > PN_FEED_STEP_ML_KG + 1e-9 ? `Проверьте кормление: вчера ${pnF(prevMl)} мл, сегодня ${pnF(ml)} мл, прибавка ${pnF(step, 0)} мл/кг.` : '';
 }
 // Строка предупреждений листа назначений: прежние предупреждения + новые (ни одно не отбрасывается и не сокращается).
 function pnPrintWarnings(o, r, ctx) { return [...((r && r.printWarnings) || []), ...pnWarnings(o, r, ctx).map((w) => w.print || w.text)]; }
@@ -60,4 +69,4 @@ function uiGaErrors(weeks, days) {
   if (d !== '' && !(/^\d$/.test(d) && Number(d) <= 6)) e.push('Гестация «+ дней»: целое число 0–6.');
   return e;
 }
-if (typeof module !== 'undefined') module.exports = { pnWarnings, pnPrintWarnings, pnWeightOdd, numStrict, uiGaErrors, PN_GIR_WARN };
+if (typeof module !== 'undefined') module.exports = { pnWarnings, pnPrintWarnings, pnWeightOdd, pnFeedStep, numStrict, uiGaErrors, PN_GIR_WARN };

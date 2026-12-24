@@ -251,7 +251,7 @@ function deskUpdate(){
 }
 function deskSchedule(list,flows,notice,food,mass,info){
  const feed=[...document.querySelectorAll('[data-fh]')].filter(el=>el.value.trim()).map(el=>[el.closest('label').textContent.trim(),el.value]);
- const origin=$('admit').value||'00:00';
+ const origin=$('admit').value||'09:00'; // смена идёт с 09:00, у поступившего — с часа поступления
  const byTime=(a,b)=>Number(a<origin)-Number(b<origin)||a.localeCompare(b);
  const first=x=>ordSchedule(x).sort(byTime)[0];
  list=list.slice().sort((a,b)=>first(a)&&first(b)?byTime(first(a),first(b)):Number(!first(a))-Number(!first(b)));
